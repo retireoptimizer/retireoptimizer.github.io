@@ -25,6 +25,7 @@ const OPT_FILES = [
   'src/engine/qcd.optimizer.test.ts',
   'src/engine/hsa.optimizer.test.ts',
   'src/engine/tips.optimizer.test.ts',
+  'src/engine/audit/optimizerAudit.test.ts',
 ];
 
 const HEAVY_EXCLUDE = HEAVY ? [] : ['src/engine/__study__/**'];
