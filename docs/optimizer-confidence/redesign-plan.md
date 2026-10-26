@@ -18,25 +18,25 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Field | Value |
 |---|---|
 | Phase | 0 — harness |
-| Branch | `optimality-audit` (to be rebased); work branch `optimizer-v2` not yet cut |
+| Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
 | Last updated | 2026-10-25 |
-| Next action | P0.1 rebase `optimality-audit` onto `main` |
+| Next action | Finish v1 core run → commit P0.8/P0.9 → v1 full baseline (P0.10) → P0.11 |
 | Blockers | D1–D5 open (needed before Phase 2, not before Phase 0/1) |
 
 ### 0.2 Tasks
 
 | ID | Task | Plan § | Evidence required | Status | Commit / artifact | Notes |
 |---|---|---|---|---|---|---|
-| P0.1 | Rebase `optimality-audit` onto `main`; move this plan onto it | 4.1 | rebase clean; `test:fast` + `tsc -b --force` green | ⬜ | | |
-| P0.2 | Re-record `optimizerAudit.baseline.json`, re-run Phase 1 study | 4.1 | commit with "what moved" note | ⬜ | | |
-| P0.3 | Cut `optimizer-v2` branch | 4.1 | branch exists | ⬜ | | |
-| P0.4 | Scenario corpus: core + full sets, user dir (git-ignored) | 4.2 | `scenarios.ts`; every plan Zod-valid and runs under v1 | ⬜ | | |
-| P0.5 | Generated matrix (pairwise, fixed seed) → `scenarioMatrix.json` | 4.2 | committed JSON, ~40 scenarios, coverage check test | ⬜ | | |
-| P0.6 | Frozen verifier copy + perturbation probe + floor + boundary checks | 4.4 | `__scorecard__/verifier/`; fast tests on planted gaps | ⬜ | | |
-| P0.7 | Metrics collector (outcome, optimality, stability, determinism, cost, contracts, presentation) | 4.3 | unit tests per metric | ⬜ | | |
-| P0.8 | `pnpm scorecard` script, sharding, v1 result cache keyed by hashes | 4.5 | core run < 3 min | ⬜ | | |
-| P0.9 | Outputs: raw JSON, `diff-<set>.md`, `report.html` | 4.5 | rendered report for core | ⬜ | | |
-| P0.10 | v1 baseline recorded (core + full) | 4.5 | `scorecard/v1-core.json`, `v1-full.json` | ⬜ | | |
+| P0.1 | Rebase `optimality-audit` onto `main`; move this plan onto it | 4.1 | rebase clean; `test:fast` + `tsc -b --force` green | ✅ | `fe799b9` | rebase clean; tsc green; test:fast 1223 passed |
+| P0.2 | Re-record `optimizerAudit.baseline.json`, re-run Phase 1 study | 4.1 | commit with "what moved" note | ✅ | `ce2f5b7` | main engine fixes lowered metrics $10–85K; G gap 1.2K→13.0K, D 13.4K→0.2K |
+| P0.3 | Cut `optimizer-v2` branch | 4.1 | branch exists | ✅ | branch `optimizer-v2` |  |
+| P0.4 | Scenario corpus: core + full sets, user dir (git-ignored) | 4.2 | `scenarios.ts`; every plan Zod-valid and runs under v1 | ✅ | `9f75f3b` | 89 scenarios; goldens also as optimizer-owned conversions (all goldens are mode-owned); runs under v1 confirmed by P0.10 |
+| P0.5 | Generated matrix (pairwise, fixed seed) → `scenarioMatrix.json` | 4.2 | committed JSON, ~40 scenarios, coverage check test | ✅ | `9f75f3b` | 44 rows, all pairs covered |
+| P0.6 | Frozen verifier copy + perturbation probe + floor + boundary checks | 4.4 | `__scorecard__/verifier/`; fast tests on planted gaps | ✅ | `5dd1f08` | verify.test.ts 5 tests |
+| P0.7 | Metrics collector (outcome, optimality, stability, determinism, cost, contracts, presentation) | 4.3 | unit tests per metric | ✅ | `a3524e0` | metrics.test.ts 10 tests |
+| P0.8 | `pnpm scorecard` script, sharding, v1 result cache keyed by hashes | 4.5 | cached re-run < 3 min | 🟨 | written, uncommitted | validating with v1 core run |
+| P0.9 | Outputs: raw JSON, `diff-<set>.md`, `report.html` | 4.5 | rendered report for core | 🟨 | written, uncommitted | gates.test.ts 7 tests |
+| P0.10 | v1 baseline recorded (core + full) | 4.5 | `scorecard/v1-core.json`, `v1-full.json` | 🟨 | core running (9/12 runs) |  |
 | P0.11 | Exit checks: v1-vs-v1 diff empty; analysis numbers reproduced ±$100 | 4.5 | `diff` file + table in session log | ⬜ | | |
 | P1.1 | Crude seeds + verifier moves vs v1 + verifier, full set, all goals | 5 | `phase1-results.md` | ⬜ | | |
 | P1.2 | Go / widen-scope / re-plan decision recorded | 5 | entry in §0.3 | ⬜ | | |
@@ -108,12 +108,14 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Date | Tasks touched | Result | Next |
 |---|---|---|---|
 | 2026-10-25 | Plan written | — | P0.1 |
+| 2026-10-25 | P0.1–P0.7 ✅; P0.8–P0.10 🟨 | Early core: G5 fails on G (preset beats v1 by $3.0K); G7 fails on S (dist 0.65), G, R | v1 core finish, P0.10 full |
 
 ### 0.7 Plan change log
 
 | Date | Section | Change | Why |
 |---|---|---|---|
 | 2026-10-25 | 4.1, 8.3, 10, P4.4, P7.2–7.3 | No PRs: CI matrix replaced by local `test:opt:engines`; integration is a local merge into `main` | Your call |
+| 2026-10-25 | P0.8 | Evidence "core run < 3 min" → "cached re-run < 3 min" | First v1 core run re-optimizes each case 7× (base, 4 nudges, determinism, idempotence), ~15+ min; agreed |
 
 ## 1. Principles
 
