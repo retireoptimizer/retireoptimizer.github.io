@@ -47,3 +47,4 @@ spend-with-legacy.md
 
 # Optimizer scorecard: user plans for acceptance testing
 src/engine/__scorecard__/user/
+docs/optimizer-confidence/scorecard/raw/

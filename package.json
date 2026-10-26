@@ -13,7 +13,8 @@
     "test:fast": "vitest run --project fast",
     "test:opt": "vitest run --project opt",
     "test:heavy": "HEAVY=1 vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "scorecard": "node scripts/scorecard.mjs"
   },
   "dependencies": {
     "chart.js": "^4.5.1",
