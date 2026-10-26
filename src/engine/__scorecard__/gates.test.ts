@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import type { RunRecord } from './metrics';
+import { absoluteGates, allGates, comparativeGates, gapLimit, pairRecords } from './gates';
+import { diffMarkdown, htmlReport, summaryMarkdown } from './report';
+
+/** Gate and report logic on synthetic records (fast tier). */
+
+function rec(over: Partial<RunRecord> & Pick<RunRecord, 'runId' | 'goal'>): RunRecord {
+  return {
+    scenarioId: over.runId.split(' · ')[0], tags: ['t'], engine: 'x', key: null, error: null,
+    metric: 1_000_000, ranOut: false, spend: null, age: null, endValue: 1_000_000, legacyTarget: 0,
+    verify: { baseScore: 1_000_000, auditScore: 1_000_000, perturbScore: 1_000_000, gap: 0, gapPct: 0, floorScore: 900_000, floorMargin: -100_000, inversionsBefore: 0, inversionsAfter: 0, evaluations: 1 },
+    stability: { 'spend×0.995': { dMetric: 1000, dist: 0.01, ranOut: false }, 'spend×1.005': { dMetric: -1000, dist: 0.01, ranOut: false } },
+    deterministic: true, idempotent: true, policyHash: 'h', evaluations: 100, seconds: 2, contractFailures: [],
+    conversionYears: 3, tvPreTax: 0.5, tvConversion: 0, conversionsDisabled: false, conversionBenefit: null, years: [],
+    ...over,
+  };
+}
+
+const status = (gs: ReturnType<typeof absoluteGates>, id: string) => gs.find((g) => g.id === id)!.status;
+
+describe('absolute gates', () => {
+  it('pass on a clean record', () => {
+    const gs = absoluteGates([rec({ runId: 'a · max-end-balance', goal: 'max-end-balance' })]);
+    expect(gs.every((g) => g.status === 'pass')).toBe(true);
+  });
+
+  it('G4 fails above max($100, 0.01%) and on a feasible boundary', () => {
+    const big = rec({ runId: 'a · max-end-balance', goal: 'max-end-balance' });
+    big.verify = { ...big.verify!, gap: gapLimit(big.metric) + 1 };
+    expect(status(absoluteGates([big]), 'G4')).toBe('fail');
+    const short = rec({ runId: 'b · max-sustainable-spending', goal: 'max-sustainable-spending', spend: 50000 });
+    short.verify = { ...short.verify!, boundary: { probe: 50500, feasible: true, endValue: 10 } };
+    expect(status(absoluteGates([short]), 'G4')).toBe('fail');
+  });
+
+  it('G5, G7, G8 and G-C each catch their failure', () => {
+    const floor = rec({ runId: 'a · max-end-balance', goal: 'max-end-balance' });
+    floor.verify = { ...floor.verify!, floorMargin: 500 };
+    expect(status(absoluteGates([floor]), 'G5')).toBe('fail');
+    const jumpy = rec({ runId: 'b · max-end-balance', goal: 'max-end-balance', stability: { 'spend×0.995': { dMetric: 1000, dist: 0.3, ranOut: false } } });
+    expect(status(absoluteGates([jumpy]), 'G7')).toBe('fail');
+    const lopsided = rec({ runId: 'c · max-end-balance', goal: 'max-end-balance', stability: { 'spend×0.995': { dMetric: 1000, dist: 0, ranOut: false }, 'spend×1.005': { dMetric: -200, dist: 0, ranOut: false } } });
+    expect(status(absoluteGates([lopsided]), 'G7')).toBe('fail');
+    expect(status(absoluteGates([rec({ runId: 'd · max-end-balance', goal: 'max-end-balance', deterministic: false })]), 'G8')).toBe('fail');
+    expect(status(absoluteGates([rec({ runId: 'e · max-end-balance', goal: 'max-end-balance', contractFailures: ['round-trip'] })]), 'G-C')).toBe('fail');
+  });
+});
+
+describe('comparative gates', () => {
+  const base = [
+    rec({ runId: 'a · max-end-balance', goal: 'max-end-balance', metric: 1_000_000 }),
+    rec({ runId: 'b · max-sustainable-spending', goal: 'max-sustainable-spending', spend: 60000 }),
+    rec({ runId: 'c · min-retirement-age', goal: 'min-retirement-age', age: 60 }),
+  ];
+
+  it('pass when the candidate matches or beats the baseline', () => {
+    const cand = [
+      rec({ runId: 'a · max-end-balance', goal: 'max-end-balance', metric: 1_000_500, seconds: 1 }),
+      rec({ runId: 'b · max-sustainable-spending', goal: 'max-sustainable-spending', spend: 61000, seconds: 1 }),
+      rec({ runId: 'c · min-retirement-age', goal: 'min-retirement-age', age: 59, seconds: 1 }),
+    ];
+    const gs = comparativeGates(pairRecords(base, cand));
+    expect(gs.map((g) => [g.id, g.status])).toEqual([['G1', 'pass'], ['G2', 'pass'], ['G3', 'pass'], ['G9', 'pass'], ['G12', 'pass']]);
+  });
+
+  it('fail on a loss, a slower run and spikier schedules', () => {
+    const cand = [
+      rec({ runId: 'a · max-end-balance', goal: 'max-end-balance', metric: 999_000, seconds: 9, conversionYears: 9 }),
+      rec({ runId: 'b · max-sustainable-spending', goal: 'max-sustainable-spending', spend: 59000 }),
+      rec({ runId: 'c · min-retirement-age', goal: 'min-retirement-age', age: 61 }),
+    ];
+    const gs = comparativeGates(pairRecords(base, cand));
+    expect(gs.every((g) => g.status === 'fail')).toBe(true);
+  });
+
+  it('allGates lists every gate once, comparative ones n/a without a baseline', () => {
+    const gs = allGates(base);
+    expect(gs.map((g) => g.id)).toEqual(['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G-C']);
+    expect(gs.find((g) => g.id === 'G1')!.status).toBe('n/a');
+  });
+});
+
+describe('reports', () => {
+  const base = [rec({ runId: 'a · max-end-balance', goal: 'max-end-balance', years: [{ age: 65, wdTax: 1, wdTrd: 2, wdRth: 3, rmd: 0, conv: 4, ordIncome: 5, fedTax: 6, stateTax: 7, irmaa: 0, aca: 0, up: 0.22, down: 0.12 }] })];
+  const cand = [rec({ runId: 'a · max-end-balance', goal: 'max-end-balance', metric: 990_000 })];
+
+  it('summary, diff and html render the key facts', () => {
+    expect(summaryMarkdown('v1', 'core', base, 'now')).toContain('| a · max-end-balance | $1000.0K |');
+    const diff = diffMarkdown('v1', 'v2', 'core', base, cand, 'now');
+    expect(diff).toContain('| max-end-balance | 0 | 0 | 1 |');
+    expect(diff).toContain('-$10.0K');
+    const html = htmlReport('core', { v1: base, v2: cand }, 'now');
+    expect(html).toContain('<polyline');
+    expect(html).toContain('22%/12%');
+  });
+});
