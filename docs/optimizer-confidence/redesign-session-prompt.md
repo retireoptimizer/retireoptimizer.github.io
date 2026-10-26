@@ -22,6 +22,8 @@ branch.
 - Tests: `pnpm test:fast` after every change; `pnpm test:opt` (or the single relevant opt file) when optimizer-area files
   change; `pnpm exec tsc -b --force` before each commit. New tests that call `optimizeStrategy` go in opt-tier files and use
   `optimizeCached`.
+- Update the §0 tracker as each task starts (🟨) and closes (✅ with evidence) — not only at session end — and
+  commit it with the task.
 - Commit at the end of each task with the task ID in the subject (e.g. `test(scorecard): P0.4 scenario corpus`). Local
   branches only: no PRs, never push. Integration into `main` is a local merge at Release N (P7.2), done only
   when I ask.
