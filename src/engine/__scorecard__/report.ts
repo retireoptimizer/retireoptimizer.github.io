@@ -36,15 +36,16 @@ function gateTable(gates: GateResult[]): string[] {
 const maxDist = (r: RunRecord) => (r.stability ? Math.max(0, ...Object.values(r.stability).map((s) => s.dist)) : NaN);
 
 /** One engine's records: gate status and a per-run table. */
-export function summaryMarkdown(engine: string, set: string, recs: RunRecord[], generated: string): string {
+export function summaryMarkdown(engine: string, set: string, recs: RunRecord[], generated: string, missing: string[] = []): string {
   const secs = recs.filter((r) => !r.error).map((r) => r.seconds);
   const lines = [
     `# Scorecard — ${engine}, ${set} set`, '',
-    `Generated ${generated} by \`pnpm scorecard\`. ${recs.length} runs, ${recs.filter((r) => r.error).length} errors. ` +
+    `Generated ${generated} by \`pnpm scorecard\`. ${recs.length} runs, ${recs.filter((r) => r.error).length} errors, ${missing.length} missing. ` +
     `Wall time median ${stats.median(secs).toFixed(1)}s, p95 ${stats.quantile(secs, 0.95).toFixed(1)}s, total ${secs.reduce((a, b) => a + b, 0).toFixed(0)}s.`, '',
     '- **gap**: what the independent verifier recovers (lower bound on suboptimality). **floor − metric > 0**: a constant split or preset beats the result.',
     '- **boundary**: Max Spending at spend + tolerance / Earliest Retire one year earlier. "feasible" = the goal stopped short.',
     '- **dist**: largest policy distance across the four input nudges (spend ±0.5%, returns ±0.25 pt).', '',
+    ...(missing.length ? ['## Missing runs (re-run `pnpm scorecard` to fill)', '', ...missing.map((id) => `- ${id}`), ''] : []),
     '## Gates', '', ...gateTable(allGates(recs)), '',
     '## Runs', '',
     '| run | headline | end value | gap | gap % | floor − metric | boundary | inv → after | dist | contracts | secs | evals |',

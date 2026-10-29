@@ -41,6 +41,14 @@ const rawFile = (engine: string, set: ScenarioSet, shard: number) => path.join(R
 
 const readJson = <T>(f: string, fallback: T): T => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : fallback);
 
+/** Shards read each other's raw files for the cache while they write their own, so a write must
+ *  never be visible half-done: write a temp file, then rename (atomic on one filesystem). */
+function writeAtomic(f: string, data: string): void {
+  const tmp = `${f}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, data);
+  fs.renameSync(tmp, f);
+}
+
 export function readRecords(engine: string, set: ScenarioSet): RunRecord[] {
   return readJson<RunRecord[]>(mergedFile(engine, set), []);
 }
@@ -51,7 +59,7 @@ function cache(engine: string, set: ScenarioSet): Map<string, RunRecord> {
   const add = (rs: RunRecord[]) => { for (const r of rs) if (r.key && !r.error) m.set(r.key, r); };
   add(readRecords(engine, set));
   if (fs.existsSync(RAW_DIR)) {
-    for (const f of fs.readdirSync(RAW_DIR)) if (f.startsWith(`${engine}-${set}-`)) add(readJson<RunRecord[]>(path.join(RAW_DIR, f), []));
+    for (const f of fs.readdirSync(RAW_DIR)) if (f.startsWith(`${engine}-${set}-`) && f.endsWith('.json')) add(readJson<RunRecord[]>(path.join(RAW_DIR, f), []));
   }
   return m;
 }
@@ -69,7 +77,7 @@ export function scoreAndAppend(cfg: ScorecardConfig, engineId: string, shard: nu
   fs.mkdirSync(RAW_DIR, { recursive: true });
   const f = rawFile(engineId, cfg.set, shard);
   const existing = readJson<RunRecord[]>(f, []).filter((r) => r.runId !== rec.runId);
-  fs.writeFileSync(f, JSON.stringify([...existing, rec]));
+  writeAtomic(f, JSON.stringify([...existing, rec]));
   return rec;
 }
 
@@ -79,13 +87,13 @@ export function mergeShards(cfg: ScorecardConfig, engineId: string): RunRecord[]
   const byRun = new Map(readRecords(engineId, cfg.set).map((r) => [r.runId, r]));
   if (fs.existsSync(RAW_DIR)) {
     for (const f of fs.readdirSync(RAW_DIR)) {
-      if (!f.startsWith(`${engineId}-${cfg.set}-`)) continue;
+      if (!f.startsWith(`${engineId}-${cfg.set}-`) || !f.endsWith('.json')) continue;
       for (const r of readJson<RunRecord[]>(path.join(RAW_DIR, f), [])) byRun.set(r.runId, r);
       fs.rmSync(path.join(RAW_DIR, f));
     }
   }
   const out = [...byRun.values()].filter((r) => want.has(r.runId)).sort((a, b) => a.runId.localeCompare(b.runId));
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.writeFileSync(mergedFile(engineId, cfg.set), JSON.stringify(out, null, 1) + '\n');
+  writeAtomic(mergedFile(engineId, cfg.set), JSON.stringify(out, null, 1) + '\n');
   return out;
 }
