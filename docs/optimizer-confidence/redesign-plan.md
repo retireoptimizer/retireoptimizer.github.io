@@ -17,10 +17,10 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 
 | Field | Value |
 |---|---|
-| Phase | 0 — harness |
+| Phase | 1 — decisive experiment (Phase 0 ✅) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
-| Last updated | 2026-10-25 |
-| Next action | Finish v1 core run → commit P0.8/P0.9 → v1 full baseline (P0.10) → P0.11 |
+| Last updated | 2026-10-28 |
+| Next action | P1.1 in a new session (`phase1-session-prompt.md`) |
 | Blockers | D1–D5 open (needed before Phase 2, not before Phase 0/1) |
 
 ### 0.2 Tasks
@@ -34,10 +34,10 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | P0.5 | Generated matrix (pairwise, fixed seed) → `scenarioMatrix.json` | 4.2 | committed JSON, ~40 scenarios, coverage check test | ✅ | `9f75f3b` | 44 rows, all pairs covered |
 | P0.6 | Frozen verifier copy + perturbation probe + floor + boundary checks | 4.4 | `__scorecard__/verifier/`; fast tests on planted gaps | ✅ | `5dd1f08` | verify.test.ts 5 tests |
 | P0.7 | Metrics collector (outcome, optimality, stability, determinism, cost, contracts, presentation) | 4.3 | unit tests per metric | ✅ | `a3524e0` | metrics.test.ts 10 tests |
-| P0.8 | `pnpm scorecard` script, sharding, v1 result cache keyed by hashes | 4.5 | cached re-run < 3 min | 🟨 | written, uncommitted | validating with v1 core run |
-| P0.9 | Outputs: raw JSON, `diff-<set>.md`, `report.html` | 4.5 | rendered report for core | 🟨 | written, uncommitted | gates.test.ts 7 tests |
-| P0.10 | v1 baseline recorded (core + full) | 4.5 | `scorecard/v1-core.json`, `v1-full.json` | 🟨 | core running (9/12 runs) |  |
-| P0.11 | Exit checks: v1-vs-v1 diff empty; analysis numbers reproduced ±$100 | 4.5 | `diff` file + table in session log | ⬜ | | |
+| P0.8 | `pnpm scorecard` script, sharding, v1 result cache keyed by hashes | 4.5 | cached re-run < 3 min | ✅ | `2166ba5`, fix `a285901` | cached core re-run 2.2s, full 2.7s; fix: atomic shard writes (cache-read race dropped a run), missing runs reported |
+| P0.9 | Outputs: raw JSON, `diff-<set>.md`, `report.html` | 4.5 | rendered report for core | ✅ | `78f6dc0` | summary-v1-core.md, report-core.html (12 sections) |
+| P0.10 | v1 baseline recorded (core + full) | 4.5 | `scorecard/v1-core.json`, `v1-full.json` | ✅ | core `257307a`; full `v1-full.json` (P0.10 full commit) | core: 12 runs, 22 min; full: 244 runs, 0 errors, 0 missing, ≈6.9 h optimizer time over 8 shards; cached re-run byte-identical |
+| P0.11 | Exit checks: v1-vs-v1 diff empty; analysis numbers reproduced ±$100 | 4.5 | `diff` file + table in session log | ✅ | session log 2026-10-25 (2) | v1 re-run identical on 12/12 core runs (G8); 7/7 study metrics reproduced at Δ $0 |
 | P1.1 | Crude seeds + verifier moves vs v1 + verifier, full set, all goals | 5 | `phase1-results.md` | ⬜ | | |
 | P1.2 | Go / widen-scope / re-plan decision recorded | 5 | entry in §0.3 | ⬜ | | |
 | P2.1 | `rates.ts` + fast tests (torpedo, 12% top, IRMAA, FPL) | 6 | tests green | ⬜ | | |
@@ -84,19 +84,19 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 
 | Gate | core | full | Run (file / date) | Notes |
 |---|---|---|---|---|
-| G1 Max End quality | — | — | | |
-| G2 Max Spending quality | — | — | | |
-| G3 Earliest Retire quality | — | — | | |
-| G4 Local optimality | — | — | | |
-| G5 Floor | — | — | | |
-| G6 Start independence | — | — | | |
-| G7 Stability | — | — | | |
-| G8 Determinism | — | — | | |
-| G9 Runtime (Node / browser) | — | — | | |
-| G10 MC-aware | — | — | | |
-| G11 Engine untouched | — | — | | |
-| G12 Presentation | — | — | | |
-| G-C Contracts | — | — | | |
+| G1 Max End quality | — | — | | needs v2 |
+| G2 Max Spending quality | — | — | | needs v2 |
+| G3 Earliest Retire quality | — | — | | needs v2 |
+| G4 Local optimality | ❌ 12/12 | ❌ 187/244 | v1-core/full.json 2026-10-28 | full by goal: ME 58/89, MS 82/89, ER 47/66; median gap $2.6K, max $246.0K (ER); 3 boundary-feasible; every tag ≥ 40% fail |
+| G5 Floor | ❌ 1/9 | ❌ 18/156 | v1-core/full.json 2026-10-28 | ME 3, MS 4, ER 11; worst ER $210.0K (D) |
+| G6 Start independence | — | — | | needs v2 start hooks |
+| G7 Stability | ❌ 12/12 | ❌ 187/244 | v1-core/full.json 2026-10-28 | ME 60/89, MS 80/89, ER 47/66 |
+| G8 Determinism | ✅ 12/12 | — | v1-core.json | core only (full skips the re-run) |
+| G9 Runtime (Node / browser) | — | — | | v1 Node: core median 41.8s / p95 323.4s; full median 24.2s / p95 256.3s / max 2926s |
+| G10 MC-aware | — | — | | MC subset not built |
+| G11 Engine untouched | ✅ | ✅ | test:fast 2026-10-28 | bitExact + golden CSVs green |
+| G12 Presentation | — | — | | needs v2 |
+| G-C Contracts | ❌ 3/12 | ❌ 75/244 | v1-core/full.json 2026-10-28 | round-trip-conversion 68 (MS/ER, owned conversions), pre-59-pre-tax 9 (ER) |
 
 ### 0.5 Loss triage log
 
@@ -109,6 +109,8 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 |---|---|---|---|
 | 2026-10-25 | Plan written | — | P0.1 |
 | 2026-10-25 | P0.1–P0.7 ✅; P0.8–P0.10 🟨 | Early core: G5 fails on G (preset beats v1 by $3.0K); G7 fails on S (dist 0.65), G, R | v1 core finish, P0.10 full |
+| 2026-10-25 (2) | P0.8–P0.11 | v1 core gates: G4 ❌ 12/12 (gaps $1.1K–$43.0K; Max Spending D $20.9K, O-owned $2.5K, P $2.4K; Earliest Retire B-owned $43.0K, Z65 $8.8K); G5 ❌ G (preset +$3.0K); G7 ❌ 12/12 (dist up to 1.00); G8 ✅; G-C ❌ 3: round-trip conversions on outer goals (O-owned, Z65, B-owned) — v1 only collapses round-trips for Max End; B-owned ships pre-59 pre-tax draws (v1 clamp not verified). Reproduction vs study: G, R, S, Z58, Z65, P-spend, D-spend all Δ $0. G7 symmetry limited to spending nudges (returns are convex by nature) — interpretation of §8.1, not a threshold change | P1.1 |
+| 2026-10-28 | P0.8 fix, P0.10 ✅ — **Phase 0 complete** | v1 full: 244 runs, 0 errors. The first full merge had 243: a shard read another shard's half-written raw file, threw, and dropped I-owned · min-retirement-age; fixed with atomic writes + missing-run check (`a285901`). Cached full re-run 2.7s, byte-identical. Gates (full): G4 ❌ 187/244, G5 ❌ 18/156, G7 ❌ 187/244, G-C ❌ 75/244, G11 ✅. v1 G4 failures are broad (every tag ≥ 40%), largest on Earliest Retire (max $246.0K) | P1.1 (new session, `phase1-session-prompt.md`) |
 
 ### 0.7 Plan change log
 
