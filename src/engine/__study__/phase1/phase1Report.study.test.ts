@@ -1,6 +1,8 @@
 // Phase 1 decisive experiment report (redesign-plan §5). Heavy tier: run after
 // `pnpm scorecard --set full --engines v1,crude`. Reads v1-full.json and crude-full.json and writes
-// docs/optimizer-confidence/phase1-results.md.
+// docs/optimizer-confidence/phase1-results.md and scorecard/phase1-losses.json. After
+// `pnpm scorecard --set full --engines crudeplus --only docs/optimizer-confidence/scorecard/phase1-losses.json`
+// (P1.3) it also writes phase1-plus-results.md.
 import { expect, it } from 'vitest';
 import fs from 'node:fs';
 import type { RunRecord } from '../../__scorecard__/metrics';
@@ -178,16 +180,74 @@ function markdown(rows: Row[], v1: RunRecord[], crude: RunRecord[], generated: s
   return L.join('\n') + '\n';
 }
 
-it.skipIf(!fs.existsSync(`${DOCS}/scorecard/crude-full.json`))('writes phase1-results.md', () => {
-  const read = (e: string): RunRecord[] => JSON.parse(fs.readFileSync(`${DOCS}/scorecard/${e}-full.json`, 'utf8'));
-  const v1 = read('v1'), crude = read('crude');
-  const cById = new Map(crude.map((r) => [r.runId, r]));
+const read = (e: string): RunRecord[] => JSON.parse(fs.readFileSync(`${DOCS}/scorecard/${e}-full.json`, 'utf8'));
+
+/** One comparison row per v1 run against the candidate records. */
+function rowsFor(v1: RunRecord[], cand: RunRecord[], name: string): Row[] {
+  const cById = new Map(cand.map((r) => [r.runId, r]));
   const matrix = new Map(readMatrixRows().map((r) => [matrixId(r), r]));
-  const rows = v1.map((v) => {
+  return v1.map((v) => {
     const c = cById.get(v.runId);
-    if (!c) throw new Error(`crude-full.json lacks ${v.runId}`);
+    if (!c) throw new Error(`${name} lacks ${v.runId}`);
     return compare(v, c, dimsFor(v, matrix));
   });
+}
+
+/** P1.3 input: the runs crude lost (or errored), for `pnpm scorecard --only`. */
+export const LOSSES = `${DOCS}/scorecard/phase1-losses.json`;
+const PLUS_OUT = `${DOCS}/phase1-plus-results.md`;
+
+it.skipIf(!fs.existsSync(`${DOCS}/scorecard/crude-full.json`))('writes phase1-results.md', () => {
+  const v1 = read('v1'), crude = read('crude');
+  const rows = rowsFor(v1, crude, 'crude-full.json');
   expect(rows.length).toBe(crude.length);
   fs.writeFileSync(OUT, markdown(rows, v1, crude, new Date().toISOString().slice(0, 10)));
+  fs.writeFileSync(LOSSES, JSON.stringify(rows.filter((r) => r.outcome === 'loss' || r.outcome === 'error').map((r) => r.runId), null, 1) + '\n');
+});
+
+/** P1.3: crude+ re-scored on crude's losing runs; every other run keeps crude's record. */
+function plusMarkdown(before: Row[], after: Row[], rerun: Set<string>, plus: RunRecord[], generated: string): string {
+  const L: string[] = [];
+  const goals = Object.keys(GOAL_SHORT);
+  const share = (rs: Row[]) => `${rs.filter((r) => r.atThreshold).length}/${rs.length} = ${pct(rs.filter((r) => r.atThreshold).length, rs.length)}`;
+  L.push('# Phase 1, P1.3 — crude+ (wider seeds, 3× budget) on crude\'s losing runs', '');
+  L.push(`Generated ${generated} by \`src/engine/__study__/phase1/phase1Report.study.test.ts\` from \`scorecard/v1-full.json\`, \`crude-full.json\` and \`crudeplus-full.json\` (redesign-plan §0.7, 2026-11-05).`, '');
+  L.push('**Crude+** = crude\'s 3 seeds plus v1\'s screens as seeds (4 ordering presets, bracketfill at the 12% and 22% tops; owned conversions: taxable-first with bracket-fill conversions to the 12%, 22% and 24% tops), audit budget 60K per seed. Re-scored only on the ' + rerun.size + ' runs crude lost; the other runs keep crude\'s record (crude+ adds seeds, so it is not expected to lose them). Reference and ties as in `phase1-results.md`.', '');
+  L.push('## §5 threshold (crude+ on losses, crude elsewhere)', '');
+  L.push('| Scope | Crude | Crude+ | Threshold |', '|---|---|---|---|');
+  L.push(`| All runs | ${share(before)} | ${share(after)} | ≥ ${PROCEED_SHARE * 100}% |`);
+  L.push(`| Excluding v1 runs that ship pre-59 pre-tax draws | ${share(before.filter((r) => !r.v1Invalid))} | ${share(after.filter((r) => !r.v1Invalid))} | |`);
+  for (const g of goals) L.push(`| ${GOAL_SHORT[g]} | ${share(before.filter((r) => r.goal === g))} | ${share(after.filter((r) => r.goal === g))} | |`);
+  L.push('');
+  const bId = new Map(before.map((r) => [r.runId, r]));
+  const re = after.filter((r) => rerun.has(r.runId));
+  L.push('## Re-scored runs per goal', '');
+  L.push('| Goal | Re-scored | Now at threshold | Still losing | Crude+ worse than crude | Median s/run (crude+) |', '|---|---|---|---|---|---|');
+  for (const g of goals) {
+    const rs = re.filter((r) => r.goal === g);
+    const worse = rs.filter((r) => { const b = bId.get(r.runId)!; return r.dAge > b.dAge || (r.dAge === b.dAge && r.delta < b.delta - TIE); }).length;
+    const secs = plus.filter((p) => p.goal === g && !p.error).map((p) => p.seconds);
+    L.push(`| ${GOAL_SHORT[g]} | ${rs.length} | ${rs.filter((r) => r.atThreshold).length} | ${rs.filter((r) => !r.atThreshold).length} | ${worse} | ${secs.length ? median(secs).toFixed(1) : '—'} |`);
+  }
+  L.push('');
+  L.push('## Remaining losses, largest first', '');
+  const left = re.filter((r) => !r.atThreshold).sort((a, b) => (b.dAge - a.dAge) || (a.delta - b.delta));
+  if (!left.length) L.push('None.', '');
+  else {
+    L.push('| Run | v1 + verifier | Crude Δ | Crude+ Δ | Crude+ capped | Note |', '|---|---|---|---|---|---|');
+    for (const r of left) L.push(`| ${r.runId} | ${fmtVal(r, r.ref)} | ${fmtDelta(bId.get(r.runId)!)} | ${fmtDelta(r)} | ${r.capped ? 'yes' : ''} | ${r.note} |`);
+    L.push('');
+  }
+  const cappedRe = re.filter((r) => r.capped);
+  L.push(`Crude+ capped (an audit hit 60K) on ${cappedRe.length}/${re.length} re-scored runs; ${cappedRe.filter((r) => !r.atThreshold).length} of them still lose.`, '');
+  return L.join('\n') + '\n';
+}
+
+it.skipIf(!fs.existsSync(`${DOCS}/scorecard/crudeplus-full.json`))('writes phase1-plus-results.md', () => {
+  const v1 = read('v1'), crude = read('crude'), plus = read('crudeplus');
+  const rerun = new Set(plus.map((r) => r.runId));
+  const pById = new Map(plus.map((r) => [r.runId, r]));
+  const before = rowsFor(v1, crude, 'crude-full.json');
+  const after = rowsFor(v1, crude.map((r) => pById.get(r.runId) ?? r), 'crude/crudeplus');
+  fs.writeFileSync(PLUS_OUT, plusMarkdown(before, after, rerun, plus, new Date().toISOString().slice(0, 10)));
 });

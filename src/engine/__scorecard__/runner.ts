@@ -10,6 +10,7 @@ import { runsFor, runId, type Run, type ScenarioSet } from './scenarios';
  *    SCORECARD_SET      core | full | user                       (default core)
  *    SCORECARD_ENGINES  comma list of engine ids                  (default v1)
  *    SCORECARD_SHARDS   number of shard files taking part         (default 8)
+ *    SCORECARD_ONLY     JSON file listing run ids: score only those (optional)
  *
  *  Each shard scores runs i where i % SHARDS === shard and appends records to
  *  scorecard/raw/<engine>-<set>-<shard>.json after every run, so an interrupted run resumes.
@@ -19,7 +20,7 @@ import { runsFor, runId, type Run, type ScenarioSet } from './scenarios';
 export const OUT_DIR = 'docs/optimizer-confidence/scorecard';
 const RAW_DIR = path.join(OUT_DIR, 'raw');
 
-export interface ScorecardConfig { set: ScenarioSet; engines: string[]; shards: number; }
+export interface ScorecardConfig { set: ScenarioSet; engines: string[]; shards: number; only?: string[]; }
 
 export function configFromEnv(): ScorecardConfig {
   const set = (process.env.SCORECARD_SET ?? 'core') as ScenarioSet;
@@ -28,6 +29,7 @@ export function configFromEnv(): ScorecardConfig {
     set,
     engines: (process.env.SCORECARD_ENGINES ?? 'v1').split(',').map((s) => s.trim()).filter(Boolean),
     shards: Number(process.env.SCORECARD_SHARDS ?? 8),
+    ...(process.env.SCORECARD_ONLY ? { only: JSON.parse(fs.readFileSync(process.env.SCORECARD_ONLY, 'utf8')) as string[] } : {}),
   };
 }
 
@@ -64,8 +66,14 @@ function cache(engine: string, set: ScenarioSet): Map<string, RunRecord> {
   return m;
 }
 
+/** The set's runs, narrowed to `only` when given. */
+export function selectedRuns(cfg: ScorecardConfig): Run[] {
+  const only = cfg.only && new Set(cfg.only);
+  return only ? runsFor(cfg.set).filter((r) => only.has(runId(r))) : runsFor(cfg.set);
+}
+
 export function shardRuns(cfg: ScorecardConfig, shard: number): Run[] {
-  return runsFor(cfg.set).filter((_, i) => i % cfg.shards === shard);
+  return selectedRuns(cfg).filter((_, i) => i % cfg.shards === shard);
 }
 
 /** Score one run (or reuse its cached record) and append it to this shard's raw file. */
@@ -83,7 +91,7 @@ export function scoreAndAppend(cfg: ScorecardConfig, engineId: string, shard: nu
 
 /** Fold raw shard files into the merged file, keeping only runs in the current corpus. */
 export function mergeShards(cfg: ScorecardConfig, engineId: string): RunRecord[] {
-  const want = new Set(runsFor(cfg.set).map(runId));
+  const want = new Set(selectedRuns(cfg).map(runId));
   const byRun = new Map(readRecords(engineId, cfg.set).map((r) => [r.runId, r]));
   if (fs.existsSync(RAW_DIR)) {
     for (const f of fs.readdirSync(RAW_DIR)) {

@@ -50,6 +50,20 @@ export const ENGINES: Record<string, ScorecardEngine> = {
     // (together ~85% of its scorecard cost).
     scoreOptions: { stability: false, verify: false },
   },
+  // P1.3 (§0.7 2026-11-05): crude + v1's screens as seeds, 3× the audit budget. Run on Phase 1's
+  // losing runs only (SCORECARD_ONLY).
+  crudeplus: {
+    id: 'crudeplus',
+    optimize: (plan, goal) => crudeOptimize(structuredClone(plan), goal, { plus: true, auditBudget: 60_000 }),
+    codeHash: () => fileHash(
+      'src/engine/__scorecard__/crude/crude.ts', 'src/engine/__scorecard__/crude/solve.ts',
+      'src/engine/__scorecard__/crude/plusSeeds.ts',
+      'src/engine/__scorecard__/resultFromPolicy.ts', 'src/engine/audit/optimalityAudit.ts',
+      'src/engine/__regression__/bitExact.snap.json',
+    ),
+    info: (r) => ({ ...(r as CrudeResult).crude }),
+    scoreOptions: { stability: false, verify: false },
+  },
 };
 
 export function engineById(id: string): ScorecardEngine {

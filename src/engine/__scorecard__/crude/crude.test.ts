@@ -40,6 +40,19 @@ describe('crudeSolve', () => {
     }
   });
 
+  it('crude+ adds seeds, so it never scores below crude at the same budget', () => {
+    for (const id of ['S-owned', 'G']) {
+      const plan = optimizerInput(scenario(id));
+      expect(crudeSolve(plan, { ...B, plus: true }).best.score).toBeGreaterThanOrEqual(crudeSolve(plan, B).best.score - 1e-6);
+    }
+  });
+
+  it('crude+ seeds respect the pre-tax lock', () => {
+    const plan = optimizerInput(scenario('Z58'));
+    const s = crudeSolve(plan, { ...B, plus: true, lockAge: LOCK_AGE });
+    expect(s.best.windows.filter((w) => w.fromAge < LOCK_AGE).every((w) => w.pctTraditional === 0)).toBe(true);
+  });
+
   it('is deterministic', () => {
     const a = crudeOptimize(scenario('S'), 'max-end-balance', B);
     const b = crudeOptimize(scenario('S'), 'max-end-balance', B);

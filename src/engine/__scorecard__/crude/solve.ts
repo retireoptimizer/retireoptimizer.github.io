@@ -3,6 +3,7 @@ import type { BlendWindow } from '../../blendPolicy';
 import { runProjection, type ProjectionResult } from '../../projection';
 import { householdPlanThroughAgeA } from '../../planInputKey';
 import { auditPolicy } from '../../audit/optimalityAudit';
+import { plusSeeds } from './plusSeeds';
 
 /**
  * Phase 1 crude inner solve (redesign-plan §5). Test-only yardstick for the move set, not a fix:
@@ -25,6 +26,8 @@ import { auditPolicy } from '../../audit/optimalityAudit';
 export interface CrudeOptions {
   /** Audit evaluation budget per seed. Default: the audit's own default (20000). */
   auditBudget?: number;
+  /** P1.3 crude+: add v1's preset and bracket-fill conversion screens as seeds (plusSeeds). */
+  plus?: boolean;
 }
 
 export interface SolveOptions extends CrudeOptions {
@@ -92,12 +95,19 @@ function audit(plan: Plan, seed: BlendWindow[], o: SolveOptions) {
 const locked = (ws: BlendWindow[], lockAge = -Infinity): BlendWindow[] =>
   ws.map((w) => (w.fromAge < lockAge && w.pctTraditional > 0 ? { ...w, pctTraditional: 0, pctRoth: w.pctRoth + w.pctTraditional } : w));
 
+/** The solve's seed list: the fixed seeds, then (crude+) the screens, lock applied, duplicates dropped. */
+function seedList(plan: Plan, o: SolveOptions): BlendWindow[][] {
+  const all = [...seeds(plan, o.lockAge), ...(o.plus ? plusSeeds(plan).map((ws) => locked(ws, o.lockAge)) : [])];
+  const seen = new Set<string>();
+  return all.filter((ws) => { const k = JSON.stringify(ws); return !seen.has(k) && !!seen.add(k); });
+}
+
 /** Full solve: every seed (then the warm start, if any) and its audited result; best valid
  *  candidate wins (best overall when none is valid, so the caller can see the failure). */
 export function crudeSolve(plan: Plan, o: SolveOptions = {}, warm?: BlendWindow[]): SolveResult {
   const cands: Candidate[] = [];
   let evaluations = 0, capped = 0;
-  for (const s of [...seeds(plan, o.lockAge), ...(warm ? [locked(warm, o.lockAge)] : [])]) {
+  for (const s of [...seedList(plan, o), ...(warm ? [locked(warm, o.lockAge)] : [])]) {
     cands.push(candidate(plan, s, o.lockAge));
     const a = audit(plan, s, o);
     cands.push(a.c);
@@ -124,7 +134,7 @@ export interface Probe {
  *  candidate that meets the goal settles it (a real projection, so a "yes" is exact); a raw seed
  *  that meets it is audited once so the warm start handed on carries the most slack. */
 export function crudeFeasible(plan: Plan, meets: (c: Candidate) => boolean, o: SolveOptions = {}, warm?: BlendWindow[]): Probe {
-  const ss = seeds(plan, o.lockAge);
+  const ss = seedList(plan, o);
   let evaluations = 0;
   if (warm) {
     const a = audit(plan, locked(warm, o.lockAge), o);

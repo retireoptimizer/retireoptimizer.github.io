@@ -20,7 +20,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Phase | 1 — decisive experiment (Phase 0 ✅) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
 | Last updated | 2026-11-05 |
-| Next action | P1.2: D6 decision (yours); D1–D5 |
+| Next action | P1.3 run → P1.2 D6 (≥ 95% → widen; else re-plan around LP) |
 | Blockers | D1–D5 open (needed before Phase 2, not before Phase 0/1) |
 
 ### 0.2 Tasks
@@ -39,7 +39,8 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | P0.10 | v1 baseline recorded (core + full) | 4.5 | `scorecard/v1-core.json`, `v1-full.json` | ✅ | core `257307a`; full `1213bf1` | core: 12 runs, 22 min; full: 244 runs, 0 errors, 0 missing, ≈6.9 h optimizer time over 8 shards; cached re-run byte-identical |
 | P0.11 | Exit checks: v1-vs-v1 diff empty; analysis numbers reproduced ±$100 | 4.5 | `diff` file + table in session log | ✅ | session log 2026-10-25 (2) | v1 re-run identical on 12/12 core runs (G8); 7/7 study metrics reproduced at Δ $0 |
 | P1.1 | Crude seeds + verifier moves vs v1 + verifier, full set, all goals | 5 | `phase1-results.md` | ✅ | `phase1-results.md`, `crude-full.json` | 244 runs, 0 errors. Crude ≥ v1 + verifier − $100 on 158/244 = 64.8% (§5: ≥ 95%); vs v1 alone 77.5%. Losses ME 38, MS 23 (all ≤ $1.6K), ER 25 (4 are v1 pre-59 runs). No tag ≥ 2× overall; capped audits lose 52.6% vs 27.4% converged. Crude outer loops warm-start within a run (audit can't leave a run-out policy) and add v1's 2 guard probes; crude scored without stability/verifier (cost) |
-| P1.2 | Go / widen-scope / re-plan decision recorded | 5 | entry in §0.3 | 🟨 | | awaiting your decision |
+| P1.2 | Go / widen-scope / re-plan decision recorded | 5 | entry in §0.3 | 🟨 | | waits on P1.3 |
+| P1.3 | Crude+ (v1's screens as seeds, 60K audit budget) on P1.1's 86 losing runs; decides D6 | §0.7 | `phase1-plus-results.md` | 🟨 | | running, 2 workers nice 19 |
 | P2.1 | `rates.ts` + fast tests (torpedo, 12% top, IRMAA, FPL) | 6 | tests green | ⬜ | | |
 | P2.2 | `moves/` anchor, shift, polish + constraint tests | 6 | tests green | ⬜ | | |
 | P2.3 | `core/solve.ts` + `optimizer2.test.ts` (opt tier) | 6 | added to `OPT_FILES` | ⬜ | | |
@@ -118,6 +119,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 |---|---|---|---|
 | 2026-10-25 | 4.1, 8.3, 10, P4.4, P7.2–7.3 | No PRs: CI matrix replaced by local `test:opt:engines`; integration is a local merge into `main` | Your call |
 | 2026-10-25 | P0.8 | Evidence "core run < 3 min" → "cached re-run < 3 min" | First v1 core run re-optimizes each case 7× (base, 4 nudges, determinism, idempotence), ~15+ min; agreed |
+| 2026-11-05 | P1.3 (new), D6 | Before D6: crude+ = crude seeds + v1's preset and bracket-fill conversion screens, audit budget 60K, re-scored on P1.1's losing runs. ≥ 95% at threshold → D6 widen (seed family + budget into Phase 2, §6); else re-plan around LP | P1.1 at 64.8%, losses broad but tracking budget and starting points rather than a tag; your call |
 
 ## 1. Principles
 
