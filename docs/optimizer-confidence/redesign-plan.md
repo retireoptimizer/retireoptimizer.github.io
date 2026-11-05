@@ -73,11 +73,11 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 
 | ID | Question | Recommended | Decision | Date |
 |---|---|---|---|---|
-| D1 | v2 result staleness for saved v1 results | Not stale; `result.engine` diagnostic only | open | |
-| D2 | Tie-break among equal policies | Fewest conv. years → earliest → smoothest → taxable before Roth | open | |
-| D3 | Runtime budget | median ≤ v1, p95 ≤ v1, max 1.2× v1, browser | open | |
-| D4 | LP oracle blocking? | No | open | |
-| D5 | User-facing confidence line | Internal for v2.0 | open | |
+| D1 | v2 result staleness for saved v1 results | Not stale; `result.engine` diagnostic only | ✅ default accepted | 2026-11-05 |
+| D2 | Tie-break among equal policies | Fewest conv. years → earliest → smoothest → taxable before Roth | ✅ default accepted | 2026-11-05 |
+| D3 | Runtime budget | median ≤ v1, p95 ≤ v1, max 1.2× v1, browser | ✅ default accepted | 2026-11-05 |
+| D4 | LP oracle blocking? | No | ✅ default accepted | 2026-11-05 |
+| D5 | User-facing confidence line | Internal for v2.0 | ✅ default accepted | 2026-11-05 |
 | D6 | Phase 1 outcome (go / widen / re-plan) | — | open | |
 
 ### 0.4 Gates (latest scorecard run)
