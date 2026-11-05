@@ -73,7 +73,7 @@ export function scoreAndAppend(cfg: ScorecardConfig, engineId: string, shard: nu
   const engine = engineById(engineId);
   const key = recordKey(engine, run.scenario.plan(), run.goal);
   const hit = key ? cache(engineId, cfg.set).get(key) : undefined;
-  const rec = hit ?? scoreRun(run, engine, optionsFor(cfg.set));
+  const rec = hit ?? scoreRun(run, engine, { ...optionsFor(cfg.set), ...engine.scoreOptions });
   fs.mkdirSync(RAW_DIR, { recursive: true });
   const f = rawFile(engineId, cfg.set, shard);
   const existing = readJson<RunRecord[]>(f, []).filter((r) => r.runId !== rec.runId);

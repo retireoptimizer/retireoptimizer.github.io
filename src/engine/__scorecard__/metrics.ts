@@ -60,6 +60,9 @@ export interface RunRecord {
   /** Per-year schedule of the shipped result, today's $, for the HTML report. `up`/`down` are the
    *  measured marginal cost of $1K more / less ordinary income (federal + state + ACA + IRMAA). */
   years: YearRow[];
+
+  /** Engine-specific diagnostics (ScorecardEngine.info), e.g. crude's budget-capped seed count. */
+  info?: Record<string, number>;
 }
 
 export interface YearRow {
@@ -238,6 +241,7 @@ export function scoreRun(run: Run, engine: ScorecardEngine, opts: ScoreOptions =
     contractFailures: contractFailures(plan, r),
     ...presentation(plan, r),
     years: yearRows(plan, r),
+    ...(engine.info ? { info: engine.info(r) } : {}),
   };
 }
 

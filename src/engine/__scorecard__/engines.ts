@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import type { Plan } from '../../schemas/plan';
 import type { UserGoal } from '../recommender';
 import { optimizeStrategy, type OptimizeOptions, type OptimizeResult } from '../optimizer';
+import { crudeOptimize, type CrudeResult } from './crude/crude';
+import type { ScoreOptions } from './metrics';
 
 /** Engines the scorecard can score (redesign-plan §4.5). Every engine is called with the app's
  *  options (Nelder-Mead + thorough), the setting users get from runOptimizer.
@@ -14,6 +16,10 @@ export interface ScorecardEngine {
   id: string;
   optimize: (plan: Plan, goal: UserGoal) => OptimizeResult;
   codeHash?: () => string;
+  /** Engine-specific diagnostics copied into the record's `info` (absent for v1). */
+  info?: (r: OptimizeResult) => Record<string, number>;
+  /** Per-engine overrides of the set's score options (e.g. skip checks a phase doesn't use). */
+  scoreOptions?: Partial<ScoreOptions>;
 }
 
 export const APP_OPTIONS: OptimizeOptions = { useNelderMead: true, thorough: true };
@@ -29,6 +35,20 @@ export const ENGINES: Record<string, ScorecardEngine> = {
     id: 'v1',
     optimize: (plan, goal) => optimizeStrategy(structuredClone(plan), goal, { ...APP_OPTIONS }),
     codeHash: () => fileHash('src/engine/optimizer.ts', 'src/engine/__regression__/bitExact.snap.json'),
+  },
+  // Phase 1 yardstick (redesign-plan §5): fixed seeds + the audit's moves, test-only.
+  crude: {
+    id: 'crude',
+    optimize: (plan, goal) => crudeOptimize(structuredClone(plan), goal),
+    codeHash: () => fileHash(
+      'src/engine/__scorecard__/crude/crude.ts', 'src/engine/__scorecard__/crude/solve.ts',
+      'src/engine/__scorecard__/resultFromPolicy.ts', 'src/engine/audit/optimalityAudit.ts',
+      'src/engine/__regression__/bitExact.snap.json',
+    ),
+    info: (r) => ({ ...(r as CrudeResult).crude }),
+    // Phase 1 decides on quality only: no stability re-runs and no verifier of crude's own result
+    // (together ~85% of its scorecard cost).
+    scoreOptions: { stability: false, verify: false },
   },
 };
 

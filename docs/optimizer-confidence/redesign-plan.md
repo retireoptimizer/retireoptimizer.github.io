@@ -19,8 +19,8 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 |---|---|
 | Phase | 1 — decisive experiment (Phase 0 ✅) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
-| Last updated | 2026-10-28 |
-| Next action | P1.1 in a new session (`phase1-session-prompt.md`) |
+| Last updated | 2026-11-05 |
+| Next action | P1.2: D6 decision (yours); D1–D5 |
 | Blockers | D1–D5 open (needed before Phase 2, not before Phase 0/1) |
 
 ### 0.2 Tasks
@@ -36,10 +36,10 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | P0.7 | Metrics collector (outcome, optimality, stability, determinism, cost, contracts, presentation) | 4.3 | unit tests per metric | ✅ | `a3524e0` | metrics.test.ts 10 tests |
 | P0.8 | `pnpm scorecard` script, sharding, v1 result cache keyed by hashes | 4.5 | cached re-run < 3 min | ✅ | `2166ba5`, fix `a285901` | cached core re-run 2.2s, full 2.7s; fix: atomic shard writes (cache-read race dropped a run), missing runs reported |
 | P0.9 | Outputs: raw JSON, `diff-<set>.md`, `report.html` | 4.5 | rendered report for core | ✅ | `78f6dc0` | summary-v1-core.md, report-core.html (12 sections) |
-| P0.10 | v1 baseline recorded (core + full) | 4.5 | `scorecard/v1-core.json`, `v1-full.json` | ✅ | core `257307a`; full `v1-full.json` (P0.10 full commit) | core: 12 runs, 22 min; full: 244 runs, 0 errors, 0 missing, ≈6.9 h optimizer time over 8 shards; cached re-run byte-identical |
+| P0.10 | v1 baseline recorded (core + full) | 4.5 | `scorecard/v1-core.json`, `v1-full.json` | ✅ | core `257307a`; full `1213bf1` | core: 12 runs, 22 min; full: 244 runs, 0 errors, 0 missing, ≈6.9 h optimizer time over 8 shards; cached re-run byte-identical |
 | P0.11 | Exit checks: v1-vs-v1 diff empty; analysis numbers reproduced ±$100 | 4.5 | `diff` file + table in session log | ✅ | session log 2026-10-25 (2) | v1 re-run identical on 12/12 core runs (G8); 7/7 study metrics reproduced at Δ $0 |
-| P1.1 | Crude seeds + verifier moves vs v1 + verifier, full set, all goals | 5 | `phase1-results.md` | ⬜ | | |
-| P1.2 | Go / widen-scope / re-plan decision recorded | 5 | entry in §0.3 | ⬜ | | |
+| P1.1 | Crude seeds + verifier moves vs v1 + verifier, full set, all goals | 5 | `phase1-results.md` | ✅ | `phase1-results.md`, `crude-full.json` | 244 runs, 0 errors. Crude ≥ v1 + verifier − $100 on 158/244 = 64.8% (§5: ≥ 95%); vs v1 alone 77.5%. Losses ME 38, MS 23 (all ≤ $1.6K), ER 25 (4 are v1 pre-59 runs). No tag ≥ 2× overall; capped audits lose 52.6% vs 27.4% converged. Crude outer loops warm-start within a run (audit can't leave a run-out policy) and add v1's 2 guard probes; crude scored without stability/verifier (cost) |
+| P1.2 | Go / widen-scope / re-plan decision recorded | 5 | entry in §0.3 | 🟨 | | awaiting your decision |
 | P2.1 | `rates.ts` + fast tests (torpedo, 12% top, IRMAA, FPL) | 6 | tests green | ⬜ | | |
 | P2.2 | `moves/` anchor, shift, polish + constraint tests | 6 | tests green | ⬜ | | |
 | P2.3 | `core/solve.ts` + `optimizer2.test.ts` (opt tier) | 6 | added to `OPT_FILES` | ⬜ | | |
