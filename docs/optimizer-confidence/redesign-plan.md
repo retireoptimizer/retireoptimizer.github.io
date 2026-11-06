@@ -17,11 +17,11 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 
 | Field | Value |
 |---|---|
-| Phase | 1 — decisive experiment (Phase 0 ✅) |
+| Phase | 1 ✅ → re-plan (D6) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
-| Last updated | 2026-11-05 |
-| Next action | P1.2: D6 (yours); P1.3 points to re-plan around LP |
-| Blockers | D1–D5 open (needed before Phase 2, not before Phase 0/1) |
+| Last updated | 2026-11-06 |
+| Next action | Review `replan-lp-draft.md` and D7–D9 (yours); then fold into §2, §6, §7, §12, §13 and the task table |
+| Blockers | Re-plan draft and D7–D9 open |
 
 ### 0.2 Tasks
 
@@ -39,7 +39,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | P0.10 | v1 baseline recorded (core + full) | 4.5 | `scorecard/v1-core.json`, `v1-full.json` | ✅ | core `257307a`; full `1213bf1` | core: 12 runs, 22 min; full: 244 runs, 0 errors, 0 missing, ≈6.9 h optimizer time over 8 shards; cached re-run byte-identical |
 | P0.11 | Exit checks: v1-vs-v1 diff empty; analysis numbers reproduced ±$100 | 4.5 | `diff` file + table in session log | ✅ | session log 2026-10-25 (2) | v1 re-run identical on 12/12 core runs (G8); 7/7 study metrics reproduced at Δ $0 |
 | P1.1 | Crude seeds + verifier moves vs v1 + verifier, full set, all goals | 5 | `phase1-results.md` | ✅ | `phase1-results.md`, `crude-full.json` | 244 runs, 0 errors. Crude ≥ v1 + verifier − $100 on 158/244 = 64.8% (§5: ≥ 95%); vs v1 alone 77.5%. Losses ME 38, MS 23 (all ≤ $1.6K), ER 25 (4 are v1 pre-59 runs). No tag ≥ 2× overall; capped audits lose 52.6% vs 27.4% converged. Crude outer loops warm-start within a run (audit can't leave a run-out policy) and add v1's 2 guard probes; crude scored without stability/verifier (cost) |
-| P1.2 | Go / widen-scope / re-plan decision recorded | 5 | entry in §0.3 | 🟨 | | awaiting your agreement on D6 |
+| P1.2 | Go / widen-scope / re-plan decision recorded | 5 | entry in §0.3 | ✅ | §0.3 D6 | re-plan around LP; draft `replan-lp-draft.md` awaiting your review |
 | P1.3 | Crude+ (v1's screens as seeds, 60K audit budget) on P1.1's 86 losing runs; decides D6 | §0.7 | `phase1-plus-results.md` | ✅ | `phase1-plus-results.md`, `crudeplus-full.json` | 86 runs, 0 errors, 30 min on 2 workers. 64.8% → 76.2% (ME 69.7%, MS 85.4%, ER 72.7%); 28 of 86 fixed, 0 worse than crude; below 95% → rule says re-plan around LP |
 | P2.1 | `rates.ts` + fast tests (torpedo, 12% top, IRMAA, FPL) | 6 | tests green | ⬜ | | |
 | P2.2 | `moves/` anchor, shift, polish + constraint tests | 6 | tests green | ⬜ | | |
@@ -79,7 +79,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | D3 | Runtime budget | median ≤ v1, p95 ≤ v1, max 1.2× v1, browser | ✅ default accepted | 2026-11-05 |
 | D4 | LP oracle blocking? | No | ✅ default accepted | 2026-11-05 |
 | D5 | User-facing confidence line | Internal for v2.0 | ✅ default accepted | 2026-11-05 |
-| D6 | Phase 1 outcome (go / widen / re-plan) | — | open | |
+| D6 | Phase 1 outcome (go / widen / re-plan) | — | ✅ re-plan around the LP proposer (P1.1 64.8%, P1.3 76.2% < 95%) | 2026-11-06 |
 
 ### 0.4 Gates (latest scorecard run)
 
@@ -112,6 +112,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | 2026-10-25 | P0.1–P0.7 ✅; P0.8–P0.10 🟨 | Early core: G5 fails on G (preset beats v1 by $3.0K); G7 fails on S (dist 0.65), G, R | v1 core finish, P0.10 full |
 | 2026-10-25 (2) | P0.8–P0.11 | v1 core gates: G4 ❌ 12/12 (gaps $1.1K–$43.0K; Max Spending D $20.9K, O-owned $2.5K, P $2.4K; Earliest Retire B-owned $43.0K, Z65 $8.8K); G5 ❌ G (preset +$3.0K); G7 ❌ 12/12 (dist up to 1.00); G8 ✅; G-C ❌ 3: round-trip conversions on outer goals (O-owned, Z65, B-owned) — v1 only collapses round-trips for Max End; B-owned ships pre-59 pre-tax draws (v1 clamp not verified). Reproduction vs study: G, R, S, Z58, Z65, P-spend, D-spend all Δ $0. G7 symmetry limited to spending nudges (returns are convex by nature) — interpretation of §8.1, not a threshold change | P1.1 |
 | 2026-10-28 | P0.8 fix, P0.10 ✅ — **Phase 0 complete** | v1 full: 244 runs, 0 errors. The first full merge had 243: a shard read another shard's half-written raw file, threw, and dropped I-owned · min-retirement-age; fixed with atomic writes + missing-run check (`a285901`). Cached full re-run 2.7s, byte-identical. Gates (full): G4 ❌ 187/244, G5 ❌ 18/156, G7 ❌ 187/244, G-C ❌ 75/244, G11 ✅. v1 G4 failures are broad (every tag ≥ 40%), largest on Earliest Retire (max $246.0K) | P1.1 (new session, `phase1-session-prompt.md`) |
+| 2026-11-05/06 | P1.1 ✅, P1.3 ✅, P1.2 ✅ — **Phase 1 complete**; D1–D5 defaults accepted | Crude 64.8%, crude+ 76.2% at v1 + verifier − $100 (§5 bar 95%); 35 of 58 remaining losses unchanged under 4× seeds and 3× budget. D6 = re-plan around LP. LP spec class covers 74/244 runs (NIIT 69, senior bonus 48 excluded most) | Re-plan review (`replan-lp-draft.md`) |
 
 ### 0.7 Plan change log
 
@@ -119,6 +120,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 |---|---|---|---|
 | 2026-10-25 | 4.1, 8.3, 10, P4.4, P7.2–7.3 | No PRs: CI matrix replaced by local `test:opt:engines`; integration is a local merge into `main` | Your call |
 | 2026-10-25 | P0.8 | Evidence "core run < 3 min" → "cached re-run < 3 min" | First v1 core run re-optimizes each case 7× (base, 4 nudges, determinism, idempotence), ~15+ min; agreed |
+| 2026-11-06 | D6 | Re-plan around the LP proposer agreed; §2, §6, §7, §12, §13 and P2–P5 rows to be replaced per `replan-lp-draft.md` once reviewed | Your call after P1.3 |
 | 2026-11-05 | P1.3 (new), D6 | Before D6: crude+ = crude seeds + v1's preset and bracket-fill conversion screens, audit budget 60K, re-scored on P1.1's losing runs. ≥ 95% at threshold → D6 widen (seed family + budget into Phase 2, §6); else re-plan around LP | P1.1 at 64.8%, losses broad but tracking budget and starting points rather than a tag; your call |
 
 ## 1. Principles
