@@ -120,8 +120,8 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 |---|---|---|---|
 | 2026-10-25 | 4.1, 8.3, 10, P4.4, P7.2–7.3 | No PRs: CI matrix replaced by local `test:opt:engines`; integration is a local merge into `main` | Your call |
 | 2026-10-25 | P0.8 | Evidence "core run < 3 min" → "cached re-run < 3 min" | First v1 core run re-optimizes each case 7× (base, 4 nudges, determinism, idempotence), ~15+ min; agreed |
-| 2026-11-06 | D6 | Re-plan around the LP proposer agreed; §2, §6, §7, §12, §13 and P2–P5 rows to be replaced per `replan-lp-draft.md` once reviewed | Your call after P1.3 |
 | 2026-11-05 | P1.3 (new), D6 | Before D6: crude+ = crude seeds + v1's preset and bracket-fill conversion screens, audit budget 60K, re-scored on P1.1's losing runs. ≥ 95% at threshold → D6 widen (seed family + budget into Phase 2, §6); else re-plan around LP | P1.1 at 64.8%, losses broad but tracking budget and starting points rather than a tag; your call |
+| 2026-11-06 | D6 | Re-plan around the LP proposer agreed; §2, §6, §7, §12, §13 and P2–P5 rows to be replaced per `replan-lp-draft.md` once reviewed | Your call after P1.3 |
 
 ## 1. Principles
 
