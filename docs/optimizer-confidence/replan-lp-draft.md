@@ -1,6 +1,6 @@
 # Re-plan around the LP proposer — draft for review
 
-Status: **draft, not yet in the plan.** After you approve it, it replaces redesign-plan §2, §6, §7, §12 and §13 and the
+Status: **approved 2026-11-06, applied to `redesign-plan.md`** (§0.7). It replaced redesign-plan §2, §6, §7, §12 and §13 and the
 P2–P5 task rows, through a dated §0.7 entry. D6 = re-plan (2026-11-06).
 
 ## 1. Why, in one paragraph

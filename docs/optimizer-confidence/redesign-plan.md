@@ -1,6 +1,6 @@
 # Optimizer v2 — redesign, verification and release plan
 
-Status: proposed. Inputs: [analysis.md](analysis.md) (F1–F10, root causes 1–6), [lp-prototype-spec.md](lp-prototype-spec.md),
+Status: approved; re-planned around the LP proposer 2026-11-06 (D6). Inputs: [analysis.md](analysis.md) (F1–F10, root causes 1–6), [lp-prototype-spec.md](lp-prototype-spec.md),
 the Phase 1 audit (`src/engine/audit/optimalityAudit.ts`). Those three live on the local `optimality-audit` branch;
 Phase 0 rebases it onto `main` and this file moves there.
 
@@ -17,11 +17,11 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 
 | Field | Value |
 |---|---|
-| Phase | 1 ✅ → re-plan (D6) |
+| Phase | 2 — LP core (Phase 1 ✅, re-planned 2026-11-06) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
 | Last updated | 2026-11-06 |
-| Next action | Review `replan-lp-draft.md` and D7–D9 (yours); then fold into §2, §6, §7, §12, §13 and the task table |
-| Blockers | Re-plan draft and D7–D9 open |
+| Next action | P2.1 (new session, `phase2-session-prompt.md`) |
+| Blockers | none |
 
 ### 0.2 Tasks
 
@@ -39,25 +39,30 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | P0.10 | v1 baseline recorded (core + full) | 4.5 | `scorecard/v1-core.json`, `v1-full.json` | ✅ | core `257307a`; full `1213bf1` | core: 12 runs, 22 min; full: 244 runs, 0 errors, 0 missing, ≈6.9 h optimizer time over 8 shards; cached re-run byte-identical |
 | P0.11 | Exit checks: v1-vs-v1 diff empty; analysis numbers reproduced ±$100 | 4.5 | `diff` file + table in session log | ✅ | session log 2026-10-25 (2) | v1 re-run identical on 12/12 core runs (G8); 7/7 study metrics reproduced at Δ $0 |
 | P1.1 | Crude seeds + verifier moves vs v1 + verifier, full set, all goals | 5 | `phase1-results.md` | ✅ | `phase1-results.md`, `crude-full.json` | 244 runs, 0 errors. Crude ≥ v1 + verifier − $100 on 158/244 = 64.8% (§5: ≥ 95%); vs v1 alone 77.5%. Losses ME 38, MS 23 (all ≤ $1.6K), ER 25 (4 are v1 pre-59 runs). No tag ≥ 2× overall; capped audits lose 52.6% vs 27.4% converged. Crude outer loops warm-start within a run (audit can't leave a run-out policy) and add v1's 2 guard probes; crude scored without stability/verifier (cost) |
-| P1.2 | Go / widen-scope / re-plan decision recorded | 5 | entry in §0.3 | ✅ | §0.3 D6 | re-plan around LP; draft `replan-lp-draft.md` awaiting your review |
+| P1.2 | Go / widen-scope / re-plan decision recorded | 5 | entry in §0.3 | ✅ | §0.3 D6 | re-plan around LP (`replan-lp-draft.md`, approved 2026-11-06) |
 | P1.3 | Crude+ (v1's screens as seeds, 60K audit budget) on P1.1's 86 losing runs; decides D6 | §0.7 | `phase1-plus-results.md` | ✅ | `phase1-plus-results.md`, `crudeplus-full.json` | 86 runs, 0 errors, 30 min on 2 workers. 64.8% → 76.2% (ME 69.7%, MS 85.4%, ER 72.7%); 28 of 86 fixed, 0 worse than crude; below 95% → rule says re-plan around LP |
-| P2.1 | `rates.ts` + fast tests (torpedo, 12% top, IRMAA, FPL) | 6 | tests green | ⬜ | | |
-| P2.2 | `moves/` anchor, shift, polish + constraint tests | 6 | tests green | ⬜ | | |
-| P2.3 | `core/solve.ts` + `optimizer2.test.ts` (opt tier) | 6 | added to `OPT_FILES` | ⬜ | | |
-| P2.4 | `canonicalize.ts` (D2, loss budget, round-trips, adoption guard) | 6 | budget + fixed-point tests | ⬜ | | |
-| P2.5 | `certify.ts` + `OptimizeResult.certificate` | 6 | tests green | ⬜ | | |
-| P2.6 | `opts.engine` switch in `optimizeStrategy` (default v1) | 2 | v1 opt tier unchanged | ⬜ | | |
-| P2.7 | Exit: core set Max End, v2 ≥ v1 − $1, gap ≤ max($100, 0.01%), runtime within D3 | 6 | `diff-core.md` | ⬜ | | |
-| P2.8 | (Only if G9 fails) suffix re-projection | 6 | `bitExact` + goldens unchanged | ⬜ | | conditional |
-| P3.1 | Max End goal on core (MC refine, conversion baseline) | 7 | goal tests green | ⬜ | | |
-| P3.2 | Max Spending: continuous g(s), regula falsi, boundary proof | 7 | goal tests green | ⬜ | | |
-| P3.3 | Earliest Retire: in-solve lock, age bisection, stop reasons | 7 | goal tests green | ⬜ | | |
-| P3.4 | Full scorecard all goals; triage every loss | 7, 8.2 | `diff-full.md`; §0.5 complete | ⬜ | | |
-| P4.1 | Inventory existing optimizer assertions (property / v1-internal / value pin) | 8.3 | committed inventory table | ⬜ | | |
-| P4.2 | `test:opt` green with `OPTIMIZER_ENGINE=v2`; deliberate re-records in own commits | 8.3 | commits with before/after tables | ⬜ | | |
-| P4.3 | Replace audit ratchet with scorecard-core ratchet | 8.3 | opt-tier test | ⬜ | | |
-| P4.4 | Local both-engine check: `pnpm test:opt:engines` (opt tier under `OPTIMIZER_ENGINE=v1` and `v2`) | 8.3 | both green; result in session log | ⬜ | | |
-| P5.1–5.5 | LP oracle M1–M5 (parallel, test-only) | 12 | per spec | ⬜ | | blocking only if D4 = yes |
+| P2.1 | HiGHS runtime dep (D7), worker-only lazy loader, `solve.ts`, smoke tests, import-boundary guard | 6.1 | tests green; main bundle without `highs` | ⬜ | | |
+| P2.2 | Model core (spec M2) + fidelity on `zeroReturnSingle` | 6.2 | per-year mismatch table; check-in with you | ⬜ | | |
+| P2.3 | Non-convex pieces: SS segments, LTCG bands, IRMAA, CA/NY (spec M3) | 6.3 | unit test per piece; fidelity on class fixtures | ⬜ | | |
+| P2.4 | NIIT + senior bonus modeled exactly | 6.4 | fidelity on NIIT / senior-bonus plans | ⬜ | | |
+| P2.5 | Frozen-constant mode (D8) + `coverage.ts` | 6.5 | fidelity on reference policy for every full-set plan | ⬜ | | |
+| P2.6 | Exit Phase 2 | 6 | fidelity table + HiGHS solve times in session log | ⬜ | | |
+| P3.1 | Realize + linearization passes (spec §5.3, §6) | 7.1 | residual per run reported; tests green | ⬜ | | |
+| P3.2 | `propose/seeds.ts`, `moves/` + `rates.ts` (lifted from the audit), `core/solve.ts` (LP proposal + crude+ seeds → moves) | 7.1 | fast tests; `optimizer2.test.ts` in `OPT_FILES` | ⬜ | | |
+| P3.3 | Scorecard engine `v2`, Max End | 7.1 | engine registered; core run sane | ⬜ | | |
+| P3.4 | **Checkpoint (D9):** full set Max End ≥ v1 + verifier − $100 on ≥ 95% | 7.1 | results file by coverage; your go / stop | ⬜ | | stop and report on fail |
+| P3.5 | Class widening: exact model per still-losing frozen feature (ACA, HSA, QCD, TIPS, lump-sum, by loss count) | 7.2 | one commit per feature with fidelity tests; checkpoint re-run | ⬜ | | |
+| P4.1 | Max Spending on the core (LP scalar s + engine guard probes) | 7.3 | goal tests green | ⬜ | | |
+| P4.2 | Earliest Retire (lock inside LP and solve, stop reasons) | 7.3 | goal tests green | ⬜ | | |
+| P4.3 | `canonicalize.ts` (D2, loss budget, round-trips, adoption guard) | 7.3 | budget + fixed-point tests | ⬜ | | |
+| P4.4 | `certify.ts` + `OptimizeResult.certificate` (incl. LP bound) | 7.3 | tests green | ⬜ | | |
+| P4.5 | `opts.engine` switch in `optimizeStrategy` (default v1) | 2 | v1 opt tier unchanged | ⬜ | | |
+| P4.6 | Full scorecard all goals; triage every loss | 7.3, 8.2 | `diff-full.md`; §0.5 complete | ⬜ | | |
+| P4.7 | (Only if G9 fails) suffix re-projection | 7.3 | `bitExact` + goldens unchanged | ⬜ | | conditional |
+| P5.1 | Inventory existing optimizer assertions (property / v1-internal / value pin) | 8.3 | committed inventory table | ⬜ | | |
+| P5.2 | `test:opt` green with `OPTIMIZER_ENGINE=v2`; deliberate re-records in own commits | 8.3 | commits with before/after tables | ⬜ | | |
+| P5.3 | Replace audit ratchet with scorecard-core ratchet | 8.3 | opt-tier test | ⬜ | | |
+| P5.4 | Local both-engine check: `pnpm test:opt:engines` (opt tier under `OPTIMIZER_ENGINE=v1` and `v2`) | 8.3 | both green; result in session log | ⬜ | | |
 | P6.1 | `?optimizer=` switch in `workerClient.ts` (dev/RC only) | 9.1 | manual check in browser | ⬜ | | |
 | P6.2 | Compare panel (run both, Δ, certificate, schedule chart, Apply v2) | 9.1 | screenshot in session log | ⬜ | | |
 | P6.3 | UAT scenario pack U1–U14 + checklists | 9.2 | `uat/*.json` | ⬜ | | |
@@ -66,9 +71,22 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | P7.1 | RC1: v2 default behind switch, e2e green, scorecard + sign-off attached | 10 | tag / commit | ⬜ | | |
 | P7.2 | Release N: local merge `optimizer-v2` → `main` (no PR), v2 default, release notes | 10 | merge commit on `main` | ⬜ | | push is your call |
 | P7.3 | Release N+1: delete v1 code and the `test:opt:engines` script | 10 | commit | ⬜ | | |
-| P8.1 | F10 explanation fixes | 11 | tests + screenshot | ⬜ | | can run alongside Phase 3 |
+| P8.1 | F10 explanation fixes | 11 | tests + screenshot | ⬜ | | can run alongside Phase 4 |
 | P8.2 | Pre-59½ rule consistent across goals | 11 | own scorecard diff | ⬜ | | after cut-over |
 | P8.3 | End-balance haircut (state tax, heir rate) | 11 | own scorecard diff | ⬜ | | after cut-over |
+| v0-P2.1 | `rates.ts` + fast tests (torpedo, 12% top, IRMAA, FPL) | 6 | tests green | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
+| v0-P2.2 | `moves/` anchor, shift, polish + constraint tests | 6 | tests green | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
+| v0-P2.3 | `core/solve.ts` + `optimizer2.test.ts` (opt tier) | 6 | added to `OPT_FILES` | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
+| v0-P2.4 | `canonicalize.ts` (D2, loss budget, round-trips, adoption guard) | 6 | budget + fixed-point tests | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
+| v0-P2.5 | `certify.ts` + `OptimizeResult.certificate` | 6 | tests green | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
+| v0-P2.6 | `opts.engine` switch in `optimizeStrategy` (default v1) | 2 | v1 opt tier unchanged | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
+| v0-P2.7 | Exit: core set Max End, v2 ≥ v1 − $1, gap ≤ max($100, 0.01%), runtime within D3 | 6 | `diff-core.md` | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
+| v0-P2.8 | (Only if G9 fails) suffix re-projection | 6 | `bitExact` + goldens unchanged | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
+| v0-P3.1 | Max End goal on core (MC refine, conversion baseline) | 7 | goal tests green | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
+| v0-P3.2 | Max Spending: continuous g(s), regula falsi, boundary proof | 7 | goal tests green | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
+| v0-P3.3 | Earliest Retire: in-solve lock, age bisection, stop reasons | 7 | goal tests green | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
+| v0-P3.4 | Full scorecard all goals; triage every loss | 7, 8.2 | `diff-full.md`; §0.5 complete | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
+| v0-P5.1–5.5 | LP oracle M1–M5 (parallel, test-only) | 12 | per spec | ⏭ | | superseded by LP re-plan 2026-11-06 (§0.7) |
 
 ### 0.3 Decisions
 
@@ -77,9 +95,12 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | D1 | v2 result staleness for saved v1 results | Not stale; `result.engine` diagnostic only | ✅ default accepted | 2026-11-05 |
 | D2 | Tie-break among equal policies | Fewest conv. years → earliest → smoothest → taxable before Roth | ✅ default accepted | 2026-11-05 |
 | D3 | Runtime budget | median ≤ v1, p95 ≤ v1, max 1.2× v1, browser | ✅ default accepted | 2026-11-05 |
-| D4 | LP oracle blocking? | No | ✅ default accepted | 2026-11-05 |
+| D4 | LP oracle blocking? | No | ✅ default accepted (moot after D6: LP is the proposer) | 2026-11-05 |
 | D5 | User-facing confidence line | Internal for v2.0 | ✅ default accepted | 2026-11-05 |
 | D6 | Phase 1 outcome (go / widen / re-plan) | — | ✅ re-plan around the LP proposer (P1.1 64.8%, P1.3 76.2% < 95%) | 2026-11-06 |
+| D7 | Ship HiGHS in the app | Worker-only lazy load | ✅ default accepted | 2026-11-06 |
+| D8 | Plans with features the LP does not model | Frozen-constant mode, exact modeling in loss order | ✅ default accepted | 2026-11-06 |
+| D9 | Phase 3 checkpoint fails | Stop and report; fallback v1 + contract patches | ✅ default accepted | 2026-11-06 |
 
 ### 0.4 Gates (latest scorecard run)
 
@@ -113,6 +134,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | 2026-10-25 (2) | P0.8–P0.11 | v1 core gates: G4 ❌ 12/12 (gaps $1.1K–$43.0K; Max Spending D $20.9K, O-owned $2.5K, P $2.4K; Earliest Retire B-owned $43.0K, Z65 $8.8K); G5 ❌ G (preset +$3.0K); G7 ❌ 12/12 (dist up to 1.00); G8 ✅; G-C ❌ 3: round-trip conversions on outer goals (O-owned, Z65, B-owned) — v1 only collapses round-trips for Max End; B-owned ships pre-59 pre-tax draws (v1 clamp not verified). Reproduction vs study: G, R, S, Z58, Z65, P-spend, D-spend all Δ $0. G7 symmetry limited to spending nudges (returns are convex by nature) — interpretation of §8.1, not a threshold change | P1.1 |
 | 2026-10-28 | P0.8 fix, P0.10 ✅ — **Phase 0 complete** | v1 full: 244 runs, 0 errors. The first full merge had 243: a shard read another shard's half-written raw file, threw, and dropped I-owned · min-retirement-age; fixed with atomic writes + missing-run check (`a285901`). Cached full re-run 2.7s, byte-identical. Gates (full): G4 ❌ 187/244, G5 ❌ 18/156, G7 ❌ 187/244, G-C ❌ 75/244, G11 ✅. v1 G4 failures are broad (every tag ≥ 40%), largest on Earliest Retire (max $246.0K) | P1.1 (new session, `phase1-session-prompt.md`) |
 | 2026-11-05/06 | P1.1 ✅, P1.3 ✅, P1.2 ✅ — **Phase 1 complete**; D1–D5 defaults accepted | Crude 64.8%, crude+ 76.2% at v1 + verifier − $100 (§5 bar 95%); 35 of 58 remaining losses unchanged under 4× seeds and 3× budget. D6 = re-plan around LP. LP spec class covers 74/244 runs (NIIT 69, senior bonus 48 excluded most) | Re-plan review (`replan-lp-draft.md`) |
+| 2026-11-06 | Re-plan applied; D7–D9 defaults accepted | §2, §3, §6, §7, §12, §13, §14 and task table rewritten for the LP proposer; old P2/P3/P5 rows ⏭ (v0-*), test inventory → P5.x; `phase2-session-prompt.md` written | P2.1 (new session) |
 
 ### 0.7 Plan change log
 
@@ -122,6 +144,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | 2026-10-25 | P0.8 | Evidence "core run < 3 min" → "cached re-run < 3 min" | First v1 core run re-optimizes each case 7× (base, 4 nudges, determinism, idempotence), ~15+ min; agreed |
 | 2026-11-05 | P1.3 (new), D6 | Before D6: crude+ = crude seeds + v1's preset and bracket-fill conversion screens, audit budget 60K, re-scored on P1.1's losing runs. ≥ 95% at threshold → D6 widen (seed family + budget into Phase 2, §6); else re-plan around LP | P1.1 at 64.8%, losses broad but tracking budget and starting points rather than a tag; your call |
 | 2026-11-06 | D6 | Re-plan around the LP proposer agreed; §2, §6, §7, §12, §13 and P2–P5 rows to be replaced per `replan-lp-draft.md` once reviewed | Your call after P1.3 |
+| 2026-11-06 | 2, 3, 4.4, 5, 6, 7, 11, 12, 13, 14; tasks | Re-plan applied per `replan-lp-draft.md`: v2 = LP proposal + crude+ seeds → moves; Phase 2 LP core, Phase 3 Max End + checkpoint (D9) + class widening, Phase 4 goals/canonicalize/certify/switch, Phase 5 test inventory (old P4.1–P4.4 → P5.1–P5.4); old P2.x, P3.x, P5.x rows ⏭ as v0-*; D7–D9 added | Your approval of the draft and D7–D9 defaults |
 
 ## 1. Principles
 
@@ -142,30 +165,43 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 
 ## 2. Target architecture
 
+Re-planned 2026-11-06 (D6): propose with an LP, refine with the audit's moves in the real engine, keep fixed seeds as
+competing candidates.
+
 ```
 optimizeStrategy(plan, goal, opts)            ← unchanged signature and OptimizeResult
   └─ engine: opts.engine ?? DEFAULT_ENGINE    ← 'v1' | 'v2' (internal option, never persisted)
        v1: src/engine/optimizer.ts            ← frozen
        v2: src/engine/optimizer2/
             goals/maxEnd.ts                   solve → [MC refine] → conversion baseline → canonicalize
-            goals/maxSpend.ts                 root-find on continuous g(s), each probe = full solve
-            goals/minAge.ts                   bisection on age, pre-59 lock inside solve
-            core/solve.ts                     seeds → improve (moves) until no strict gain or budget
+            goals/maxSpend.ts                 LP scalar s (or bracket) → engine guard probes; every probe a full solve
+            goals/minAge.ts                   age search, pre-59 lock inside the LP and the solve
+            core/solve.ts                     candidates (LP proposal + seeds) → improve (moves) → best
             core/constraints.ts               { spendScale, lockPreTaxBeforeAge, ownsConversions }
-            core/seeds.ts                     fixed seed set (3 constant splits; LP proposal later)
-            moves/anchor.ts shift.ts polish.ts   kink-anchored, inter-year, fine; measured rates
-            rates.ts                          measured up/down marginal rates per year
+            propose/seeds.ts                  crude+ seeds: 3 constant splits + v1's preset / bracket-fill screens (P1.3)
+            propose/lp/                       model.ts, solve.ts (HiGHS), realize.ts, passes.ts, coverage.ts
+            moves/anchor.ts shift.ts polish.ts   lifted from the audit's moves (P3.2); kink-anchored, inter-year, fine
+            rates.ts                          measured up/down marginal rates per year (lifted from the audit)
             canonicalize.ts                   one loss budget, tie-break, round-trip removal, adoption guard
-            certify.ts                        inversion certificate, floor, seed agreement → Certificate
+            certify.ts                        LP bound, inversion certificate, floor, candidate agreement → Certificate
 ```
 
-`OptimizeResult` gains one optional diagnostic field, `certificate?: { gapBound: number; inversions: number;
-floorMargin: number; seedSpread: number }`, used by the scorecard and (if D5 says so) the UI. It is not persisted in the
-plan, so `fieldRegistry`, schema and `optimizerKey` are unaffected.
+- **The engine is the only judge.** The LP proposes; every score is a `runProjection` score.
+- **The LP is one candidate, never the only one.** Seeds always run, so v2 is never worse than crude+ (P1.3) on any plan,
+  whatever the LP does.
+- **Coverage (D8):** features the model does not cover yet enter the LP as per-year constants taken from the reference
+  projection (frozen-constant mode); the engine refine corrects them. Exact modeling is added feature by feature in loss
+  order (§7.2). `coverage.ts` reports, per run, which features were exact and which frozen.
+- **HiGHS (D7)** ships as a runtime dependency, lazy-loaded inside the worker only; never imported by the main bundle (lint
+  rule + test).
+
+`OptimizeResult` gains one optional diagnostic field, `certificate?: { lpBound?: number; gapBound: number; inversions:
+number; floorMargin: number; seedSpread: number }`, used by the scorecard and (if D5 says so) the UI. It is not persisted in
+the plan, so `fieldRegistry`, schema and `optimizerKey` are unaffected.
 
 What v2 does **not** contain: coarse/fine grids, per-year Nelder-Mead, conversion and split smoothing passes, the ACA
-anchor special case (subsumed by `anchor`), competitors 1–11, the post-hoc pre-59 clamp, screen-only probes, and the
-tolerance tie-break inside `isBetter`.
+anchor special case (subsumed by `anchor` and the LP), competitors 1–11 (their screens survive only as seeds), the post-hoc
+pre-59 clamp, screen-only probes, and the tolerance tie-break inside `isBetter`.
 
 ## 3. Decisions needed before Phase 2
 
@@ -174,8 +210,11 @@ tolerance tie-break inside `isBetter`.
 | D1 | Does a v2 result change staleness of saved v1 results? | No. Engine version is not in `optimizerKey`; saved results stay valid and show v1 output until the user re-optimizes. Add `result.engine` for diagnostics only | Avoids every user seeing "out of date" on upgrade (2.3.0 precedent) |
 | D2 | Tie-break among equal-score policies (canonicalize) | Fewest conversion years → earliest conversions → smoothest pre-tax share → taxable before Roth | Determines schedule shape on flat ridges (F4). Must be path-independent, so not "closest to previous" |
 | D3 | Runtime budget | Median ≤ v1, p95 ≤ v1 p95, no single case > 1.2× v1, in the browser on your machine | Gate G-R |
-| D4 | Is the LP oracle blocking for release? | No. Run it in parallel (Phase 5); release on G1–G12. Promote to blocking only if it finds a gap > 0.1% the scorecard missed | Keeps the critical path short |
+| D4 | Is the LP oracle blocking for release? | No. Run it in parallel (Phase 5); release on G1–G12. Promote to blocking only if it finds a gap > 0.1% the scorecard missed | Keeps the critical path short. Moot after D6: the LP is the proposer and its bound is reported per run |
 | D5 | Show confidence to users? | Internal for v2.0 (diagnostics markdown only); decide on a UI line after release | Copy and UX are separate work |
+| D7 | Ship HiGHS (WebAssembly, ~4 MB) in the app? | Yes, lazy-loaded inside the worker only, never in the main bundle | Required for an LP proposer; the LP spec allowed it as a devDependency only |
+| D8 | Plans with features the LP does not model | Frozen-constant mode for every plan; exact modeling added in loss order | Spec class covers 74/244 runs; seeds-only would leave the rest at crude+ |
+| D9 | Phase 3 checkpoint fails | Stop and report. Fallback: keep v1; ship the contract fixes (pre-59 lock, round-trips) as v1 patches | Bounds the cost if the LP is not the answer either |
 
 ## 4. Phase 0 — evaluation harness (the scorecard)
 
@@ -240,7 +279,7 @@ corpus.
   toward the gap. Catches basins neither move set reaches.
 - **Floor:** best of 45 constant-split, no-conversion policies, plus the 5 presets (and both bracket-fill ceilings) with no
   conversions.
-- **LP bound** (Phase 5, eligible plans only).
+- **LP bound** (from v2's own proposer, §12; reported, not used as the verifier's yardstick).
 - For Max Spending the verifier also checks the boundary: at `spend + tolerance` the verifier's own best policy must run out
   or miss the legacy target. For Earliest Retire: at `age − 1` the verifier, with the pre-59 lock, must find no feasible
   policy.
@@ -275,41 +314,68 @@ outer loops with the crude inner).
 
 Deliverable: `docs/optimizer-confidence/phase1-results.md` with the table and the decision.
 
-## 6. Phase 2 — v2 core
+**Outcome (2026-11-06):** crude 64.8%, crude+ (P1.3, `phase1-plus-results.md`) 76.2%. D6 = re-plan around the LP
+proposer (§2, §6, §7, §12).
 
-Order of work, each step a commit with its own tests:
+## 6. Phase 2 — LP core
 
-1. **`rates.ts`** — lift `effectiveMarginalRates` / `bracketInversions` from the audit. Fast-tier tests: SS torpedo year
-   (measured ≫ bracket rate), year at 12% top (up 22 / down 12), IRMAA tier edge, ACA 400% FPL.
-2. **`moves/`** — anchor (all kinks: deduction, bracket tops to 24%, 0% LTCG top, IRMAA tiers, 400% FPL, plus the levels
-   added in Phase 1), shift (inter-year income transfer through conversion or pre-tax-for-Roth/taxable swap), polish. Each
-   move respects `constraints` (pre-59 lock, mode-owned conversions never written). Fast tests on 5–8-year hand plans:
-   each move finds a planted improvement and refuses a constrained one.
-3. **`core/solve.ts`** — fixed seeds, strict accept (> $1), deterministic move order, evaluation budget, progress ticks,
-   best-of-seeds. Fast tests with tiny budgets; goal-level tests go in a new opt-tier file `optimizer2.test.ts`
-   (add to `OPT_FILES`, use `optimizeCached`).
-4. **`canonicalize.ts`** — D2 tie-break, total loss budget ≤ min($250, 0.01%) tracked cumulatively, round-trip removal,
-   compact/expand stability, integer `convAmt`, conversion adoption guard (moved here from the search; same
-   `CONVERSION_MIN_GAIN` rule so `conversionsDisabled` keeps its meaning). Test: never spends more than the budget; output
-   is a fixed point (canonicalize twice = once).
-5. **`certify.ts`** — returns the certificate; used by the scorecard and logged in diagnostics.
-6. **Performance, only if G-R fails:** suffix re-projection (re-run from year t using cached start-of-year state). This
-   touches `projection.ts`, so it requires `bitExact` + golden CSVs unchanged and is a separate reviewed commit.
+Per [lp-prototype-spec.md](lp-prototype-spec.md) §2–§5 and §8, with the deltas in §12. Code lives in
+`src/engine/optimizer2/propose/lp/`. Each step is a commit with its own tests.
 
-**Exit Phase 2:** core set, max-end only: v2 ≥ v1 − $1 everywhere, verifier gap ≤ max($100, 0.01%), runtime within D3.
+1. **HiGHS + loader (D7).** Runtime dependency, lazy-loaded in the worker; Node loader for tests. `solve.ts`: deterministic
+   options, time limit, status, objective, MIP gap. Smoke tests: a 2-variable LP and a small MIP. Import-boundary guard:
+   nothing outside `optimizer2/` and the worker imports `highs`.
+2. **Model core (spec M2).** Balances, RMD, dividends and basis (fixed gain fraction), ordinary brackets + deduction,
+   CUSTOM/IL state, cash balance. Fidelity (spec §8) on `zeroReturnSingle` with SS, LTCG and IRMAA fixed from the engine rows.
+   **Check-in with you:** per-year mismatch table.
+3. **Non-convex pieces (spec M3).** SS taxability segments, LTCG bands, IRMAA tiers, CA/NY. Unit test per piece on 5–8-year
+   hand plans.
+4. **NIIT and senior bonus.** One binary per year each, only in years the reference projection can reach them. These two
+   exclude the most runs (69 and 48 of 244).
+5. **Frozen-constant mode (D8) + `coverage.ts`.** Every feature not modeled exactly enters as per-year constants from the
+   reference projection. Fidelity then holds by construction for the reference policy; record per run which features were
+   frozen.
 
-## 7. Phase 3 — goals on the core
+**Exit Phase 2:** spec §8 fidelity on every class fixture (now including NIIT and senior bonus plans); fidelity on the
+reference policy for every full-set plan in frozen-constant mode; HiGHS solve time per run recorded (Node).
+
+## 7. Phases 3–4 — v2 on the LP
+
+### 7.1 Phase 3 — Max End: propose → refine
+
+1. **Realize and passes** (spec §5.3, §6): LP decisions → per-year `BlendPolicy` by the engine fixed-point loop;
+   re-linearize ≤ 4 passes; residual draw mismatch reported per run.
+2. **`propose/seeds.ts`, `moves/`, `rates.ts`, `core/solve.ts`:** lift the audit's moves and marginal-rate measurement
+   into `optimizer2/` (the audit keeps its own copy; the verifier its frozen one), and promote the Phase 1 crude+ solve (seeds, warm starts, lock checks) into
+   `optimizer2/`, with the LP proposal as one more candidate. Strict accept (> $1), deterministic order, evaluation budget,
+   progress ticks.
+3. **Scorecard engine `v2`** (Max End only for now), scored with stability and the verifier off unless a step needs them.
+4. **Checkpoint (D9):** full set, Max End ≥ v1 + verifier − $100 on ≥ 95% of runs, reported by coverage (exact /
+   frozen features). Pass → §7.2. Fail → stop and report with the numbers; fallback per D9 unless you decide otherwise.
+
+### 7.2 Phase 3 (cont.) — class widening
+
+Model exactly, one feature per commit with fidelity tests, the frozen features that still lose, largest loss count first
+(at re-plan: ACA 13, HSA 11, QCD/charity 6, TIPS 5, lump-sum 2 of the P1.3 losses). Re-run the Max End checkpoint after
+each. Stop when the checkpoint passes and no frozen feature has a loss rate ≥ 2× the overall rate.
+
+### 7.3 Phase 4 — goals, canonicalize, certify, switch
 
 | Goal | Algorithm | Must preserve |
 |---|---|---|
 | Max End Balance | `solve` → MC refine when `mcAware` (same CVaR objective, common random numbers, fixed seed in tests) → no-conversion baseline (`solve` with conversions off, warm-started from the with-conversion ordering) → canonicalize | `conversionBaselinePolicy`, `conversionBaselineMetric`, `conversionsDisabled` semantics; user-chosen conversion modes never overridden |
-| Max Spending | g(s) = end − legacy if solvent, else −`lifetimeShortfallReal`. Bracket from the amortization seed, then Illinois/regula-falsi to `SWL_TOL_ABS/REL`. Every probe is a full `solve` warm-started from the nearest feasible probe. Final: verify `s` feasible and `s + tol` infeasible | Returned spend always achieved by a real projection; legacy floor honored; `recommendedAnnualSpend`, `solvedSpendingMultiplier`, `achievedLegacyTaxAdjReal`; the zero-expense proxy stream; the unreachable-legacy headline |
-| Earliest Retire | `lockPreTaxBeforeAge: 59` inside `solve`. Bisection over integer ages in [floor, start] with a monotonicity check (verify `age − 1` infeasible). Label the stop reason by one unlocked solve at the failing age: feasible unlocked → `early-trad`, else `ran-out`; floor → `floor` | `solvedRetirementAge`, the three headline labels, current-age floor |
+| Max Spending | LP with scalar spend s (spec §5.5) proposes the bracket; engine probes are full solves warm-started from the nearest feasible probe; finish with v1's two guard probes. Final: `s` feasible and `s + tol` infeasible in the engine | Returned spend always achieved by a real projection; legacy floor honored; `recommendedAnnualSpend`, `solvedSpendingMultiplier`, `achievedLegacyTaxAdjReal`; the zero-expense proxy stream; the unreachable-legacy headline |
+| Earliest Retire | `lockPreTaxBeforeAge: 59` inside the LP (`wTr_t = 0`) and the solve. Age search from the LP feasibility answer, confirmed in the engine (`age − 1` infeasible). Stop reason by one unlocked solve at the failing age: `early-trad`, `ran-out`, or `floor` | `solvedRetirementAge`, the three headline labels, current-age floor |
 
-Opt-tier tests per goal (new file `optimizer2.goals.test.ts`): achievable spend, boundary proof, pre-59 lock holds in every
-row, stop-reason labelling, legacy target, zero-expense plan, determinism.
+Then: **`canonicalize.ts`** (D2 tie-break, total loss budget ≤ min($250, 0.01%), round-trip removal, compact/expand
+stability, integer `convAmt`, conversion adoption guard with the same `CONVERSION_MIN_GAIN` rule), **`certify.ts`**
+(certificate incl. LP bound), **`opts.engine` switch** in `optimizeStrategy` (default v1). Performance, only if G9 fails:
+suffix re-projection (touches `projection.ts`; `bitExact` + golden CSVs unchanged, separate reviewed commit).
 
-**Exit Phase 3:** full scorecard, all goals, gates G1–G12 (§8) pass, or every failure has an accepted triage entry (§8.2).
+Opt-tier tests per goal (new file `optimizer2.goals.test.ts`, in `OPT_FILES`, `optimizeCached`): achievable spend, boundary
+proof, pre-59 lock in every row, stop-reason labels, legacy target, zero-expense plan, determinism.
+
+**Exit Phase 4:** full scorecard, all goals, gates G1–G12 (§8) pass, or every failure has an accepted triage entry (§8.2).
 
 ## 8. Verification and regression gates
 
@@ -424,29 +490,42 @@ Rollback: flip `DEFAULT_ENGINE` back to `v1` (one-line change) while v1 exists.
 ## 11. After cut-over (separate releases, each with its own scorecard diff)
 
 1. **F10 explanations** — single-filer ceilings, "optimizer chose zero" text, measured marginal rates in the Why column. Can
-   start in parallel with Phase 3 (UI only).
+   start in parallel with Phase 4 (UI only).
 2. **Pre-59½ rule consistent across goals** — the lock (or a modeled 10% penalty) for Max End and Max Spending too. Changes
    results for early retirees; golden CSVs must not regenerate, so penalty modeling needs a gated engine flag.
 3. **End-balance haircut** — state tax in the haircut, default heir rate.
 4. **Parallel seeds** across 2–4 workers if runtime is tight.
 
-## 12. Phase 5 — LP oracle (parallel, test-only)
+## 12. LP proposer: deltas from lp-prototype-spec.md
 
-Per [lp-prototype-spec.md](lp-prototype-spec.md), milestones M1–M4 for Max End on the v1 plan class, then M5. Its role here:
-the bound in §4.4 and the G3-style "within 0.1% of bound" figure in the scorecard. Blocking only under D4.
+The spec was written for a test-only prototype. Under D6/D7/D8 it applies with these changes:
+
+| Spec | Change |
+|---|---|
+| §1 gate (pass → integration plan) | Superseded: integration is this plan. Spec gates G1 (fidelity), G3 (bound), G6 (determinism) become Phase 2/3 test criteria; G2/G4/G5 are replaced by scorecard gates G1–G3 and G9 |
+| §3 layout `src/engine/lp/`, devDependency, "app must not import" | `src/engine/optimizer2/propose/lp/`; `highs` is a runtime dependency loaded only in the worker (D7) |
+| §4 plan class / eligibility | No plan is refused: unmodeled features run in frozen-constant mode (D8). NIIT and senior bonus join the exact class in Phase 2; others follow §7.2 |
+| §5.3 pass 0 reference | Best seed after audit (no v1 policy: output = f(plan, goal)) |
+| §7 refine | `core/solve.ts` with seeds as competing candidates, not a single audit of the LP policy |
+| §10 milestones | M1–M3 → §6 steps 1–3; M4 → §7.1; M5 → §7.3; M6 → scorecard reports |
+| Appendix A quirks | Unchanged: copy them for fidelity |
 
 ## 13. Schedule (estimate)
 
+Re-planned 2026-11-06.
+
 | Phase | Effort |
 |---|---|
-| 0 Harness, corpus, verifier, v1 baseline | 3–4 days |
-| 1 Decisive experiment | 1 day |
-| 2 Core | 4–6 days |
-| 3 Goals | 3–4 days |
-| Test inventory and re-records | 2 days |
-| 9 Compare panel, scenario pack, UAT | 2–3 days + your testing |
-| 10 RC and release | 1 day |
-| 5 LP oracle (parallel) | 5–8 days |
+| 0 Harness, corpus, verifier, v1 baseline | 3–4 days (done) |
+| 1 Decisive experiment | 1 day (done, + P1.3) |
+| 2 LP core | 4–6 days |
+| 3 Max End propose → refine, checkpoint, class widening | 5–10 days |
+| 4 Goals, canonicalize, certify, switch | 5–6 days |
+| 5 Test inventory and re-records | 2 days |
+| 6 Compare panel, scenario pack, UAT | 2–3 days + your testing |
+| 7 RC and release | 1 day |
+
+About 19–28 working days from Phase 2.
 
 ## 14. Risks
 
@@ -457,4 +536,8 @@ the bound in §4.4 and the G3-style "within 0.1% of bound" figure in the scoreca
 | Stability gate conflicts with quality on genuinely flat ridges | Canonicalize picks among equal scores only; G7 measures shape after canonicalize |
 | Runtime regression in the browser | G9 measured in the browser; suffix re-projection held in reserve |
 | Test re-records hide a regression | Inventory classifies every assertion; value pins re-recorded in isolated commits with before/after tables |
-| Scorecard too slow to iterate | core set, cached v1 baseline, sharded files |
+| Scorecard too slow to iterate | core set, cached v1 baseline, sharded files, `--only` subsets, `--workers 2` |
+| MILP too slow in the browser (SS + IRMAA + NIIT binaries × 30–45 years) | Binaries only in years the reference projection can reach the kink; time limit with best incumbent; seeds still run |
+| Realized policy cannot reproduce the LP's dollar draws (spec §6) | Residual per run; the refine closes small gaps; an explicit-dollar policy mode only with your approval (touches the engine) |
+| Frozen-constant mode proposes poorly where a feature dominates (ACA cliff) | Checkpoint reports by coverage; ACA first in line for exact modeling (§7.2) |
+| HiGHS bundle cost | Worker-only lazy load; main bundle size checked in the build |
