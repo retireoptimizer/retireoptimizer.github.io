@@ -1,0 +1,134 @@
+/** Typed builder for linear / mixed-integer models, emitted as CPLEX LP text for HiGHS.
+ *  Variables default to [0, ∞). Terms naming the same variable are merged. Constants belong on
+ *  the right-hand side; callers move them there. */
+
+export type Terms = ReadonlyArray<readonly [coef: number, name: string]>;
+export type RowOp = '<=' | '>=' | '=';
+
+interface Row { name: string; terms: Map<string, number>; op: RowOp; rhs: number }
+
+const NAME_RE = /^[A-Za-z_][A-Za-z0-9_.]*$/;
+
+function num(n: number): string {
+  if (!Number.isFinite(n)) throw new Error(`LP: non-finite coefficient ${n}`);
+  return String(n);
+}
+
+function merge(terms: Terms): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const [c, v] of terms) {
+    if (c === 0) continue;
+    m.set(v, (m.get(v) ?? 0) + c);
+  }
+  for (const [v, c] of m) if (c === 0) m.delete(v);
+  return m;
+}
+
+export class LpBuilder {
+  private readonly lo = new Map<string, number>();
+  private readonly hi = new Map<string, number>();
+  private readonly binaries = new Set<string>();
+  private readonly rows: Row[] = [];
+  private readonly rowNames = new Set<string>();
+  private objective = new Map<string, number>();
+  private sense: 'Maximize' | 'Minimize' = 'Maximize';
+
+  /** Declare a variable with bounds (default [0, ∞)). Re-declaring replaces the bounds. */
+  addVar(name: string, lo = 0, hi = Infinity): string {
+    if (!NAME_RE.test(name)) throw new Error(`LP: bad variable name ${name}`);
+    if (lo > hi) throw new Error(`LP: ${name} bounds ${lo} > ${hi}`);
+    this.lo.set(name, lo);
+    this.hi.set(name, hi);
+    return name;
+  }
+
+  addBinary(name: string): string {
+    this.addVar(name, 0, 1);
+    this.binaries.add(name);
+    return name;
+  }
+
+  /** Fix a declared variable to a value. */
+  fix(name: string, value: number): void {
+    if (!this.lo.has(name)) throw new Error(`LP: fix of undeclared ${name}`);
+    this.lo.set(name, value);
+    this.hi.set(name, value);
+  }
+
+  has(name: string): boolean { return this.lo.has(name); }
+
+  addRow(name: string, terms: Terms, op: RowOp, rhs: number): void {
+    if (!NAME_RE.test(name)) throw new Error(`LP: bad row name ${name}`);
+    if (this.rowNames.has(name)) throw new Error(`LP: duplicate row ${name}`);
+    for (const [, v] of terms) if (!this.lo.has(v)) throw new Error(`LP: row ${name} uses undeclared ${v}`);
+    this.rowNames.add(name);
+    this.rows.push({ name, terms: merge(terms), op, rhs });
+  }
+
+  setObjective(sense: 'max' | 'min', terms: Terms): void {
+    for (const [, v] of terms) if (!this.lo.has(v)) throw new Error(`LP: objective uses undeclared ${v}`);
+    this.sense = sense === 'max' ? 'Maximize' : 'Minimize';
+    this.objective = merge(terms);
+  }
+
+  get numVars(): number { return this.lo.size; }
+  get numRows(): number { return this.rows.length; }
+  get numBinaries(): number { return this.binaries.size; }
+
+  toLpText(): string {
+    const out: string[] = [this.sense];
+    out.push(` obj: ${expr(this.objective) || '0 ' + firstVar(this.lo)}`);
+    out.push('Subject To');
+    for (const r of this.rows) {
+      // A row whose terms all cancelled still has to be satisfiable by its constant.
+      if (r.terms.size === 0) {
+        const ok = r.op === '<=' ? 0 <= r.rhs + 1e-9 : r.op === '>=' ? 0 >= r.rhs - 1e-9 : Math.abs(r.rhs) <= 1e-9;
+        if (!ok) throw new Error(`LP: empty row ${r.name} is infeasible (0 ${r.op} ${r.rhs})`);
+        continue;
+      }
+      out.push(` ${r.name}: ${expr(r.terms)} ${r.op} ${num(r.rhs)}`);
+    }
+    out.push('Bounds');
+    for (const [v, l] of this.lo) {
+      const h = this.hi.get(v)!;
+      if (this.binaries.has(v)) continue;
+      if (l === h) out.push(` ${v} = ${num(l)}`);
+      else if (l === -Infinity && h === Infinity) out.push(` ${v} free`);
+      else {
+        const left = l === -Infinity ? '-inf' : num(l);
+        const right = h === Infinity ? 'inf' : num(h);
+        out.push(` ${left} <= ${v} <= ${right}`);
+      }
+    }
+    if (this.binaries.size > 0) {
+      out.push('Binary');
+      out.push(...chunk([...this.binaries], 10).map((c) => ' ' + c.join(' ')));
+    }
+    out.push('End', '');
+    return out.join('\n');
+  }
+}
+
+function expr(terms: Map<string, number>): string {
+  const parts: string[] = [];
+  let first = true;
+  for (const [v, c] of terms) {
+    const sign = c < 0 ? '-' : first ? '' : '+';
+    parts.push(`${sign}${sign ? ' ' : ''}${num(Math.abs(c))} ${v}`);
+    first = false;
+  }
+  // Break long expressions; LP readers cap line length.
+  return chunk(parts, 8).map((c) => c.join(' ')).join('\n   ');
+}
+
+function firstVar(m: Map<string, number>): string {
+  const v = m.keys().next().value;
+  if (v === undefined) throw new Error('LP: model has no variables');
+  return v;
+}
+
+function chunk<T>(xs: T[], n: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n));
+  return out;
+}
