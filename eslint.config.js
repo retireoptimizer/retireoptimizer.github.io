@@ -19,4 +19,15 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  // D7: HiGHS (WebAssembly) is loaded only inside the engine worker. Mirrored by
+  // src/engine/optimizer2/importBoundary.test.ts and scripts/checkBundle.mjs.
+  {
+    files: ['**/*.{ts,tsx,js,mjs}'],
+    ignores: ['src/engine/optimizer2/**', 'src/engine/worker.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{ regex: '^highs([/?].*)?$', message: 'highs may only be imported in src/engine/optimizer2/ and src/engine/worker.ts (D7).' }],
+      }],
+    },
+  },
 ])

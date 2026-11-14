@@ -12,6 +12,7 @@ export function getEngineWorker(): Comlink.Remote<EngineWorkerAPI> {
   if (!proxy) {
     workerInstance = new InlineWorker();
     proxy = Comlink.wrap<EngineWorkerAPI>(workerInstance);
+    void proxy.configureAssets(document.baseURI);
   }
   return proxy;
 }

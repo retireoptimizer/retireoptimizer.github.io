@@ -19,8 +19,8 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 |---|---|
 | Phase | 2 — LP core (Phase 1 ✅, re-planned 2026-11-06) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
-| Last updated | 2026-11-06 |
-| Next action | P2.1 (new session, `phase2-session-prompt.md`) |
+| Last updated | 2026-11-14 |
+| Next action | P2.2 model core + fidelity on `zeroReturnSingle` (check-in after) |
 | Blockers | none |
 
 ### 0.2 Tasks
@@ -38,10 +38,10 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | P0.9 | Outputs: raw JSON, `diff-<set>.md`, `report.html` | 4.5 | rendered report for core | ✅ | `78f6dc0` | summary-v1-core.md, report-core.html (12 sections) |
 | P0.10 | v1 baseline recorded (core + full) | 4.5 | `scorecard/v1-core.json`, `v1-full.json` | ✅ | core `257307a`; full `1213bf1` | core: 12 runs, 22 min; full: 244 runs, 0 errors, 0 missing, ≈6.9 h optimizer time over 8 shards; cached re-run byte-identical |
 | P0.11 | Exit checks: v1-vs-v1 diff empty; analysis numbers reproduced ±$100 | 4.5 | `diff` file + table in session log | ✅ | session log 2026-10-25 (2) | v1 re-run identical on 12/12 core runs (G8); 7/7 study metrics reproduced at Δ $0 |
-| P1.1 | Crude seeds + verifier moves vs v1 + verifier, full set, all goals | 5 | `phase1-results.md` | ✅ | `phase1-results.md`, `crude-full.json` | 244 runs, 0 errors. Crude ≥ v1 + verifier − $100 on 158/244 = 64.8% (§5: ≥ 95%); vs v1 alone 77.5%. Losses ME 38, MS 23 (all ≤ $1.6K), ER 25 (4 are v1 pre-59 runs). No tag ≥ 2× overall; capped audits lose 52.6% vs 27.4% converged. Crude outer loops warm-start within a run (audit can't leave a run-out policy) and add v1's 2 guard probes; crude scored without stability/verifier (cost) |
+| P1.1 | Crude seeds + verifier moves vs v1 + verifier, full set, all goals | 5 | `phase1-results.md` | ✅ | `7b38a62`; `phase1-results.md`, `crude-full.json` | 244 runs, 0 errors. Crude ≥ v1 + verifier − $100 on 158/244 = 64.8% (§5: ≥ 95%); vs v1 alone 77.5%. Losses ME 38, MS 23 (all ≤ $1.6K), ER 25 (4 are v1 pre-59 runs). No tag ≥ 2× overall; capped audits lose 52.6% vs 27.4% converged. Crude outer loops warm-start within a run (audit can't leave a run-out policy) and add v1's 2 guard probes; crude scored without stability/verifier (cost) |
 | P1.2 | Go / widen-scope / re-plan decision recorded | 5 | entry in §0.3 | ✅ | §0.3 D6 | re-plan around LP (`replan-lp-draft.md`, approved 2026-11-06) |
-| P1.3 | Crude+ (v1's screens as seeds, 60K audit budget) on P1.1's 86 losing runs; decides D6 | §0.7 | `phase1-plus-results.md` | ✅ | `phase1-plus-results.md`, `crudeplus-full.json` | 86 runs, 0 errors, 30 min on 2 workers. 64.8% → 76.2% (ME 69.7%, MS 85.4%, ER 72.7%); 28 of 86 fixed, 0 worse than crude; below 95% → rule says re-plan around LP |
-| P2.1 | HiGHS runtime dep (D7), worker-only lazy loader, `solve.ts`, smoke tests, import-boundary guard | 6.1 | tests green; main bundle without `highs` | ⬜ | | |
+| P1.3 | Crude+ (v1's screens as seeds, 60K audit budget) on P1.1's 86 losing runs; decides D6 | §0.7 | `phase1-plus-results.md` | ✅ | `fb14e4c`; `phase1-plus-results.md`, `crudeplus-full.json` | 86 runs, 0 errors, 30 min on 2 workers. 64.8% → 76.2% (ME 69.7%, MS 85.4%, ER 72.7%); 28 of 86 fixed, 0 worse than crude; below 95% → rule says re-plan around LP |
+| P2.1 | HiGHS runtime dep (D7), worker-only lazy loader, `solve.ts`, smoke tests, import-boundary guard | 6.1 | tests green; main bundle without `highs` | ✅ | P2.1 commit; `solve.test.ts`, `importBoundary.test.ts`, `pnpm check:bundle` | `highs@1.15.4` exact. Worker imports only `?url` assets; glue (168 KB) fetched → blob ESM import, wasm (3.5 MB) via `locateFile`, both on first solve. Main chunk 1,229 KB, no HiGHS code (guard fails at 1,330 KB when leaked). Browser: dev worker load+solve 224 ms first, 1 ms after; prod build blob-worker path OK (`text/javascript`, `application/wasm`). Single-file build carries the wasm inline (accepted). Options: `output_flag` off, `random_seed` 0, presolve on, time limit 5 s, `mip_rel_gap` 1e-6; thread options rejected by this build (single-threaded) |
 | P2.2 | Model core (spec M2) + fidelity on `zeroReturnSingle` | 6.2 | per-year mismatch table; check-in with you | ⬜ | | |
 | P2.3 | Non-convex pieces: SS segments, LTCG bands, IRMAA, CA/NY (spec M3) | 6.3 | unit test per piece; fidelity on class fixtures | ⬜ | | |
 | P2.4 | NIIT + senior bonus modeled exactly | 6.4 | fidelity on NIIT / senior-bonus plans | ⬜ | | |

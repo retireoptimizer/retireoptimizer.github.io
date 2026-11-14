@@ -5,6 +5,11 @@ import { runMonteCarlo, runHistoricalSweep, type MonteCarloOptions, type MonteCa
 import { optimizeStrategy, type OptimizeResult } from './optimizer';
 import { previewAllPresets, type PresetPreviewResult } from './presetPreview';
 import type { UserGoal } from './recommender';
+import { loadHighs, setHighsLoader, solveLp } from './optimizer2/propose/lp/solve';
+import { browserHighsLoader } from './optimizer2/propose/lp/highsBrowser';
+// Asset URLs only: the HiGHS glue and wasm are fetched on the first LP solve, never bundled here.
+import highsGlueUrl from 'highs?url';
+import highsWasmUrl from 'highs/runtime?url';
 
 export interface OptimizeWorkerOptions {
   useNelderMead?: boolean;
@@ -27,7 +32,14 @@ export interface EngineWorkerAPI {
     onProgress?: (frac: number, message?: string) => void,
   ): OptimizeResult;
   previewPresets(plan: Plan): PresetPreviewResult;
+  /** Page base URL for worker-loaded assets (a blob-URL worker can't resolve relative URLs). */
+  configureAssets(baseUrl: string): void;
+  /** Diagnostic: load HiGHS and solve a 2-variable LP (max 3x + 2y → 11 at x = 3, y = 1). */
+  lpSmoke(): Promise<{ status: string; objective: number | null; seconds: number }>;
 }
+
+let assetBase: string | null = null;
+setHighsLoader(browserHighsLoader(highsGlueUrl, highsWasmUrl, () => assetBase ?? self.location.href));
 
 const api: EngineWorkerAPI = {
   monteCarlo(plan, opts) {
@@ -49,6 +61,14 @@ const api: EngineWorkerAPI = {
   },
   previewPresets(plan) {
     return previewAllPresets(plan);
+  },
+  configureAssets(baseUrl) {
+    assetBase = baseUrl;
+  },
+  async lpSmoke() {
+    const highs = await loadHighs();
+    const r = solveLp(highs, 'Maximize\n obj: 3 x + 2 y\nSubject To\n c1: x + y <= 4\n c2: x + 3 y <= 6\nBounds\n x <= 3\nEnd\n');
+    return { status: r.status, objective: r.objective, seconds: r.seconds };
   },
 };
 

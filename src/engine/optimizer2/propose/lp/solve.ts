@@ -1,0 +1,110 @@
+/** HiGHS wrapper for the LP proposer (D7).
+ *
+ *  The solver module is never imported statically. A loader is registered once per runtime:
+ *  the worker registers `browserHighsLoader` (`highsBrowser.ts`), Node tests register
+ *  `nodeHighsLoader` (`highsNode.ts`). `loadHighs()` instantiates the Wasm on first use and
+ *  caches it. `solveLp` is synchronous: it blocks until HiGHS finishes or hits the time limit,
+ *  so it must run in the worker, never on the main thread.
+ *
+ *  Determinism: the Wasm build is single-threaded (the API rejects thread options), options are fixed (`DETERMINISTIC_OPTIONS`)
+ *  and every call uses a fresh native model, so equal LP text gives equal results. */
+import type { Highs } from 'highs';
+
+export type HighsLoader = () => Promise<Highs>;
+
+export type LpStatus = 'optimal' | 'infeasible' | 'unbounded' | 'time-limit' | 'error';
+
+export interface LpSolveOptions {
+  /** Wall-clock limit in seconds. Default 5 (spec §9 G4: each solve ≤ 5 s in Node). */
+  timeLimitSec?: number;
+  /** MIP relative gap at which HiGHS may stop. Default 1e-6. */
+  mipRelGap?: number;
+}
+
+export interface LpSolveResult {
+  status: LpStatus;
+  /** HiGHS `modelStatus` code (`highs.constants.modelStatus`). */
+  modelStatus: number;
+  /** Objective incl. constant offset; null when no feasible primal solution exists. */
+  objective: number | null;
+  /** Final MIP relative gap; null for a pure LP or without a solution. */
+  mipGap: number | null;
+  /** Branch-and-bound nodes; 0 for a pure LP. */
+  nodes: number;
+  /** Column values by name; empty when no feasible primal solution exists. */
+  values: Map<string, number>;
+  numCols: number;
+  numRows: number;
+  numIntegers: number;
+  seconds: number;
+}
+
+export const DETERMINISTIC_OPTIONS = {
+  output_flag: false,
+  random_seed: 0,
+  presolve: 'on',
+} as const;
+
+const DEFAULT_TIME_LIMIT_SEC = 5;
+const DEFAULT_MIP_REL_GAP = 1e-6;
+
+let loader: HighsLoader | null = null;
+let pending: Promise<Highs> | null = null;
+
+/** Register how this runtime loads HiGHS. Re-registering drops the cached instance. */
+export function setHighsLoader(next: HighsLoader): void {
+  loader = next;
+  pending = null;
+}
+
+/** The cached HiGHS instance, loading it on first call. A failed load is not cached. */
+export function loadHighs(): Promise<Highs> {
+  if (!pending) {
+    if (!loader) return Promise.reject(new Error('HiGHS loader not registered (setHighsLoader)'));
+    pending = loader().catch((err: unknown) => {
+      pending = null;
+      throw err;
+    });
+  }
+  return pending;
+}
+
+/** Solve a model given in CPLEX LP text format. Optimization outcomes (infeasible, time limit)
+ *  are returned in `status`; only malformed input or a native failure throws. */
+export function solveLp(highs: Highs, lpText: string, opts: LpSolveOptions = {}): LpSolveResult {
+  const ms = highs.constants.modelStatus;
+  return highs.withModel((model) => {
+    model.readModel({ format: 'lp', data: lpText });
+    model.options.set({
+      ...DETERMINISTIC_OPTIONS,
+      time_limit: opts.timeLimitSec ?? DEFAULT_TIME_LIMIT_SEC,
+      mip_rel_gap: opts.mipRelGap ?? DEFAULT_MIP_REL_GAP,
+    });
+    const { numCols, numRows } = model.getDimensions();
+    const numIntegers = model.getModel().integrality.reduce((n, t) => n + (t !== 0 ? 1 : 0), 0);
+    const { modelStatus } = model.run();
+    const seconds = model.getRunTime();
+
+    const hasPrimal =
+      Number(model.info.get('primal_solution_status')) === highs.constants.solutionStatus.feasible;
+    const values = new Map<string, number>();
+    let objective: number | null = null;
+    if (hasPrimal) {
+      const { colValue } = model.getSolution();
+      for (let j = 0; j < numCols; j++) values.set(model.getColName(j), colValue[j]);
+      objective = model.getObjectiveValue();
+    }
+    const isMip = numIntegers > 0;
+    const mipGap = isMip && hasPrimal ? Number(model.info.get('mip_gap')) : null;
+    const nodes = isMip ? Number(model.info.get('mip_node_count')) : 0;
+
+    let status: LpStatus;
+    if (modelStatus === ms.optimal) status = 'optimal';
+    else if (modelStatus === ms.infeasible) status = 'infeasible';
+    else if (modelStatus === ms.unbounded || modelStatus === ms.unboundedOrInfeasible) status = 'unbounded';
+    else if (modelStatus === ms.timeLimit) status = 'time-limit';
+    else status = 'error';
+
+    return { status, modelStatus, objective, mipGap, nodes, values, numCols, numRows, numIntegers, seconds };
+  });
+}
