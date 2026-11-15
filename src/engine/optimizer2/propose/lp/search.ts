@@ -1,12 +1,13 @@
-/** The LP proposer's solve (P2.3s decision D10): trust region of width 2 over the model's binary
- *  families, warm-started, re-centred on its own answer while that answer sits on the region's edge.
+/** The LP proposer's solve (decision D10, amended at P2.4): trust region over the model's binary
+ *  families, widths 1 → 2 → 2, warm-started, re-centred on its own answer while that answer sits on
+ *  the region's edge or the next pass widens the region.
  *
  *  Pass 1 centres on `start` (default: the reference projection evaluated in fixed-decision mode,
  *  so the centre is always feasible and pass 1 never scores below the reference). Each pass solves
  *  within `timeLimitSec`; the search stops when the answer is inside the region (no edge hits),
  *  stops improving, or after `maxPasses`. Every pass rebuilds the model, so equal inputs give equal
- *  output. Spike evidence: `phase2-solve-spike.md` (median 5.0 s, max 15 s, worst 0.63% below the
- *  best score any method found, on 20 plans). */
+ *  output. Evidence: `phase2-solve-spike.md` (P2.3 model), `phase2-propose.md` (P2.4 model, 34 runs:
+ *  median 7.7 s, max 15.1 s, worst 0.33% vs width 2's 4.57%). */
 import type { Highs } from 'highs';
 import type { PlanConstants, FrozenKind } from './constants';
 import type { LpBuilder } from './lpText';
@@ -15,9 +16,9 @@ import { solveLp, type LpSolveResult, type LpStatus } from './solve';
 import { applyTrustRegion, edgeHits } from './trustRegion';
 
 export interface ProposeOptions {
-  /** Regimes either side of the centre a binary family may move per pass. Default 2. */
+  /** Regimes either side of the centre a binary family may move, every pass (when `widths` is unset). */
   width?: number;
-  /** Per-pass widths (the last repeats); overrides `width`. A pass that widens the region runs
+  /** Per-pass widths (the last repeats); overrides `width`. Default [1, 2]. A pass that widens the region runs
    *  even when the previous answer was inside its region. */
   widths?: number[];
   /** Default 3 (the spike never needed more at width 2). */
@@ -51,7 +52,7 @@ export interface ProposeResult {
   frozenKinds: FrozenKind[];
 }
 
-export const PROPOSE_DEFAULTS = { width: 2, maxPasses: 3, timeLimitSec: 5, mipRelGap: 1e-4, minGain: 1 } as const;
+export const PROPOSE_DEFAULTS: Required<Omit<ProposeOptions, 'start'>> = { width: 2, widths: [1, 2], maxPasses: 3, timeLimitSec: 5, mipRelGap: 1e-4, minGain: 1 };
 
 /** The centre of pass 1 by default: the reference rows' decisions, fixed and evaluated. */
 export function referenceStart(highs: Highs, c: PlanConstants): { values: Map<string, number>; score: number; seconds: number } {
@@ -80,7 +81,9 @@ export function proposeSolve(highs: Highs, c: PlanConstants, opts: ProposeOption
   const passes: ProposePass[] = [];
   let best: { score: number; lp: LpBuilder; solve: LpSolveResult } | null = null;
   let frozenKinds: FrozenKind[] = [];
-  const widthAt = (p: number) => (o.widths?.length ? o.widths[Math.min(p, o.widths.length - 1)] : o.width);
+  // An explicit `width` alone means that width every pass; otherwise the schedule.
+  const widths = opts.widths?.length ? opts.widths : opts.width !== undefined ? [opts.width] : PROPOSE_DEFAULTS.widths;
+  const widthAt = (p: number) => widths[Math.min(p, widths.length - 1)];
   for (let p = 0; p < o.maxPasses; p++) {
     const width = widthAt(p);
     const built = buildModel(c);
