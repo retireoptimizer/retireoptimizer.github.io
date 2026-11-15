@@ -90,7 +90,9 @@ export class LpBuilder {
 
   get numVars(): number { return this.lo.size; }
   get numRows(): number { return this.rows.length; }
-  get numBinaries(): number { return this.binaries.size; }
+  /** Binaries still free (a fixed binary is emitted as a fixed column). */
+  get numBinaries(): number { return [...this.binaries].filter((b) => this.lo.get(b) !== this.hi.get(b)).length; }
+  get binaryNames(): string[] { return [...this.binaries]; }
 
   toLpText(): string {
     const out: string[] = [this.sense];
@@ -113,7 +115,10 @@ export class LpBuilder {
     out.push('Bounds');
     for (const [v, l] of this.lo) {
       const h = this.hi.get(v)!;
-      if (this.binaries.has(v)) continue;
+      if (this.binaries.has(v)) {
+        if (l === h) out.push(` ${v} = ${num(l)}`); // fixed binary: a fixed (unscaled) column
+        continue;
+      }
       const l_ = l / this.scale, h_ = h / this.scale;
       if (l === h) out.push(` ${v} = ${num(l_)}`);
       else if (l === -Infinity && h === Infinity) out.push(` ${v} free`);
@@ -123,9 +128,10 @@ export class LpBuilder {
         out.push(` ${left} <= ${v} <= ${right}`);
       }
     }
-    if (this.binaries.size > 0) {
+    const freeBin = [...this.binaries].filter((b) => this.lo.get(b) !== this.hi.get(b));
+    if (freeBin.length > 0) {
       out.push('Binary');
-      out.push(...chunk([...this.binaries], 10).map((c) => ' ' + c.join(' ')));
+      out.push(...chunk(freeBin, 10).map((c) => ' ' + c.join(' ')));
     }
     out.push('End', '');
     return out.join('\n');

@@ -20,7 +20,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Phase | 2 — LP core (Phase 1 ✅, re-planned 2026-11-06) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
 | Last updated | 2026-11-14 |
-| Next action | Check-in: free-mode MIP solve time (spec G4 ≤ 5 s) before P2.4 adds binaries |
+| Next action | P2.3s spike results → your call, then P2.4 |
 | Blockers | none |
 
 ### 0.2 Tasks
@@ -44,6 +44,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | P2.1 | HiGHS runtime dep (D7), worker-only lazy loader, `solve.ts`, smoke tests, import-boundary guard | 6.1 | tests green; main bundle without `highs` | ✅ | `0386b9d`; `solve.test.ts`, `importBoundary.test.ts`, `pnpm check:bundle` | `highs@1.15.4` exact. Worker imports only `?url` assets; glue (168 KB) fetched → blob ESM import, wasm (3.5 MB) via `locateFile`, both on first solve. Main chunk 1,229 KB, no HiGHS code (guard fails at 1,330 KB when leaked). Browser: dev worker load+solve 224 ms first, 1 ms after; prod build blob-worker path OK (`text/javascript`, `application/wasm`). Single-file build carries the wasm inline (accepted). Options: `output_flag` off, `random_seed` 0, presolve on, time limit 5 s, `mip_rel_gap` 1e-6; thread options rejected by this build (single-threaded) |
 | P2.2 | Model core (spec M2) + fidelity on `zeroReturnSingle` | 6.2 | per-year mismatch table; check-in with you | ✅ | `a17cad1`; `phase2-fidelity.md`; `fidelity.test.ts` | check-in 2026-11-14: accepted as ok enough (risk low: LP only proposes, fidelity re-gated at P2.3/P2.4/exit); untested M2 paths (couples, MFJ, death, IL, streams) covered first in P2.3. 20/20 pass (Z58, Z65, each also with returns/inflation/dividends × 5 reference policies built without the optimizer): max \|Δ\| < $0.0001 on fed, state, RMD, LTCG, T/B/Tr/R and score. Taxable SS, LTCG tax, IRMAA, NIIT, senior bonus, ACA frozen from rows. Model 665 vars / 365 rows, solve 1–16 ms (fixed), 3–7 ms (free) |
 | P2.3 | Non-convex pieces: SS segments, LTCG bands, IRMAA, CA/NY (spec M3) | 6.3 | unit test per piece; fidelity on class fixtures | ✅ | `ff7ab92` (step 1), `5102c68`; `pieces.test.ts`, `fidelity.test.ts`, `fidelity.v1.test.ts` (opt) | Step 1: M2 on goldens A–P (+ L/M/P at 60% spend) 38/38. M3: SS §86 segments (incremental MILP, ordering binaries only where a later slope is lower), LTCG bands, IRMAA tiers (2-yr lookback, cumulative indicators), NY brackets + exclusion (convex, LP); CA was already exact (flat). Fidelity exact (< $0.01) on 20 Z cases, 38 golden cases, 6 hand-plan piece tests, v1 output on B/F/H/K/O max-end + D max-spend. Fixes on the way: $ → $1K scaling in the LP writer (exact; HiGHS declared a feasible MIP infeasible at $-scale big-M), per-row big-M from valid bounds, LP polish after MIP, fixed-mode drift = engine deficit (model was overpaying a convex row to avoid penalized slack). **Free-mode solve time open: 10/19 plans exceed 20 s (gap 0.3–5%); see session log** |
+| P2.3s | Solve-time spike: warm start (B) + trust region (C) vs full MILP, 5 s/solve | 6 | `phase2-solve-spike.md`; your call on approach | 🟨 | | added 2026-11-14 at check-in: 10/19 free solves > 20 s |
 | P2.4 | NIIT + senior bonus modeled exactly | 6.4 | fidelity on NIIT / senior-bonus plans | ⬜ | | |
 | P2.5 | Frozen-constant mode (D8) + `coverage.ts` | 6.5 | fidelity on reference policy for every full-set plan | ⬜ | | |
 | P2.6 | Exit Phase 2 | 6 | fidelity table + HiGHS solve times in session log | ⬜ | | |
@@ -145,6 +146,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | 2026-11-05 | P1.3 (new), D6 | Before D6: crude+ = crude seeds + v1's preset and bracket-fill conversion screens, audit budget 60K, re-scored on P1.1's losing runs. ≥ 95% at threshold → D6 widen (seed family + budget into Phase 2, §6); else re-plan around LP | P1.1 at 64.8%, losses broad but tracking budget and starting points rather than a tag; your call |
 | 2026-11-06 | D6 | Re-plan around the LP proposer agreed; §2, §6, §7, §12, §13 and P2–P5 rows to be replaced per `replan-lp-draft.md` once reviewed | Your call after P1.3 |
 | 2026-11-06 | 2, 3, 4.4, 5, 6, 7, 11, 12, 13, 14; tasks | Re-plan applied per `replan-lp-draft.md`: v2 = LP proposal + crude+ seeds → moves; Phase 2 LP core, Phase 3 Max End + checkpoint (D9) + class widening, Phase 4 goals/canonicalize/certify/switch, Phase 5 test inventory (old P4.1–P4.4 → P5.1–P5.4); old P2.x, P3.x, P5.x rows ⏭ as v0-*; D7–D9 added | Your approval of the draft and D7–D9 defaults |
+| 2026-11-14 | P2.3s (new) | Solve-time spike (warm start + trust region) inserted before P2.4 | Free-mode MILP over 20 s on 10/19 plans vs spec G4 ≤ 5 s; your call at the P2.3 check-in |
 
 ## 1. Principles
 

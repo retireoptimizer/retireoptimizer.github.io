@@ -10,6 +10,8 @@
  *  and every call uses a fresh native model, so equal LP text gives equal results. */
 import type { Highs } from 'highs';
 
+export type { Highs };
+
 export type HighsLoader = () => Promise<Highs>;
 
 export type LpStatus = 'optimal' | 'infeasible' | 'unbounded' | 'time-limit' | 'error';
@@ -21,6 +23,9 @@ export interface LpSolveOptions {
   mipRelGap?: number;
   /** Re-solve the LP with the integers fixed at the MIP solution (vertex polish). Default on. */
   polish?: boolean;
+  /** Starting solution by column name, in the model's (scaled) units — e.g. another solve's
+   *  `values`. Columns it lacks start at 0. HiGHS checks it and uses it as the first incumbent. */
+  start?: ReadonlyMap<string, number>;
 }
 
 export interface LpSolveResult {
@@ -33,6 +38,8 @@ export interface LpSolveResult {
   mipGap: number | null;
   /** Branch-and-bound nodes; 0 for a pure LP. */
   nodes: number;
+  /** MIP dual bound (model objective units); null for a pure LP or without one. */
+  bound: number | null;
   /** Column values by name; empty when no feasible primal solution exists. */
   values: Map<string, number>;
   numCols: number;
@@ -83,6 +90,11 @@ export function solveLp(highs: Highs, lpText: string, opts: LpSolveOptions = {})
       mip_rel_gap: opts.mipRelGap ?? DEFAULT_MIP_REL_GAP,
     });
     const { numCols, numRows } = model.getDimensions();
+    if (opts.start) {
+      const x = new Float64Array(numCols);
+      for (let j = 0; j < numCols; j++) x[j] = opts.start.get(model.getColName(j)) ?? 0;
+      model.setSolution({ colValue: x });
+    }
     const numIntegers = model.getModel().integrality.reduce((n, t) => n + (t !== 0 ? 1 : 0), 0);
     const { modelStatus } = model.run();
     const feasible = () =>
@@ -91,6 +103,7 @@ export function solveLp(highs: Highs, lpText: string, opts: LpSolveOptions = {})
     const isMip = numIntegers > 0;
     const mipGap = isMip && hasPrimal ? Number(model.info.get('mip_gap')) : null;
     const nodes = isMip ? Number(model.info.get('mip_node_count')) : 0;
+    const bound = isMip ? Number(model.info.get('mip_dual_bound')) : null;
 
     // Polish: a MIP incumbent can come from a heuristic and leave convex rows slack within the
     // relative tolerance (dollars on a multi-million objective). Fix the integers and re-solve the
@@ -118,6 +131,6 @@ export function solveLp(highs: Highs, lpText: string, opts: LpSolveOptions = {})
     else if (modelStatus === ms.timeLimit) status = 'time-limit';
     else status = 'error';
 
-    return { status, modelStatus, objective, mipGap, nodes, values, numCols, numRows, numIntegers, seconds };
+    return { status, modelStatus, objective, mipGap, nodes, bound, values, numCols, numRows, numIntegers, seconds };
   });
 }
