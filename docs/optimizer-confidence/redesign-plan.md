@@ -20,7 +20,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Phase | 2 — LP core (Phase 1 ✅, re-planned 2026-11-06) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
 | Last updated | 2026-11-14 |
-| Next action | P2.3s spike results → your call, then P2.4 (new session, `phase2b-session-prompt.md`) |
+| Next action | P2.4 NIIT + senior bonus |
 | Blockers | none |
 
 ### 0.2 Tasks
@@ -44,8 +44,8 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | P2.1 | HiGHS runtime dep (D7), worker-only lazy loader, `solve.ts`, smoke tests, import-boundary guard | 6.1 | tests green; main bundle without `highs` | ✅ | `0386b9d`; `solve.test.ts`, `importBoundary.test.ts`, `pnpm check:bundle` | `highs@1.15.4` exact. Worker imports only `?url` assets; glue (168 KB) fetched → blob ESM import, wasm (3.5 MB) via `locateFile`, both on first solve. Main chunk 1,229 KB, no HiGHS code (guard fails at 1,330 KB when leaked). Browser: dev worker load+solve 224 ms first, 1 ms after; prod build blob-worker path OK (`text/javascript`, `application/wasm`). Single-file build carries the wasm inline (accepted). Options: `output_flag` off, `random_seed` 0, presolve on, time limit 5 s, `mip_rel_gap` 1e-6; thread options rejected by this build (single-threaded) |
 | P2.2 | Model core (spec M2) + fidelity on `zeroReturnSingle` | 6.2 | per-year mismatch table; check-in with you | ✅ | `a17cad1`; `phase2-fidelity.md`; `fidelity.test.ts` | check-in 2026-11-14: accepted as ok enough (risk low: LP only proposes, fidelity re-gated at P2.3/P2.4/exit); untested M2 paths (couples, MFJ, death, IL, streams) covered first in P2.3. 20/20 pass (Z58, Z65, each also with returns/inflation/dividends × 5 reference policies built without the optimizer): max \|Δ\| < $0.0001 on fed, state, RMD, LTCG, T/B/Tr/R and score. Taxable SS, LTCG tax, IRMAA, NIIT, senior bonus, ACA frozen from rows. Model 665 vars / 365 rows, solve 1–16 ms (fixed), 3–7 ms (free) |
 | P2.3 | Non-convex pieces: SS segments, LTCG bands, IRMAA, CA/NY (spec M3) | 6.3 | unit test per piece; fidelity on class fixtures | ✅ | `ff7ab92` (step 1), `5102c68`; `pieces.test.ts`, `fidelity.test.ts`, `fidelity.v1.test.ts` (opt) | Step 1: M2 on goldens A–P (+ L/M/P at 60% spend) 38/38. M3: SS §86 segments (incremental MILP, ordering binaries only where a later slope is lower), LTCG bands, IRMAA tiers (2-yr lookback, cumulative indicators), NY brackets + exclusion (convex, LP); CA was already exact (flat). Fidelity exact (< $0.01) on 20 Z cases, 38 golden cases, 6 hand-plan piece tests, v1 output on B/F/H/K/O max-end + D max-spend. Fixes on the way: $ → $1K scaling in the LP writer (exact; HiGHS declared a feasible MIP infeasible at $-scale big-M), per-row big-M from valid bounds, LP polish after MIP, fixed-mode drift = engine deficit (model was overpaying a convex row to avoid penalized slack). **Free-mode solve time open: 10/19 plans exceed 20 s (gap 0.3–5%); see session log** |
-| P2.3s | Solve-time spike: warm start (B) + trust region (C) vs full MILP, 5 s/solve | 6 | `phase2-solve-spike.md`; your call on approach | 🟨 | `544a630`; report `12e85b5` (`phase2-solve-spike.md`) | added 2026-11-14 at check-in: 10/19 free solves > 20 s. Results (20 plans, model scores): full 5 s cold / warm within 0–1.9% of best (warm ≈ cold); region w=1 multi-pass finds the best on 11/20 (median 10.2 s, max 20 s, worst 0.35%); region w=2 median 5.0 s, max 15 s, worst 0.63%; full 30 s bound weak on A/K (3.6–4%). **Awaiting your decision** |
-| P2.4 | NIIT + senior bonus modeled exactly | 6.4 | fidelity on NIIT / senior-bonus plans | ⬜ | | |
+| P2.3s | Solve-time spike: warm start (B) + trust region (C) vs full MILP, 5 s/solve | 6 | `phase2-solve-spike.md`; your call on approach | ✅ | `544a630`; report `12e85b5`; `proposeSolve` see P2.4 row (`phase2-solve-spike.md`) | added 2026-11-14 at check-in: 10/19 free solves > 20 s. Results (20 plans, model scores): full 5 s cold / warm within 0–1.9% of best (warm ≈ cold); region w=1 multi-pass finds the best on 11/20 (median 10.2 s, max 20 s, worst 0.35%); region w=2 median 5.0 s, max 15 s, worst 0.63%; full 30 s bound weak on A/K (3.6–4%). **Awaiting your decision** |
+| P2.4 | NIIT + senior bonus modeled exactly | 6.4 | fidelity on NIIT / senior-bonus plans | 🟨 | | |
 | P2.5 | Frozen-constant mode (D8) + `coverage.ts` | 6.5 | fidelity on reference policy for every full-set plan | ⬜ | | |
 | P2.6 | Exit Phase 2 | 6 | fidelity table + HiGHS solve times in session log | ⬜ | | |
 | P3.1 | Realize + linearization passes (spec §5.3, §6) | 7.1 | residual per run reported; tests green | ⬜ | | |
@@ -102,6 +102,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | D7 | Ship HiGHS in the app | Worker-only lazy load | ✅ default accepted | 2026-11-06 |
 | D8 | Plans with features the LP does not model | Frozen-constant mode, exact modeling in loss order | ✅ default accepted | 2026-11-06 |
 | D9 | Phase 3 checkpoint fails | Stop and report; fallback v1 + contract patches | ✅ default accepted | 2026-11-06 |
+| D10 | LP solve approach (P2.3s) | Trust region width 2, warm start, re-centre on edge hits, ≤ 3 passes × 5 s | ✅ recommendation accepted; one entry point `proposeSolve` (`search.ts`) | 2026-11-14 |
 
 ### 0.4 Gates (latest scorecard run)
 
