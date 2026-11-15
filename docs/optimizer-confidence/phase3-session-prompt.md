@@ -14,8 +14,7 @@ We are implementing the optimizer v2 redesign on the local branch `optimizer-v2`
    `CLAUDE.md` for test tiers and `redesign-session-prompt.md` for the standing rules (tracker updates as tasks start and
    close, commits per task, no PRs, never push). They all apply.
 2. Run `git status` and `git log --oneline -15`; confirm the tracker matches reality: P2.3s `547c253` (D10),
-   P2.4 `b6c19bb` + `0209dda` (D10 amended to widths 1 → 2 → 2), P2.5 `310330c`, P2.6 = the commit that added
-   `phase2-exit.md` and this prompt. If not, fix the tracker first and say what was wrong.
+   P2.4 `b6c19bb` + `0209dda` (D10 amended to widths 1 → 2 → 2), P2.5 `310330c`, P2.6 `e32fe19`. If not, fix the tracker first and say what was wrong.
 3. Read `phase2-exit.md` (summary lines) and `phase2-propose.md`. Tell me which tasks you will do this session and what
    evidence closes each, then start P3.1. Don't ask me to confirm unless a §0.3 decision blocks it.
 
