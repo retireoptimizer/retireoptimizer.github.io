@@ -80,11 +80,11 @@ function compareYear(
   const y = c.years[t];
   const k = taxableCoefs(c, y);
   const fedM = val(V.fed(t));
-  const stM = val(V.st(t));
+  const stM = val(V.st(t)) + y.resid.st;
   const irmaaM = val(V.irmaa(t));
   const niitM = val(V.niit(t));
   const rmdM = y.rmdK * val(V.Tr(t));
-  const ltcgM = y.gf * val(V.wT(t)) + k.qualDiv * val(V.T(t));
+  const ltcgM = y.gf * val(V.wT(t)) + k.qualDiv * val(V.T(t)) + y.resid.ltcg + val(V.gainSlack(t));
   const taxE = r.fedTax + r.stateTaxAmt + r.irmaa + r.niit;
   const taxM = fedM + stM + irmaaM + niitM;
   const pair = (e: number, m: number): [number, number] => [e, m];

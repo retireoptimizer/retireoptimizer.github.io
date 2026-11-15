@@ -4,7 +4,14 @@
  *  deductions, brackets) are the engine's own values for each row. Linearization constants (gain
  *  fraction, RMD rate per pre-tax dollar) are fixed from the reference rows and refreshed per pass.
  *  `frozen` holds quantities the model does not compute yet: they enter as the reference row's
- *  values (D8), and `frozenKinds` records which ones a model uses. */
+ *  values (D8), and `frozenKinds` records which ones a model uses.
+ *
+ *  Frozen-constant mode (D8, P2.5): features the model does not represent (HSA, TIPS, QCD and the
+ *  charity deduction, lump sums, inherited accounts) enter as per-year residuals `resid`: what the
+ *  engine's row has on each modeled channel (balances, cash, ordinary income, provisional income,
+ *  gains, NII, state tax) beyond what the model's own formula gives at the reference decisions.
+ *  The model therefore reproduces the reference projection by construction; on plans without such
+ *  features every residual is float noise (`checks` and the fidelity tests keep that honest). */
 import type { Plan } from '../../../../schemas/plan';
 import type { ProjectionResult, ProjectionRow } from '../../../projection';
 import type { FilingStatus } from '../../../filingStatus';
@@ -13,7 +20,7 @@ import { federalOrdinaryTax, seniorBonusDeduction, taxableSocialSecurity } from 
 import { SENIOR_BONUS_PER_PERSON, SENIOR_BONUS_PHASEOUT_RATE } from '../../../taxConstants';
 import { taxAdjustedRates } from '../../../taxAdjusted';
 import { resolveStrategy } from '../../../strategy/resultSettings';
-import { resolveTipsLadder } from '../../../tipsLadder';
+import { stateTax } from '../../../stateTax';
 
 /** Quantities that enter as reference-row constants until the model covers them. */
 export type FrozenKind = 'taxableSS' | 'ltcgTax' | 'irmaa' | 'niit' | 'seniorBonus' | 'aca' | 'stateTax';
@@ -53,12 +60,25 @@ export interface YearConstants {
   gf: number;
   numPersons: number;
   n65: number;
+  /** Frozen-constant residuals (D8): engine row minus the model's formula at the reference. Balances
+   *  are end-of-year; `av*` relax same-year availability (year-end injections, top-up draws). */
+  resid: YearResiduals;
   /** Senior bonus at MAGI 0 and its phase-out slope per $ of MAGI over the threshold, from the
    *  engine's own call (P:672, 982), so the eligible count copies Appendix A.2 (a dead spouse's age
    *  still counts; a Single survivor B is passed as both filer and spouse). 0 outside 2025–2028. */
   sbBase: number;
   sbRate: number;
   frozen: Record<FrozenKind, number>;
+}
+
+export interface YearResiduals {
+  T: number; B: number; Tr: number; R: number;
+  avT: number; avTr: number; avR: number;
+  /** Extra cash in (QCD beyond RMD, inherited and HSA flows, TIPS cash, HSA draws − penalty − retiree contribution). */
+  cash: number;
+  ord: number; pi: number; ltcg: number; nii: number;
+  /** State tax beyond the model's state function at the reference inputs. */
+  st: number;
 }
 
 export interface PlanConstants {
@@ -79,22 +99,14 @@ export interface PlanConstants {
   payTaxFromBrokerage: boolean;
   /** IF of the last row: the objective's deflator. */
   IFlast: number;
-}
-
-/** Features the M2 model cannot represent even with frozen constants yet (they move balances). */
-export function unsupportedFeatures(plan: Plan): string[] {
-  const out: string[] = [];
-  const pfs = [plan.portfolio.personA, plan.portfolio.personB].filter((p) => p !== undefined);
-  if (pfs.some((p) => (p.hsa ?? 0) > 0 || (p.hsaContribution ?? 0) > 0)) out.push('hsa');
-  if (resolveTipsLadder(plan.portfolio, new Date().getFullYear())) out.push('tips');
-  if ((plan.lumpSumEvents ?? []).length > 0) out.push('lumpSum');
-  if (plan.expenseStreams.some((e) => e.category === 'charitable')) out.push('charitable');
-  return out;
+  /** Engine score minus the model's score of the same end balances (HSA, TIPS sleeve). */
+  scoreOffset: number;
+  /** Consistency of the frozen residuals with the engine: largest |Δ| of the cash identity in
+   *  surplus years and of f(PI) against the engine's taxable Social Security. */
+  checks: { cash: number; ss: number };
 }
 
 export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanConstants {
-  const bad = unsupportedFeatures(livePlan);
-  if (bad.length) throw new Error(`LP constants: unsupported features ${bad.join(', ')}`);
   const plan = resolveStrategy(livePlan);
   const a = plan.assumptions;
   const pfA = plan.portfolio.personA;
@@ -116,6 +128,7 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
   const rows = proj.rows;
   const startYear = new Date().getFullYear();
   let basisBeg = B0;
+  const checks = { cash: 0, ss: 0 };
   const years: YearConstants[] = rows.map((r: ProjectionRow, i) => {
     const aliveA = r.ageA <= passingA;
     const aliveB = r.ageB !== undefined && passingB !== undefined ? r.ageB <= passingB : false;
@@ -152,6 +165,7 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
     const exemptInt = eitherRetired ? r.begTaxable * exemptYield : 0;
     const distCash = (annualDiv + exemptInt) * distributePct;
     const taxAvail = Math.max(0, r.begTaxable * (1 + gT) + cTax - distCash);
+    const basisStart = basisBeg;
     const preBasis = basisBeg + cTax + (annualDiv - annualDiv * distributePct) + (exemptInt - exemptInt * distributePct);
     const gf = taxAvail > 0 ? Math.max(0, Math.min(1, 1 - preBasis / taxAvail)) : 0;
     basisBeg = r.endTaxableBasis;
@@ -161,6 +175,12 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
     const sbRate = (sbBase / SENIOR_BONUS_PER_PERSON) * SENIOR_BONUS_PHASEOUT_RATE;
 
     const rmdK = r.begTraditional > 0 ? r.rmd / r.begTraditional : 0;
+    const resid = residuals(plan, r, {
+      gf, gT, gTr: a.tradReturn, gR: a.rothReturn, eitherRetired, divYield, qualPct, exemptYield, exemptStatePct, distributePct,
+      basisBeg: basisStart, cTax, cTrad: cA.trad + cB.trad, cRoth: cA.roth + cB.roth,
+      pension, nonExemptSS, numPersons: (aliveA ? 1 : 0) + (aliveB ? 1 : 0),
+      n65: (aliveA && r.ageA >= 65 ? 1 : 0) + (aliveB && r.ageB !== undefined && r.ageB >= 65 ? 1 : 0),
+    }, checks);
 
     // Frozen quantities, recomputed from the row exactly as the engine does.
     const rmdIncome = r.rmd;
@@ -177,9 +197,9 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
       eitherRetired,
       ref: {
         wT: r.wdTax, wTr: r.wdTrd, wR: r.wdRth, cv: r.rothConv, taxFromBrok: r.taxFromBrokerage,
-        // Year-end residual (P:1243-1246) for the supported class (no lump sums, HSA, TIPS, QCD).
+        // Year-end residual (P:1243-1246), frozen cash flows included.
         deficit: Math.max(0, -(r.totalSS + r.otherIncome + r.distributedCash + r.rmd + r.wdTax + r.wdTrd + r.wdRth
-          - r.netSpend - r.fedTax - r.stateTaxAmt - r.irmaa - r.niit - r.acaPremium)),
+          - r.netSpend - r.fedTax - r.stateTaxAmt - r.irmaa - r.niit - r.acaPremium + resid.cash)),
       },
       stdD: r.stdDeduction - r.seniorBonus,
       ss: r.totalSS,
@@ -198,6 +218,7 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
       gf,
       numPersons: (aliveA ? 1 : 0) + (aliveB ? 1 : 0),
       n65: (aliveA && r.ageA >= 65 ? 1 : 0) + (aliveB && r.ageB !== undefined && r.ageB >= 65 ? 1 : 0),
+      resid,
       sbBase,
       sbRate,
       frozen: {
@@ -213,6 +234,9 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
   });
 
   const first = rows[0];
+  const last = rows[rows.length - 1];
+  const basisEnd = Math.min(last.endTaxableBasis, last.endTaxable);
+  const rawEnd = (last.endRoth + basisEnd + (last.endTaxable - basisEnd) * (1 - ltcgRate) + last.endTraditional * (1 - ordRate)) / last.inflationFactor;
   return {
     years,
     T0: first.begTaxable,
@@ -225,5 +249,66 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
     customStateRate: plan.customStateTaxRate ?? 0,
     payTaxFromBrokerage: plan.payTaxFromBrokerage ?? false,
     IFlast: rows[rows.length - 1].inflationFactor,
+    scoreOffset: proj.endTaxAdjustedReal - rawEnd,
+    checks,
+  };
+}
+
+interface ResidInputs {
+  gf: number; gT: number; gTr: number; gR: number; eitherRetired: boolean;
+  divYield: number; qualPct: number; exemptYield: number; exemptStatePct: number; distributePct: number;
+  basisBeg: number; cTax: number; cTrad: number; cRoth: number;
+  pension: number; nonExemptSS: number; numPersons: number; n65: number;
+}
+
+/** One year's frozen residuals: the engine row minus the model's own formula at the row's
+ *  realized decisions. The formulas mirror `buildModel` (balances, cash, income rows). */
+function residuals(plan: Plan, r: ProjectionRow, x: ResidInputs, checks: { cash: number; ss: number }): YearResiduals {
+  const ret = x.eitherRetired ? 1 : 0;
+  const T = r.begTaxable, Tr = r.begTraditional, R = r.begRoth;
+  const annualDiv = x.divYield * ret * T;
+  const ordDiv = (1 - x.qualPct) * x.divYield * ret * T;
+  const qualDiv = x.qualPct * x.divYield * ret * T;
+  const exemptInt = x.exemptYield * ret * T;
+  const dist = x.distributePct * (x.divYield + x.exemptYield) * ret * T;
+  const basisAdd = (x.divYield + x.exemptYield) * T - dist;
+  const sur = r.cashSurplus;
+
+  // Balances (model rows balT/balB/balTr/balR) and same-year availability (avT/avTr/avR).
+  const tPre = T * (1 + x.gT) - dist + x.cTax;
+  const trPre = Tr * (1 + x.gTr) - r.rmd + x.cTrad;
+  const rPre = R * (1 + x.gR) + x.cRoth;
+  const resT = r.endTaxable - (tPre - r.wdTax + sur);
+  const resB = r.endTaxableBasis - (x.basisBeg + basisAdd - (1 - x.gf) * r.wdTax + sur + x.cTax);
+  const resTr = r.endTraditional - (trPre - r.wdTrd - r.rothConv);
+  const resR = r.endRoth - (rPre - r.wdRth + r.rothConv);
+
+  // Cash the engine receives that the model's cash row does not (P:1239-1242).
+  const cash = r.qcdBeyondRmd + r.lumpSumOrdinaryIncome + r.lumpSumForcedRothDist + r.hsaQualifiedWD + r.tipsCash
+    + r.hsaReimbursed + r.hsaNonQualWD - r.hsaPenalty - r.hsaContribRet;
+  const modelResidual = r.totalSS + r.otherIncome + dist + r.rmd + r.wdTax + r.wdTrd + r.wdRth
+    - r.netSpend - r.fedTax - r.stateTaxAmt - r.irmaa - r.niit - r.acaPremium;
+  if (r.cashSurplus > 0) checks.cash = Math.max(checks.cash, Math.abs(modelResidual + cash - r.cashSurplus));
+
+  // Income channels. The engine's taxable SS follows from its ACA MAGI (P:1432).
+  const tSS = r.ordIncome + r.ltcg + r.exemptInterest + r.totalSS - r.acaMagi;
+  const ord = r.ordIncome - (tSS + r.otherIncomeTaxable + r.wdTrd + r.rmd + r.rothConv + ordDiv);
+  const rmdIncomeExtra = r.qcdTaxable - (r.qcd - r.qcdBeyondRmd);
+  const pi = rmdIncomeExtra + r.lumpSumOrdinaryIncome + r.tipsGain + r.hsaNonQualWD - r.hsaContribRet + r.tipsOrdInc;
+  const piModel = r.otherIncomeTaxable + r.exemptInterest + r.wdTrd + r.rmd + r.rothConv + annualDiv + x.gf * r.wdTax + 0.5 * r.totalSS;
+  if (r.totalSS > 0) checks.ss = Math.max(checks.ss, Math.abs(taxableSocialSecurity(piModel + pi, r.totalSS, r.filingStatus) - tSS));
+  const gainsModel = x.gf * r.wdTax + qualDiv;
+  const ltcg = r.ltcg - gainsModel;
+  // NII uses gains before any HSA deduction spill (P:999): wdTax·gf + qualified dividends + TIPS gain.
+  const nii = gainsModel + r.tipsGain + r.tipsOrdInc - r.ltcg;
+
+  // State: the engine's own function on the model's inputs at the reference (stateTax.ts:139).
+  const stModel = stateTax(plan.state, r.otherIncomeNonExempt + exemptInt * x.exemptStatePct + ordDiv + r.ltcg,
+    x.pension + r.wdTrd + r.rmd + r.rothConv, x.numPersons, r.inflationFactor, x.n65, plan.customStateTaxRate, x.nonExemptSS);
+
+  return {
+    T: resT, B: resB, Tr: resTr, R: resR,
+    avT: Math.max(0, r.wdTax - tPre), avTr: Math.max(0, r.wdTrd + r.rothConv - trPre), avR: Math.max(0, r.wdRth - r.rothConv - rPre),
+    cash, ord, pi, ltcg, nii, st: r.stateTaxAmt - stModel,
   };
 }

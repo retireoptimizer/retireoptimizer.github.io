@@ -4,7 +4,8 @@
  *  fraction), ordinary brackets with deduction absorption, taxable Social Security (§86 segments),
  *  LTCG stacking bands, IRMAA tiers on the two-year lookback, state tax (flat and bracketed
  *  profiles), NIIT and the OBBBA senior bonus (one binary per year each, P2.4), and the same-year
- *  cash balance. ACA enters as a reference-row constant (`frozenKinds`) until P3.5.
+ *  cash balance. ACA enters as a reference-row constant (`frozenKinds`) until P3.5. Unmodeled
+ *  plan features enter as per-year residuals from the reference (`YearConstants.resid`, D8).
  *
  *  Non-convex pieces use binaries only where the minimizer would otherwise fill out of order, and
  *  only in years the year's income bound can reach. Nominal dollars throughout; the objective is
@@ -61,6 +62,11 @@ export const V = {
   st: (t: number) => `st_${t}`,
   sur: (t: number) => `sur_${t}`,
   drift: (t: number) => `drift_${t}`,
+  ordSlack: (t: number) => `osl_${t}`,
+  piSlack: (t: number) => `psl_${t}`,
+  gainSlack: (t: number) => `gsl_${t}`,
+  /** Constant column fixed at $1: carries residual constants inside shared expressions. */
+  one: 'one',
   bEnd: 'bEnd',
 };
 
@@ -71,6 +77,10 @@ const DRIFT_PENALTY = 100;
 /** Tie-break on taxable SS: where it costs nothing (absorbed by the deduction) the segment fill is
  *  otherwise free, but it still feeds MAGI. Minimal fill = the engine's f(PI). Worth < $2 in total. */
 const SS_TIE_EPS = 1e-6;
+/** A negative residual larger than this gets a bounded slack: the engine clamps the channel at 0
+ *  (e.g. the HSA deduction, P:532-534), so a policy with less income than the reference must not
+ *  make the model infeasible. The slack only adds income, so the minimizer uses it only when forced. */
+const RESID_SLACK_MIN = 0.01;
 /** IRMAA tier tops are strict (`MAGI < top × IF`, irmaa.ts:7). */
 const IRMAA_STRICT = 0.01;
 
@@ -148,25 +158,27 @@ export interface YearBounds { wealth: number; preTax: number; pi: number; ord: n
 export function yearBounds(c: PlanConstants): YearBounds[] {
   let W = c.T0 + c.Tr0 + c.R0;
   let TrUb = c.Tr0;
+  const pos = (x: number) => Math.max(0, x);
   return c.years.map((y) => {
     const k = taxableCoefs(c, y);
+    const r = y.resid;
     const g = Math.max(y.gT, y.gTr, y.gR, 0);
-    const preTaxOut = TrUb * (1 + Math.max(y.gTr, 0)) + y.cTrad;
-    const taxableOut = W * (1 + Math.max(y.gT, 0)) + y.cTax;
-    const ltcg = y.gf * taxableOut + k.qualDiv * W;
-    const ord = 0.85 * y.ss + y.otherTaxable + preTaxOut + k.ordDiv * W;
+    const preTaxOut = TrUb * (1 + Math.max(y.gTr, 0)) + y.cTrad + r.avTr;
+    const taxableOut = W * (1 + Math.max(y.gT, 0)) + y.cTax + r.avT;
+    const ltcg = y.gf * taxableOut + k.qualDiv * W + pos(r.ltcg);
+    const ord = 0.85 * y.ss + y.otherTaxable + preTaxOut + k.ordDiv * W + pos(r.ord);
     const exempt = y.exemptStream + k.exemptInt * W;
     const b: YearBounds = {
       wealth: W,
       preTax: TrUb,
-      pi: y.otherTaxable + exempt + 0.5 * y.ss + preTaxOut + k.annualDiv * W + y.gf * taxableOut,
+      pi: y.otherTaxable + exempt + 0.5 * y.ss + preTaxOut + k.annualDiv * W + y.gf * taxableOut + pos(r.pi),
       ord,
       ltcg,
       magi: ord + ltcg + exempt,
-      nii: ltcg + k.ordDiv * W,
+      nii: ltcg + k.ordDiv * W + pos(r.nii),
     };
-    W = W * (1 + g) + y.cTax + y.cTrad + y.cRoth + y.ss + y.otherGross;
-    TrUb = TrUb * (1 + Math.max(y.gTr, 0)) + y.cTrad;
+    W = W * (1 + g) + y.cTax + y.cTrad + y.cRoth + y.ss + y.otherGross + pos(r.T) + pos(r.Tr) + pos(r.R) + pos(r.cash) + r.avT + r.avTr + r.avR;
+    TrUb = TrUb * (1 + Math.max(y.gTr, 0)) + y.cTrad + pos(r.Tr) + r.avTr;
     return b;
   });
 }
@@ -184,6 +196,9 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     lp.addVar(V.T(t), 0, W); lp.addVar(V.B(t), 0, W); lp.addVar(V.Tr(t), 0, t < N ? ub[t].preTax : Infinity); lp.addVar(V.R(t), 0, W);
   }
   lp.fix(V.T(0), c.T0); lp.fix(V.B(0), c.B0); lp.fix(V.Tr(0), c.Tr0); lp.fix(V.R(0), c.R0);
+  lp.addVar(V.one, 1, 1);
+  const constTerm = (v: number): Terms => (v !== 0 ? [[v, V.one]] : []);
+  const slack = (name: string, r: number): Terms => (r < -RESID_SLACK_MIN ? [[1, lp.addVar(name, 0, -r)]] : []);
 
   // Terms per year reused by later years (IRMAA lookback): MAGI = ord + ltcg + exempt income.
   const magiTerms: Terms[] = [];
@@ -203,30 +218,31 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     lp.addVar(V.drift(t), 0, DRIFT_MAX);
     if (opts.fixDecisions) lp.fix(V.drift(t), y.ref.deficit);
     const gTn = 1 + y.gT - k.dist;
+    const rs = y.resid;
 
-    // Same-year availability (P:897, 901-902).
-    lp.addRow(`avT_${t}`, [[1, wT], [-gTn, T]], '<=', y.cTax);
-    lp.addRow(`avTr_${t}`, [[1, wTr], [1, cv], [y.rmdK - (1 + y.gTr), Tr]], '<=', y.cTrad);
-    lp.addRow(`avR_${t}`, [[1, wR], [-1, cv], [-(1 + y.gR), R]], '<=', y.cRoth);
+    // Same-year availability (P:897, 901-902), relaxed by what the reference drew beyond it.
+    lp.addRow(`avT_${t}`, [[1, wT], [-gTn, T]], '<=', y.cTax + rs.avT);
+    lp.addRow(`avTr_${t}`, [[1, wTr], [1, cv], [y.rmdK - (1 + y.gTr), Tr]], '<=', y.cTrad + rs.avTr);
+    lp.addRow(`avR_${t}`, [[1, wR], [-1, cv], [-(1 + y.gR), R]], '<=', y.cRoth + rs.avR);
 
-    // Balances (P:1105-1127, surplus sweep P:1362-1367).
-    lp.addRow(`balT_${t}`, [[1, V.T(t + 1)], [-gTn, T], [1, wT], [-1, V.sur(t)]], '=', y.cTax);
-    lp.addRow(`balTr_${t}`, [[1, V.Tr(t + 1)], [-(1 + y.gTr - y.rmdK), Tr], [1, wTr], [1, cv]], '=', y.cTrad);
-    lp.addRow(`balR_${t}`, [[1, V.R(t + 1)], [-(1 + y.gR), R], [1, wR], [-1, cv]], '=', y.cRoth);
-    lp.addRow(`balB_${t}`, [[1, V.B(t + 1)], [-1, B], [-k.basisAdd, T], [1 - y.gf, wT], [-1, V.sur(t)]], '=', y.cTax);
+    // Balances (P:1105-1127, surplus sweep P:1362-1367) plus frozen flows.
+    lp.addRow(`balT_${t}`, [[1, V.T(t + 1)], [-gTn, T], [1, wT], [-1, V.sur(t)]], '=', y.cTax + rs.T);
+    lp.addRow(`balTr_${t}`, [[1, V.Tr(t + 1)], [-(1 + y.gTr - y.rmdK), Tr], [1, wTr], [1, cv]], '=', y.cTrad + rs.Tr);
+    lp.addRow(`balR_${t}`, [[1, V.R(t + 1)], [-(1 + y.gR), R], [1, wR], [-1, cv]], '=', y.cRoth + rs.R);
+    lp.addRow(`balB_${t}`, [[1, V.B(t + 1)], [-1, B], [-k.basisAdd, T], [1 - y.gf, wT], [-1, V.sur(t)]], '=', y.cTax + rs.B);
 
     // Pre-tax money taxed as ordinary income this year: draws, conversion, RMD.
     const preTaxOut: Terms = [[1, wTr], [1, cv], [y.rmdK, Tr]];
     // Realized gains and qualified dividends (P:970).
-    const gainTerms: Terms = [[y.gf, wT], [k.qualDiv, T]];
-    const hasGains = y.gf > 0 || k.qualDiv > 0;
+    const gainTerms: Terms = [[y.gf, wT], [k.qualDiv, T], ...constTerm(rs.ltcg), ...slack(V.gainSlack(t), rs.ltcg)];
+    const hasGains = y.gf > 0 || k.qualDiv > 0 || rs.ltcg > RESID_SLACK_MIN;
 
     // Taxable Social Security (P:974-975): f(PI), PI = AGI items + exempt income + ½ SS.
     lp.addVar(V.tSS(t));
     if (y.ss <= 0) lp.fix(V.tSS(t), 0);
     else addSocialSecurity(lp, t, y, ub[t].pi, [
-      ...preTaxOut, [k.annualDiv + k.exemptInt, T], [y.gf, wT],
-    ], y.otherTaxable + y.exemptStream + 0.5 * y.ss);
+      ...preTaxOut, [k.annualDiv + k.exemptInt, T], [y.gf, wT], ...slack(V.piSlack(t), rs.pi),
+    ], y.otherTaxable + y.exemptStream + 0.5 * y.ss + rs.pi);
 
     // Ordinary income = deduction absorbed + bracket fill (P:977, tax.ts:150-153).
     const brackets = fedBrackets(y.fs);
@@ -236,7 +252,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
       const width = top === Infinity ? Infinity : (top - prev) * y.IF;
       return [1, lp.addVar(V.x(b, t), 0, width)] as const;
     });
-    lp.addRow(`ord_${t}`, [...fill, [1, V.u(t)], [-1, V.tSS(t)], ...neg(preTaxOut), [-k.ordDiv, T]], '=', y.otherTaxable);
+    lp.addRow(`ord_${t}`, [...fill, [1, V.u(t)], [-1, V.tSS(t)], ...neg(preTaxOut), [-k.ordDiv, T], ...neg(slack(V.ordSlack(t), rs.ord))], '=', y.otherTaxable + rs.ord);
     // MAGI for NIIT and the senior bonus (P:980): ordinary income (pre-deduction) + gains.
     const magiFed: Terms = [...fill, [1, V.u(t)], ...gainTerms];
     const magiFedUb = ub[t].ord + ub[t].ltcg;
@@ -251,7 +267,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
 
     // NIIT (P:999, niit.ts): 3.8% × min(NII, max(0, MAGI − threshold)); NII = gains + ordinary dividends.
     lp.addVar(V.niit(t));
-    addNiit(lp, t, y, magiFedUb, ub[t].nii, ub[t].ord, magiFed, [...gainTerms, [k.ordDiv, T]]);
+    addNiit(lp, t, y, magiFedUb, ub[t].nii, ub[t].ord, magiFed, [...gainTerms, [k.ordDiv, T], ...constTerm(rs.nii)]);
 
     // MAGI for IRMAA (P:981): ordinary income (pre-deduction) + gains + exempt income.
     magiTerms.push([...fill, [1, V.u(t)], ...gainTerms, [k.exemptInt, T]]);
@@ -273,7 +289,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     lp.addRow(`cash_${t}`, [
       [1, wT], [1, wTr], [1, wR], [k.dist, T], [y.rmdK, Tr],
       [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], [-1, V.sur(t)], [1, V.drift(t)],
-    ], '=', y.spend + y.frozen.aca - y.ss - y.otherGross);
+    ], '=', y.spend + y.frozen.aca + rs.st - rs.cash - y.ss - y.otherGross);
   }
 
   // Objective (spec §5.4, P:1406): R + min(B, T) + (T − min)(1 − ltcgRate) + Tr(1 − ordRate), real.
@@ -444,5 +460,5 @@ export function modelScore(c: PlanConstants, val: (name: string) => number): num
   const N = c.years.length;
   const T = val(V.T(N)), B = val(V.B(N)), Tr = val(V.Tr(N)), R = val(V.R(N));
   const basis = Math.min(B, T);
-  return (R + basis + (T - basis) * (1 - c.ltcgRate) + Tr * (1 - c.ordRate)) / c.IFlast;
+  return (R + basis + (T - basis) * (1 - c.ltcgRate) + Tr * (1 - c.ordRate)) / c.IFlast + c.scoreOffset;
 }

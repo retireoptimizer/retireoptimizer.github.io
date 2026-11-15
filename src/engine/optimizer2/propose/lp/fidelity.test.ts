@@ -5,7 +5,8 @@ import { pinDate, unpinDate } from '../../../__regression__/snapshotUtil';
 import { LP_GOLDEN_POLICIES, LP_REFERENCE_POLICIES, lpFidelityPlans, lpGoldenPlans } from '../../../__golden/lpFidelityCases';
 import { runProjection } from '../../../projection';
 import { loadHighs, setHighsLoader, solveLp } from './solve';
-import { extractConstants, unsupportedFeatures } from './constants';
+import { extractConstants } from './constants';
+import { frozenFeatures } from './coverage';
 import { fullScenarios } from '../../../__scorecard__/scenarios';
 import { buildModel, V } from './model';
 import { nodeHighsLoader } from './highsNode';
@@ -54,7 +55,7 @@ describe('LP fidelity — zeroReturnSingle (spec §8)', () => {
   // P2.4: every full-set plan the model supports whose reference reaches NIIT or the senior bonus.
   const niitSb = fullScenarios().flatMap((sc) => {
     const plan = sc.plan();
-    if (unsupportedFeatures(plan).length) return [];
+    if (frozenFeatures(plan).some((f) => f !== 'aca')) return []; // the P2.4 set: no residual-only features
     const rows = runProjection(plan, { policy: LP_GOLDEN_POLICIES.crude(plan.personA.retirementAge) }).rows;
     const niit = rows.some((r) => r.niit > 0), sb = rows.some((r) => r.seniorBonus > 0);
     return niit || sb ? [{ id: sc.id, plan, tag: [niit && 'niit', sb && 'bonus'].filter(Boolean).join('+') }] : [];

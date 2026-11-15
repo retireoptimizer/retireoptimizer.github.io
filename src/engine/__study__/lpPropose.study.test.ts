@@ -16,7 +16,8 @@ import { fullScenarios } from '../__scorecard__/scenarios';
 import { runProjection } from '../projection';
 import { loadHighs, setHighsLoader } from '../optimizer2/propose/lp/solve';
 import { nodeHighsLoader } from '../optimizer2/propose/lp/highsNode';
-import { extractConstants, unsupportedFeatures } from '../optimizer2/propose/lp/constants';
+import { extractConstants } from '../optimizer2/propose/lp/constants';
+import { frozenFeatures } from '../optimizer2/propose/lp/coverage';
 import { buildModel } from '../optimizer2/propose/lp/model';
 import { proposeSolve, PROPOSE_DEFAULTS } from '../optimizer2/propose/lp/search';
 
@@ -35,7 +36,7 @@ it('writes the proposer solve-time report', async () => {
   for (const sc of fullScenarios()) {
     if (!sc.id.startsWith('M-') && !sc.id.startsWith('X-')) continue; // goldens are already in
     const plan = sc.plan();
-    if (unsupportedFeatures(plan).length) continue;
+    if (frozenFeatures(plan).some((f) => f !== 'aca')) continue;
     const rows = runProjection(plan, { policy: LP_REFERENCE_POLICIES.crude(plan.personA.retirementAge) }).rows;
     if (rows.some((r) => r.niit > 0 || r.seniorBonus > 0)) cases.push([sc.id, plan]);
   }
