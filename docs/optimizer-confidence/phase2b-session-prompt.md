@@ -13,7 +13,7 @@ P2.1–P2.3 are ✅, a solve-time spike (P2.3s) was inserted before P2.4, and P2
    for test tiers and `redesign-session-prompt.md` for the standing rules (tracker updates, commits, no PRs, never push).
    They all apply.
 2. Run `git status` and `git log --oneline -10`; confirm the tracker matches reality (P2.1 `0386b9d`, P2.2 `a17cad1`,
-   P2.3 `ff7ab92` + `5102c68`, P2.3s code `544a630`). If not, fix the tracker first and say what was wrong.
+   P2.3 `ff7ab92` + `5102c68`, P2.3s code `544a630`, spike report committed after `8f27895`). If not, fix the tracker first and say what was wrong.
 3. If `docs/optimizer-confidence/phase2-solve-spike.md` is committed, read it and show me the summary lines and your
    recommendation. If it is missing, re-run the spike first (`HEAVY=1 nice -n 19 pnpm vitest run
    src/engine/__study__/lpSolveSpike.study.test.ts`, ~25 min, single process), commit the report, then show me.
