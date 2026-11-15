@@ -20,7 +20,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Phase | 2 — LP core (Phase 1 ✅, re-planned 2026-11-06) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
 | Last updated | 2026-11-14 |
-| Next action | P2.3s spike results → your call, then P2.4 |
+| Next action | P2.3s spike results → your call, then P2.4 (new session, `phase2b-session-prompt.md`) |
 | Blockers | none |
 
 ### 0.2 Tasks
@@ -136,6 +136,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | 2026-10-28 | P0.8 fix, P0.10 ✅ — **Phase 0 complete** | v1 full: 244 runs, 0 errors. The first full merge had 243: a shard read another shard's half-written raw file, threw, and dropped I-owned · min-retirement-age; fixed with atomic writes + missing-run check (`a285901`). Cached full re-run 2.7s, byte-identical. Gates (full): G4 ❌ 187/244, G5 ❌ 18/156, G7 ❌ 187/244, G-C ❌ 75/244, G11 ✅. v1 G4 failures are broad (every tag ≥ 40%), largest on Earliest Retire (max $246.0K) | P1.1 (new session, `phase1-session-prompt.md`) |
 | 2026-11-05/06 | P1.1 ✅, P1.3 ✅, P1.2 ✅ — **Phase 1 complete**; D1–D5 defaults accepted | Crude 64.8%, crude+ 76.2% at v1 + verifier − $100 (§5 bar 95%); 35 of 58 remaining losses unchanged under 4× seeds and 3× budget. D6 = re-plan around LP. LP spec class covers 74/244 runs (NIIT 69, senior bonus 48 excluded most) | Re-plan review (`replan-lp-draft.md`) |
 | 2026-11-06 | Re-plan applied; D7–D9 defaults accepted | §2, §3, §6, §7, §12, §13, §14 and task table rewritten for the LP proposer; old P2/P3/P5 rows ⏭ (v0-*), test inventory → P5.x; `phase2-session-prompt.md` written | P2.1 (new session) |
+| 2026-11-14 | P2.1 ✅, P2.2 ✅, P2.3 ✅; P2.3s 🟨 | HiGHS 1.15.4 worker-only (main chunk free of it, guard verified). Fidelity < $0.01: 20 zeroReturnSingle, 38 golden (A–P, run-outs), 6 hand-plan piece tests, v1 output (B/F/H/K/O ME, D MS). Model ~1,000–1,150 cols, 170–305 binaries; fixed solves 6–108 ms; free solves 10/19 > 20 s (gap 0.3–5%), 5 s incumbent within 1.3% of 20 s. Spike (warm start + trust region) code committed; report pending at session end | P2.3s results → decision → P2.4 (`phase2b-session-prompt.md`) |
 
 ### 0.7 Plan change log
 
