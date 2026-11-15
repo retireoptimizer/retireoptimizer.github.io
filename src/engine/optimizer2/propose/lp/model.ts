@@ -15,6 +15,9 @@ import type { FrozenKind, PlanConstants, YearConstants } from './constants';
 export interface ModelOptions {
   /** Fix every decision to the reference's realized draws and conversion (fidelity, spec §8). */
   fixDecisions?: boolean;
+  /** Allow unfunded spending (engine `shortfall`, P:1377-1382) at a heavy penalty. Default: on with
+   *  `fixDecisions` (a run-out reference must still evaluate), off otherwise (infeasible = runs out). */
+  allowShortfall?: boolean;
 }
 
 export interface BuiltModel {
@@ -38,6 +41,7 @@ export const V = {
   st: (t: number) => `st_${t}`,
   sur: (t: number) => `sur_${t}`,
   drift: (t: number) => `drift_${t}`,
+  short: (t: number) => `short_${t}`,
   bEnd: 'bEnd',
 };
 
@@ -45,6 +49,7 @@ export const V = {
  *  Allowed per year, penalized well above anything it could buy. */
 const DRIFT_MAX = 1;
 const DRIFT_PENALTY = 100;
+const SHORTFALL_PENALTY = 1000;
 
 export const fedBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE);
 
@@ -81,6 +86,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
   const sm = stateMode(c);
   const frozen = new Set<FrozenKind>(['taxableSS', 'ltcgTax', 'irmaa', 'niit', 'seniorBonus', 'aca']);
   if (sm.kind === 'frozen') frozen.add('stateTax');
+  const allowShort = opts.allowShortfall ?? !!opts.fixDecisions;
 
   for (let t = 0; t <= N; t++) {
     lp.addVar(V.T(t)); lp.addVar(V.B(t)); lp.addVar(V.Tr(t)); lp.addVar(V.R(t));
@@ -99,6 +105,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     }
     lp.addVar(V.sur(t));
     lp.addVar(V.drift(t), 0, DRIFT_MAX);
+    if (allowShort) lp.addVar(V.short(t));
     const gTn = 1 + y.gT - k.dist;
 
     // Same-year availability (P:897, 901-902).
@@ -154,6 +161,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     lp.addRow(`cash_${t}`, [
       [1, wT], [1, wTr], [1, wR], [k.dist, T], [y.rmdK, Tr],
       [-1, V.fed(t)], [-1, V.st(t)], [-1, V.sur(t)], [1, V.drift(t)],
+      ...(allowShort ? [[1, V.short(t)] as const] : []),
     ], '=', y.spend + surcharges - y.ss - y.otherGross);
   }
 
@@ -165,6 +173,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
   lp.setObjective('max', [
     [d, V.R(N)], [d * c.ltcgRate, V.bEnd], [d * (1 - c.ltcgRate), V.T(N)], [d * (1 - c.ordRate), V.Tr(N)],
     ...c.years.map((_, t) => [-DRIFT_PENALTY, V.drift(t)] as const),
+    ...(allowShort ? c.years.map((_, t) => [-SHORTFALL_PENALTY, V.short(t)] as const) : []),
   ]);
 
   return { lp, frozenKinds: [...frozen] };

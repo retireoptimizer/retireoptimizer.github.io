@@ -2,7 +2,7 @@
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import type { Highs } from 'highs';
 import { pinDate, unpinDate } from '../../../__regression__/snapshotUtil';
-import { LP_REFERENCE_POLICIES, lpFidelityPlans } from '../../../__golden/lpFidelityCases';
+import { LP_GOLDEN_POLICIES, LP_REFERENCE_POLICIES, lpFidelityPlans, lpGoldenPlans } from '../../../__golden/lpFidelityCases';
 import { runProjection } from '../../../projection';
 import { loadHighs, setHighsLoader, solveLp } from './solve';
 import { extractConstants } from './constants';
@@ -33,6 +33,19 @@ describe('LP fidelity — zeroReturnSingle (spec §8)', () => {
         expect(f.worst.balErr).toBeLessThanOrEqual(10);
         expect(f.scoreRelErr).toBeLessThanOrEqual(0.0005);
         expect(f.pass).toBe(true);
+      });
+    }
+  }
+
+  for (const [pn, plan] of Object.entries(lpGoldenPlans())) {
+    for (const [qn, pol] of Object.entries(LP_GOLDEN_POLICIES)) {
+      it(`golden ${pn} · ${qn}`, () => {
+        const policy = pol(plan.personA.retirementAge);
+        const f = fidelity(highs, plan, policy);
+        expect(f.status).toBe('optimal');
+        expect(f.pass).toBe(true);
+        // Run-outs: the model's shortfall matches the engine's within the $1 drift allowance.
+        for (const y of f.years) expect(Math.abs(y.shortfall[1] - y.shortfall[0])).toBeLessThanOrEqual(1 + 1e-6);
       });
     }
   }

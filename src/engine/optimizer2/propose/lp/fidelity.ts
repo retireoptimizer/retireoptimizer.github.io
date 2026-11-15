@@ -21,6 +21,8 @@ export interface FidelityYear {
   B: [number, number];
   Tr: [number, number];
   R: [number, number];
+  /** Unfunded spending (engine counts it only from −$1, in retired years). */
+  shortfall: [number, number];
   /** |Δ(fed + st + irmaa)| and the year's allowance max($10, 0.1%). */
   taxErr: number;
   taxTol: number;
@@ -96,6 +98,7 @@ function compareYear(
     ltcg: pair(r.ltcg, ltcgM),
     taxableSS: pair(y.frozen.taxableSS, y.frozen.taxableSS),
     T, B, Tr, R,
+    shortfall: pair(r.shortfall, val(V.short(t))),
     taxErr: Math.abs(taxM - taxE),
     taxTol: Math.max(FIDELITY_TOL.taxAbs, FIDELITY_TOL.taxRel * Math.abs(taxE)),
     balErr: Math.max(...[T, B, Tr, R].map(([e, m]) => Math.abs(m - e))),

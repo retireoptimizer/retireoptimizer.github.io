@@ -20,7 +20,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Phase | 2 — LP core (Phase 1 ✅, re-planned 2026-11-06) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
 | Last updated | 2026-11-14 |
-| Next action | P2.2 check-in (per-year mismatch table), then P2.3 |
+| Next action | P2.3 step 1: M2 fidelity on class fixtures |
 | Blockers | none |
 
 ### 0.2 Tasks
@@ -42,8 +42,8 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | P1.2 | Go / widen-scope / re-plan decision recorded | 5 | entry in §0.3 | ✅ | §0.3 D6 | re-plan around LP (`replan-lp-draft.md`, approved 2026-11-06) |
 | P1.3 | Crude+ (v1's screens as seeds, 60K audit budget) on P1.1's 86 losing runs; decides D6 | §0.7 | `phase1-plus-results.md` | ✅ | `fb14e4c`; `phase1-plus-results.md`, `crudeplus-full.json` | 86 runs, 0 errors, 30 min on 2 workers. 64.8% → 76.2% (ME 69.7%, MS 85.4%, ER 72.7%); 28 of 86 fixed, 0 worse than crude; below 95% → rule says re-plan around LP |
 | P2.1 | HiGHS runtime dep (D7), worker-only lazy loader, `solve.ts`, smoke tests, import-boundary guard | 6.1 | tests green; main bundle without `highs` | ✅ | `0386b9d`; `solve.test.ts`, `importBoundary.test.ts`, `pnpm check:bundle` | `highs@1.15.4` exact. Worker imports only `?url` assets; glue (168 KB) fetched → blob ESM import, wasm (3.5 MB) via `locateFile`, both on first solve. Main chunk 1,229 KB, no HiGHS code (guard fails at 1,330 KB when leaked). Browser: dev worker load+solve 224 ms first, 1 ms after; prod build blob-worker path OK (`text/javascript`, `application/wasm`). Single-file build carries the wasm inline (accepted). Options: `output_flag` off, `random_seed` 0, presolve on, time limit 5 s, `mip_rel_gap` 1e-6; thread options rejected by this build (single-threaded) |
-| P2.2 | Model core (spec M2) + fidelity on `zeroReturnSingle` | 6.2 | per-year mismatch table; check-in with you | 🟨 | `phase2-fidelity.md`; `fidelity.test.ts` | awaiting check-in. 20/20 pass (Z58, Z65, each also with returns/inflation/dividends × 5 reference policies built without the optimizer): max \|Δ\| < $0.0001 on fed, state, RMD, LTCG, T/B/Tr/R and score. Taxable SS, LTCG tax, IRMAA, NIIT, senior bonus, ACA frozen from rows. Model 665 vars / 365 rows, solve 1–16 ms (fixed), 3–7 ms (free) |
-| P2.3 | Non-convex pieces: SS segments, LTCG bands, IRMAA, CA/NY (spec M3) | 6.3 | unit test per piece; fidelity on class fixtures | ⬜ | | |
+| P2.2 | Model core (spec M2) + fidelity on `zeroReturnSingle` | 6.2 | per-year mismatch table; check-in with you | ✅ | `a17cad1`; `phase2-fidelity.md`; `fidelity.test.ts` | check-in 2026-11-14: accepted as ok enough (risk low: LP only proposes, fidelity re-gated at P2.3/P2.4/exit); untested M2 paths (couples, MFJ, death, IL, streams) covered first in P2.3. 20/20 pass (Z58, Z65, each also with returns/inflation/dividends × 5 reference policies built without the optimizer): max \|Δ\| < $0.0001 on fed, state, RMD, LTCG, T/B/Tr/R and score. Taxable SS, LTCG tax, IRMAA, NIIT, senior bonus, ACA frozen from rows. Model 665 vars / 365 rows, solve 1–16 ms (fixed), 3–7 ms (free) |
+| P2.3 | Non-convex pieces: SS segments, LTCG bands, IRMAA, CA/NY (spec M3) | 6.3 | unit test per piece; fidelity on class fixtures | 🟨 | | step 1: M2 model (pieces frozen) on class fixtures before adding pieces, so M2 bugs separate from M3 |
 | P2.4 | NIIT + senior bonus modeled exactly | 6.4 | fidelity on NIIT / senior-bonus plans | ⬜ | | |
 | P2.5 | Frozen-constant mode (D8) + `coverage.ts` | 6.5 | fidelity on reference policy for every full-set plan | ⬜ | | |
 | P2.6 | Exit Phase 2 | 6 | fidelity table + HiGHS solve times in session log | ⬜ | | |
