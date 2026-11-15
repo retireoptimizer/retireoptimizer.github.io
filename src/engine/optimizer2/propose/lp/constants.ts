@@ -26,7 +26,9 @@ export interface YearConstants {
   /** Either person retired: decisions exist, dividends are taxed, conversions allowed. */
   eitherRetired: boolean;
   /** Draws, conversion and cash as realized by the reference (fixed in years without decisions). */
-  ref: { wT: number; wTr: number; wR: number; cv: number; taxFromBrok: number };
+  ref: { wT: number; wTr: number; wR: number; cv: number; taxFromBrok: number;
+    /** Cash the year did not fund (−residual when negative): sub-cent top-up drift or a shortfall. */
+    deficit: number };
   /** Standard deduction incl. the charity deduction, excluding the senior bonus. */
   stdD: number;
   ss: number;
@@ -162,7 +164,12 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
       IF: r.inflationFactor,
       fs: r.filingStatus,
       eitherRetired,
-      ref: { wT: r.wdTax, wTr: r.wdTrd, wR: r.wdRth, cv: r.rothConv, taxFromBrok: r.taxFromBrokerage },
+      ref: {
+        wT: r.wdTax, wTr: r.wdTrd, wR: r.wdRth, cv: r.rothConv, taxFromBrok: r.taxFromBrokerage,
+        // Year-end residual (P:1243-1246) for the supported class (no lump sums, HSA, TIPS, QCD).
+        deficit: Math.max(0, -(r.totalSS + r.otherIncome + r.distributedCash + r.rmd + r.wdTax + r.wdTrd + r.wdRth
+          - r.netSpend - r.fedTax - r.stateTaxAmt - r.irmaa - r.niit - r.acaPremium)),
+      },
       stdD: r.stdDeduction - r.seniorBonus,
       ss: r.totalSS,
       otherGross: r.otherIncome,

@@ -24,10 +24,10 @@ describe('LpBuilder', () => {
     lp.setObjective('max', [[3, 'x'], [2, 'y'], [1, 'z']]);
     const r = solveLp(highs, lp.toLpText());
     expect(r.status).toBe('optimal');
-    expect(r.values.get('x')).toBeCloseTo(3, 9);
-    expect(r.values.get('y')).toBeCloseTo(1, 9);
-    expect(r.values.get('z')).toBeCloseTo(-3, 9);
-    expect(r.objective).toBeCloseTo(8, 9);
+    expect(lp.value(r.values, 'x')).toBeCloseTo(3, 9);
+    expect(lp.value(r.values, 'y')).toBeCloseTo(1, 9);
+    expect(lp.value(r.values, 'z')).toBeCloseTo(-3, 9);
+    expect(r.objective! * lp.scale).toBeCloseTo(8, 9); // objective is reported in scaled units
   });
 
   it('emits binaries and solves the MIP', () => {
@@ -37,7 +37,8 @@ describe('LpBuilder', () => {
     lp.setObjective('max', [[3, 'a'], [4, 'b'], [6, 'c']]);
     const r = solveLp(highs, lp.toLpText());
     expect(r.numIntegers).toBe(3);
-    expect(r.objective).toBeCloseTo(7, 9); // a + b
+    expect(r.objective! * lp.scale).toBeCloseTo(7, 9); // a + b
+    expect(lp.value(r.values, 'a') + lp.value(r.values, 'b')).toBe(2);
   });
 
   it('keeps coefficients exact through the text format', () => {
@@ -45,7 +46,7 @@ describe('LpBuilder', () => {
     lp.addVar('x');
     lp.addRow('c', [[1 / 27.4, 'x']], '=', 1234567.891 / 27.4);
     lp.setObjective('min', [[1, 'x']]);
-    expect(solveLp(highs, lp.toLpText()).values.get('x')).toBeCloseTo(1234567.891, 4);
+    expect(lp.value(solveLp(highs, lp.toLpText()).values, 'x')).toBeCloseTo(1234567.891, 4);
   });
 
   it('wraps long expressions across lines', () => {
@@ -55,7 +56,22 @@ describe('LpBuilder', () => {
     lp.setObjective('max', terms);
     const text = lp.toLpText();
     expect(Math.max(...text.split('\n').map((l) => l.length))).toBeLessThan(200);
-    expect(solveLp(highs, text).objective).toBeCloseTo(10, 9);
+    expect(solveLp(highs, text).objective! * lp.scale).toBeCloseTo(10, 9);
+  });
+
+  it('scales money but not binaries: a big-M row behaves the same at any scale', () => {
+    const build = (scale: number) => {
+      const lp = new LpBuilder(scale);
+      lp.addVar('m', 0, 5e6);
+      lp.addBinary('z');
+      lp.addRow('bigM', [[1, 'm'], [-1e7, 'z']], '<=', 2e5); // m ≤ 200K unless z
+      lp.setObjective('max', [[1, 'm'], [-1e6, 'z']]); // opening z costs $1M, worth it: 5M − 1M > 200K
+      const r = solveLp(highs, lp.toLpText());
+      return [lp.value(r.values, 'm'), lp.value(r.values, 'z')];
+    };
+    expect(build(1)).toEqual([5e6, 1]);
+    expect(build(1000)[0]).toBeCloseTo(5e6, 6);
+    expect(build(1000)[1]).toBe(1);
   });
 
   it('rejects undeclared variables, bad names, duplicate rows and infeasible empty rows', () => {

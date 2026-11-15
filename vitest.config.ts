@@ -26,6 +26,7 @@ const OPT_FILES = [
   'src/engine/hsa.optimizer.test.ts',
   'src/engine/tips.optimizer.test.ts',
   'src/engine/audit/optimizerAudit.test.ts',
+  'src/engine/optimizer2/propose/lp/fidelity.v1.test.ts',
 ];
 
 const HEAVY_EXCLUDE = HEAVY ? [] : ['src/engine/__study__/**'];

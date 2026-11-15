@@ -44,7 +44,7 @@ describe('LP fidelity — zeroReturnSingle (spec §8)', () => {
         const f = fidelity(highs, plan, policy);
         expect(f.status).toBe('optimal');
         expect(f.pass).toBe(true);
-        // Run-outs: the model's shortfall matches the engine's within the $1 drift allowance.
+        // Run-outs: the year's unfunded cash (fixed from the engine) equals its shortfall, or is sub-dollar drift.
         for (const y of f.years) expect(Math.abs(y.shortfall[1] - y.shortfall[0])).toBeLessThanOrEqual(1 + 1e-6);
       });
     }
@@ -53,7 +53,7 @@ describe('LP fidelity — zeroReturnSingle (spec §8)', () => {
   it('records which quantities were frozen from the reference', () => {
     const plan = plans['Z58'];
     const f = fidelity(highs, plan, LP_REFERENCE_POLICIES.crude(58));
-    expect([...f.frozenKinds].sort()).toEqual(['aca', 'irmaa', 'ltcgTax', 'niit', 'seniorBonus', 'taxableSS']);
+    expect([...f.frozenKinds].sort()).toEqual(['aca', 'niit', 'seniorBonus']);
   });
 
   it('is sensitive: a $500 error in one year shows up as a $500 balance mismatch', () => {
@@ -62,8 +62,9 @@ describe('LP fidelity — zeroReturnSingle (spec §8)', () => {
     const proj = runProjection(plan, { policy });
     const c = extractConstants(plan, proj);
     c.years[10].spend -= 500; // the model now under-spends by $500, which the surplus sweep moves to taxable
-    const sol = solveLp(highs, buildModel(c, { fixDecisions: true }).lp.toLpText());
+    const { lp } = buildModel(c, { fixDecisions: true });
+    const sol = solveLp(highs, lp.toLpText());
     expect(sol.status).toBe('optimal');
-    expect(sol.values.get(V.T(11))! - proj.rows[10].endTaxable).toBeCloseTo(500, 3);
+    expect(lp.value(sol.values, V.T(11)) - proj.rows[10].endTaxable).toBeCloseTo(500, 3);
   });
 });

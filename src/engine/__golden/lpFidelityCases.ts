@@ -64,3 +64,51 @@ export const LP_GOLDEN_POLICIES: Record<string, (a: number) => BlendPolicy> = {
   crude: (a) => ({ windows: [W(a, 120, 0, 0.75, 0.25)] }),
   mixedConv40k: (a) => ({ windows: [W(a, a + 6, 0.5, 0.2, 0.3, 40000), W(a + 7, 120, 0.3, 0.5, 0.2)] }),
 };
+
+/** Short hand plan for per-piece LP tests (P2.3): one retired person aged `age` in the pinned year,
+ *  `years` rows, Social Security as an SS stream, no contributions. Spending is small so the
+ *  policy's conversions decide where income lands. */
+export function handPlan(o: {
+  age: number; years: number; ss: number; state?: Plan['state']; customStateTaxRate?: number;
+  taxable?: number; basisPct?: number; traditional?: number; roth?: number; spend?: number;
+  couple?: boolean; returns?: number; inflation?: number; divYield?: number;
+}): Plan {
+  const base = planB_largeTradSingle();
+  const g = o.returns ?? 0.04;
+  const birthYear = 2026 - o.age;
+  const taxable = o.taxable ?? 300_000;
+  const person = (name: string, dob: string) => ({ name, dob, retirementAge: o.age, planThroughAge: o.age + o.years - 1, ssPIA: 0, ssClaimAge: 67 });
+  const acct = (share: number) => ({
+    taxable: taxable * share, taxableBasis: taxable * share * (o.basisPct ?? 0.5),
+    traditional: (o.traditional ?? 2_000_000) * share, roth: (o.roth ?? 200_000) * share,
+    annualContribution: 0, contribGrowth: { mode: 'fixed' as const, rate: 0 },
+    contribSplit: { taxable: 0, traditional: 1, roth: 0 },
+  });
+  return {
+    ...base,
+    personA: person('A', `${birthYear}-03-01`),
+    personB: o.couple ? person('B', `${birthYear}-05-01`) : undefined,
+    assumptions: {
+      ...base.assumptions,
+      taxableReturn: g, tradReturn: g, rothReturn: g, inflation: o.inflation ?? 0.025,
+      taxableDivYield: o.divYield ?? 0.02, taxableQualifiedPct: 0.8, taxAdjLtcgRate: 0.15,
+    },
+    portfolio: o.couple ? { personA: acct(0.5), personB: acct(0.5) } : { personA: acct(1), personB: undefined },
+    incomeStreams: o.ss > 0 ? [{
+      id: 'ss', description: 'SS', whose: 'A', type: 'SS', startAge: o.age, end: { mode: 'lastSurvivor' },
+      survivorPct: 0, annualAmount: o.ss, growthPct: { mode: 'cpi' }, taxablePct: 1, stateTaxablePct: 0,
+    }] : [],
+    expenseStreams: [{
+      id: 'core', description: 'Core', whose: 'Household', startAge: o.age, end: { mode: 'age', age: 120 },
+      survivorPct: 1, annualAmount: o.spend ?? 20_000, inflationPct: { mode: 'fixed', rate: 0.025 },
+    }],
+    state: o.state ?? 'NONE',
+    customStateTaxRate: o.customStateTaxRate,
+    lumpSumEvents: [],
+  } as Plan;
+}
+
+/** One window per year: each year's conversion (today's $) and draw split. */
+export function yearlyPolicy(startAge: number, convs: number[], split: [number, number, number] = [0, 0.5, 0.5]): BlendPolicy {
+  return { windows: convs.map((cv, i) => W(startAge + i, i === convs.length - 1 ? 120 : startAge + i, ...split, cv)) };
+}

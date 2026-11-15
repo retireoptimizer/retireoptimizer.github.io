@@ -21,7 +21,7 @@ export interface FidelityYear {
   B: [number, number];
   Tr: [number, number];
   R: [number, number];
-  /** Unfunded spending (engine counts it only from −$1, in retired years). */
+  /** Engine shortfall vs the unfunded cash the model's year carries (fixed from the engine). */
   shortfall: [number, number];
   /** |Δ(fed + st + irmaa)| and the year's allowance max($10, 0.1%). */
   taxErr: number;
@@ -49,8 +49,9 @@ export function fidelity(highs: Highs, plan: Plan, policy: BlendPolicy): Fidelit
   const proj = runProjection(plan, { policy });
   const c = extractConstants(plan, proj);
   const { lp, frozenKinds } = buildModel(c, { fixDecisions: true });
-  const sol = solveLp(highs, lp.toLpText());
-  const val = (n: string) => sol.values.get(n) ?? 0;
+  // An evaluation, not a search: solve to zero gap so no convex row is left slack within tolerance.
+  const sol = solveLp(highs, lp.toLpText(), { mipRelGap: 0 });
+  const val = (n: string) => lp.value(sol.values, n);
   const scoreEngine = proj.endTaxAdjustedReal;
   const empty = sol.values.size === 0;
   const years = empty ? [] : proj.rows.map((r, t) => compareYear(c, t, r, val));
@@ -79,7 +80,7 @@ function compareYear(
   const k = taxableCoefs(c, y);
   const fedM = val(V.fed(t));
   const stM = val(V.st(t));
-  const irmaaM = y.frozen.irmaa;
+  const irmaaM = val(V.irmaa(t));
   const rmdM = y.rmdK * val(V.Tr(t));
   const ltcgM = y.gf * val(V.wT(t)) + k.qualDiv * val(V.T(t));
   const taxE = r.fedTax + r.stateTaxAmt + r.irmaa;
@@ -96,9 +97,9 @@ function compareYear(
     irmaa: pair(r.irmaa, irmaaM),
     rmd: pair(r.rmd, rmdM),
     ltcg: pair(r.ltcg, ltcgM),
-    taxableSS: pair(y.frozen.taxableSS, y.frozen.taxableSS),
+    taxableSS: pair(y.frozen.taxableSS, val(V.tSS(t))),
     T, B, Tr, R,
-    shortfall: pair(r.shortfall, val(V.short(t))),
+    shortfall: pair(r.shortfall, val(V.drift(t))),
     taxErr: Math.abs(taxM - taxE),
     taxTol: Math.max(FIDELITY_TOL.taxAbs, FIDELITY_TOL.taxRel * Math.abs(taxE)),
     balErr: Math.max(...[T, B, Tr, R].map(([e, m]) => Math.abs(m - e))),

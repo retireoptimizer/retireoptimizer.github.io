@@ -1,6 +1,11 @@
 /** Typed builder for linear / mixed-integer models, emitted as CPLEX LP text for HiGHS.
  *  Variables default to [0, ∞). Terms naming the same variable are merged. Constants belong on
- *  the right-hand side; callers move them there. */
+ *  the right-hand side; callers move them there.
+ *
+ *  Scaling: every continuous variable is in the caller's units (dollars); the emitted model works
+ *  in units of `scale` (default $1,000) so big-M rows stay within solver tolerances. Exact: row
+ *  constants, bounds and binary coefficients are divided by `scale`; continuous coefficients are
+ *  unchanged (rows are homogeneous in money). Read values back with `value()`. */
 
 export type Terms = ReadonlyArray<readonly [coef: number, name: string]>;
 export type RowOp = '<=' | '>=' | '=';
@@ -32,6 +37,18 @@ export class LpBuilder {
   private readonly rowNames = new Set<string>();
   private objective = new Map<string, number>();
   private sense: 'Maximize' | 'Minimize' = 'Maximize';
+
+  readonly scale: number;
+
+  constructor(scale = 1000) {
+    this.scale = scale;
+  }
+
+  /** A solved column in caller units. */
+  value(values: ReadonlyMap<string, number>, name: string): number {
+    const v = values.get(name) ?? 0;
+    return this.binaries.has(name) ? v : v * this.scale;
+  }
 
   /** Declare a variable with bounds (default [0, ∞)). Re-declaring replaces the bounds. */
   addVar(name: string, lo = 0, hi = Infinity): string {
@@ -77,7 +94,12 @@ export class LpBuilder {
 
   toLpText(): string {
     const out: string[] = [this.sense];
-    out.push(` obj: ${expr(this.objective) || '0 ' + firstVar(this.lo)}`);
+    const sc = (m: Map<string, number>) => {
+      const o = new Map<string, number>();
+      for (const [v, c] of m) o.set(v, this.binaries.has(v) ? c / this.scale : c);
+      return o;
+    };
+    out.push(` obj: ${expr(sc(this.objective)) || '0 ' + firstVar(this.lo)}`);
     out.push('Subject To');
     for (const r of this.rows) {
       // A row whose terms all cancelled still has to be satisfiable by its constant.
@@ -86,17 +108,18 @@ export class LpBuilder {
         if (!ok) throw new Error(`LP: empty row ${r.name} is infeasible (0 ${r.op} ${r.rhs})`);
         continue;
       }
-      out.push(` ${r.name}: ${expr(r.terms)} ${r.op} ${num(r.rhs)}`);
+      out.push(` ${r.name}: ${expr(sc(r.terms))} ${r.op} ${num(r.rhs / this.scale)}`);
     }
     out.push('Bounds');
     for (const [v, l] of this.lo) {
       const h = this.hi.get(v)!;
       if (this.binaries.has(v)) continue;
-      if (l === h) out.push(` ${v} = ${num(l)}`);
+      const l_ = l / this.scale, h_ = h / this.scale;
+      if (l === h) out.push(` ${v} = ${num(l_)}`);
       else if (l === -Infinity && h === Infinity) out.push(` ${v} free`);
       else {
-        const left = l === -Infinity ? '-inf' : num(l);
-        const right = h === Infinity ? 'inf' : num(h);
+        const left = l === -Infinity ? '-inf' : num(l_);
+        const right = h === Infinity ? 'inf' : num(h_);
         out.push(` ${left} <= ${v} <= ${right}`);
       }
     }

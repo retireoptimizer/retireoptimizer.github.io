@@ -19,6 +19,8 @@ export interface LpSolveOptions {
   timeLimitSec?: number;
   /** MIP relative gap at which HiGHS may stop. Default 1e-6. */
   mipRelGap?: number;
+  /** Re-solve the LP with the integers fixed at the MIP solution (vertex polish). Default on. */
+  polish?: boolean;
 }
 
 export interface LpSolveResult {
@@ -83,20 +85,31 @@ export function solveLp(highs: Highs, lpText: string, opts: LpSolveOptions = {})
     const { numCols, numRows } = model.getDimensions();
     const numIntegers = model.getModel().integrality.reduce((n, t) => n + (t !== 0 ? 1 : 0), 0);
     const { modelStatus } = model.run();
-    const seconds = model.getRunTime();
-
-    const hasPrimal =
+    const feasible = () =>
       Number(model.info.get('primal_solution_status')) === highs.constants.solutionStatus.feasible;
-    const values = new Map<string, number>();
-    let objective: number | null = null;
-    if (hasPrimal) {
-      const { colValue } = model.getSolution();
-      for (let j = 0; j < numCols; j++) values.set(model.getColName(j), colValue[j]);
-      objective = model.getObjectiveValue();
-    }
+    const hasPrimal = feasible();
     const isMip = numIntegers > 0;
     const mipGap = isMip && hasPrimal ? Number(model.info.get('mip_gap')) : null;
     const nodes = isMip ? Number(model.info.get('mip_node_count')) : 0;
+
+    // Polish: a MIP incumbent can come from a heuristic and leave convex rows slack within the
+    // relative tolerance (dollars on a multi-million objective). Fix the integers and re-solve the
+    // LP by simplex: same binaries, a vertex solution, every such row tight.
+    let colValue = hasPrimal ? model.getSolution().colValue : null;
+    let objective: number | null = hasPrimal ? model.getObjectiveValue() : null;
+    if (isMip && hasPrimal && opts.polish !== false && colValue) {
+      const integrality = model.getModel().integrality;
+      for (let j = 0; j < numCols; j++) {
+        if (integrality[j] !== 0) { const v = Math.round(colValue[j]); model.changeColBounds(j, v, v); }
+      }
+      model.clearIntegrality();
+      model.run();
+      if (feasible()) { colValue = model.getSolution().colValue; objective = model.getObjectiveValue(); }
+    }
+    const seconds = model.getRunTime();
+
+    const values = new Map<string, number>();
+    if (colValue) for (let j = 0; j < numCols; j++) values.set(model.getColName(j), colValue[j]);
 
     let status: LpStatus;
     if (modelStatus === ms.optimal) status = 'optimal';

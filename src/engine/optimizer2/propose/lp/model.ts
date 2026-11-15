@@ -1,23 +1,29 @@
-/** LP model core (spec §5, milestone M2).
+/** LP / MILP model (spec §5; milestones M2 + M3).
  *
- *  Exact pieces: balances and timing, RMD (fixed rate per pre-tax dollar), dividends and basis
- *  (fixed gain fraction), ordinary brackets with deduction absorption, flat-rate state tax with
- *  exemptions (CUSTOM / IL / CA), and the same-year cash balance. Taxable Social Security, LTCG
- *  tax, IRMAA, NIIT, the senior bonus, ACA and bracketed state tax (NY) enter as reference-row
- *  constants for now (`frozenKinds`); later steps model them exactly.
+ *  Exact: balances and timing, RMD (fixed rate per pre-tax dollar), dividends and basis (fixed gain
+ *  fraction), ordinary brackets with deduction absorption, taxable Social Security (§86 segments),
+ *  LTCG stacking bands, IRMAA tiers on the two-year lookback, state tax (flat and bracketed
+ *  profiles), and the same-year cash balance. NIIT, the senior bonus and ACA enter as
+ *  reference-row constants (`frozenKinds`) until P2.4 / P3.5.
  *
- *  Nominal dollars throughout; the objective is the engine's `endTaxAdjustedReal`. */
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../../../taxConstants';
+ *  Non-convex pieces use binaries only where the minimizer would otherwise fill out of order, and
+ *  only in years the year's income bound can reach. Nominal dollars throughout; the objective is
+ *  the engine's `endTaxAdjustedReal`. */
+import {
+  FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, LTCG_BRACKETS_MFJ, LTCG_BRACKETS_SINGLE,
+  IRMAA_TIERS_MFJ, IRMAA_TIERS_SINGLE,
+} from '../../../taxConstants';
+import { taxableSocialSecurity } from '../../../tax';
 import { STATE_PROFILES } from '../../../stateTax';
 import { LpBuilder, type Terms } from './lpText';
 import type { FrozenKind, PlanConstants, YearConstants } from './constants';
 
 export interface ModelOptions {
-  /** Fix every decision to the reference's realized draws and conversion (fidelity, spec §8). */
+  /** Fix every decision to the reference's realized draws and conversion (fidelity, spec §8). The
+   *  year's unfunded cash (engine drift or shortfall) is fixed too, so the year is fully determined:
+   *  with a penalized slack instead, the model would overpay a convex tax row early to avoid
+   *  needing it later. Free mode: infeasible = the plan runs out. */
   fixDecisions?: boolean;
-  /** Allow unfunded spending (engine `shortfall`, P:1377-1382) at a heavy penalty. Default: on with
-   *  `fixDecisions` (a run-out reference must still evaluate), off otherwise (infeasible = runs out). */
-  allowShortfall?: boolean;
 }
 
 export interface BuiltModel {
@@ -37,21 +43,35 @@ export const V = {
   cv: (t: number) => `cv_${t}`,
   u: (t: number) => `u_${t}`,
   x: (k: number, t: number) => `x${k}_${t}`,
+  tSS: (t: number) => `tSS_${t}`,
+  ssSeg: (j: number, t: number) => `ssd${j}_${t}`,
+  ssOrd: (j: number, t: number) => `ssz${j}_${t}`,
+  lt: (band: number, t: number) => `lt${band}_${t}`,
+  ltFull: (band: number, t: number) => `ltz${band}_${t}`,
+  irmaa: (t: number) => `irmaa_${t}`,
+  irmaaTier: (j: number, t: number) => `irz${j}_${t}`,
+  stRet: (t: number) => `stret_${t}`,
+  stBr: (k: number, t: number) => `stb${k}_${t}`,
   fed: (t: number) => `fed_${t}`,
   st: (t: number) => `st_${t}`,
   sur: (t: number) => `sur_${t}`,
   drift: (t: number) => `drift_${t}`,
-  short: (t: number) => `short_${t}`,
   bEnd: 'bEnd',
 };
 
-/** Engine sub-dollar drift: a residual in (−1, 0) is neither swept nor a shortfall (P:1249, 1380).
- *  Allowed per year, penalized well above anything it could buy. */
-const DRIFT_MAX = 1;
+/** Engine top-up drift: the top-up loop stops at a residual ≥ −$0.01 (P:1249), which is neither
+ *  swept nor a shortfall. Free mode allows it per year, penalized above anything it could buy. */
+const DRIFT_MAX = 0.01;
 const DRIFT_PENALTY = 100;
-const SHORTFALL_PENALTY = 1000;
+/** Tie-break on taxable SS: where it costs nothing (absorbed by the deduction) the segment fill is
+ *  otherwise free, but it still feeds MAGI. Minimal fill = the engine's f(PI). Worth < $2 in total. */
+const SS_TIE_EPS = 1e-6;
+/** IRMAA tier tops are strict (`MAGI < top × IF`, irmaa.ts:7). */
+const IRMAA_STRICT = 0.01;
 
 export const fedBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE);
+const ltcgBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? LTCG_BRACKETS_MFJ : LTCG_BRACKETS_SINGLE);
+const irmaaTiers = (fs: YearConstants['fs']) => (fs === 'MFJ' ? IRMAA_TIERS_MFJ : IRMAA_TIERS_SINGLE);
 
 /** Per-year linear coefficients on the start-of-year taxable balance T_t. */
 export function taxableCoefs(c: PlanConstants, y: YearConstants) {
@@ -70,28 +90,96 @@ export function taxableCoefs(c: PlanConstants, y: YearConstants) {
   };
 }
 
-export type StateMode = { kind: 'zero' } | { kind: 'flat'; rate: number } | { kind: 'frozen' };
+export type StateMode = { kind: 'zero' } | { kind: 'flat'; rate: number } | { kind: 'brackets' };
 
 export function stateMode(c: PlanConstants): StateMode {
   const p = STATE_PROFILES[c.state];
   if (!p) return { kind: 'zero' };
-  if (p.brackets) return { kind: 'frozen' };
+  if (p.brackets) return { kind: 'brackets' };
   const rate = c.state === 'CUSTOM' ? c.customStateRate : p.effectiveRate;
   return rate === 0 ? { kind: 'zero' } : { kind: 'flat', rate };
+}
+
+/** Taxable Social Security as segments of provisional income: [start, length, slope], computed
+ *  from the engine's own function so the breakpoints and slopes are exact (tax.ts:82-101). */
+export function ssSegments(ss: number, fs: YearConstants['fs']): Array<{ len: number; slope: number }> {
+  const f = (pi: number) => taxableSocialSecurity(pi, ss, fs);
+  const base = fs === 'MFJ' ? 32000 : 25000;
+  const upper = fs === 'MFJ' ? 44000 : 34000;
+  const tier1 = Math.min(0.5 * (upper - base), 0.5 * ss);
+  const pts = [...new Set([0, base, upper, base + ss, upper + (0.85 * ss - tier1) / 0.85])]
+    .filter((p) => p >= 0)
+    .sort((a, b) => a - b);
+  const segs: Array<{ len: number; slope: number }> = [];
+  for (let j = 0; j < pts.length; j++) {
+    const len = j + 1 < pts.length ? pts[j + 1] - pts[j] : Infinity;
+    if (len <= 1e-9) continue;
+    const probe = Number.isFinite(len) ? len : 1;
+    const slope = (f(pts[j] + probe) - f(pts[j])) / probe;
+    const prev = segs[segs.length - 1];
+    if (prev && Math.abs(prev.slope - slope) < 1e-12 && Number.isFinite(prev.len)) prev.len += len;
+    else segs.push({ len, slope });
+  }
+  return segs;
+}
+
+/** Boundaries after segment j that need an ordering binary: some later slope is below an earlier
+ *  one, so a minimizer would fill out of order. */
+export function orderingNeeded(slopes: number[]): boolean[] {
+  return slopes.slice(0, -1).map((_, j) => {
+    const earlierMax = Math.max(...slopes.slice(0, j + 1));
+    const laterMin = Math.min(...slopes.slice(j + 1));
+    return laterMin < earlierMax - 1e-12;
+  });
+}
+
+/** Per-year upper bounds valid for every policy, used for big-M values and variable bounds.
+ *  wealth: total start-of-year wealth (no spending, every inflow kept); preTax: pre-tax balance
+ *  with no withdrawals. Income pieces are bounded by what could leave each bucket this year. */
+export interface YearBounds { wealth: number; preTax: number; pi: number; ord: number; ltcg: number; magi: number }
+
+export function yearBounds(c: PlanConstants): YearBounds[] {
+  let W = c.T0 + c.Tr0 + c.R0;
+  let TrUb = c.Tr0;
+  return c.years.map((y) => {
+    const k = taxableCoefs(c, y);
+    const g = Math.max(y.gT, y.gTr, y.gR, 0);
+    const preTaxOut = TrUb * (1 + Math.max(y.gTr, 0)) + y.cTrad;
+    const taxableOut = W * (1 + Math.max(y.gT, 0)) + y.cTax;
+    const ltcg = y.gf * taxableOut + k.qualDiv * W;
+    const ord = 0.85 * y.ss + y.otherTaxable + preTaxOut + k.ordDiv * W;
+    const exempt = y.exemptStream + k.exemptInt * W;
+    const b: YearBounds = {
+      wealth: W,
+      preTax: TrUb,
+      pi: y.otherTaxable + exempt + 0.5 * y.ss + preTaxOut + k.annualDiv * W + y.gf * taxableOut,
+      ord,
+      ltcg,
+      magi: ord + ltcg + exempt,
+    };
+    W = W * (1 + g) + y.cTax + y.cTrad + y.cRoth + y.ss + y.otherGross;
+    TrUb = TrUb * (1 + Math.max(y.gTr, 0)) + y.cTrad;
+    return b;
+  });
 }
 
 export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltModel {
   const lp = new LpBuilder();
   const N = c.years.length;
   const sm = stateMode(c);
-  const frozen = new Set<FrozenKind>(['taxableSS', 'ltcgTax', 'irmaa', 'niit', 'seniorBonus', 'aca']);
-  if (sm.kind === 'frozen') frozen.add('stateTax');
-  const allowShort = opts.allowShortfall ?? !!opts.fixDecisions;
+  const frozen = new Set<FrozenKind>(['niit', 'seniorBonus', 'aca']);
+  const ub = yearBounds(c);
 
   for (let t = 0; t <= N; t++) {
-    lp.addVar(V.T(t)); lp.addVar(V.B(t)); lp.addVar(V.Tr(t)); lp.addVar(V.R(t));
+    // Valid bounds tighten the relaxation; the end-of-plan row reuses the last year's growth.
+    const W = t < N ? ub[t].wealth : Infinity;
+    lp.addVar(V.T(t), 0, W); lp.addVar(V.B(t), 0, W); lp.addVar(V.Tr(t), 0, t < N ? ub[t].preTax : Infinity); lp.addVar(V.R(t), 0, W);
   }
   lp.fix(V.T(0), c.T0); lp.fix(V.B(0), c.B0); lp.fix(V.Tr(0), c.Tr0); lp.fix(V.R(0), c.R0);
+
+  // Terms per year reused by later years (IRMAA lookback): MAGI = ord + ltcg + exempt income.
+  const magiTerms: Terms[] = [];
+  const magiConst: number[] = [];
 
   for (let t = 0; t < N; t++) {
     const y = c.years[t];
@@ -105,7 +193,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     }
     lp.addVar(V.sur(t));
     lp.addVar(V.drift(t), 0, DRIFT_MAX);
-    if (allowShort) lp.addVar(V.short(t));
+    if (opts.fixDecisions) lp.fix(V.drift(t), y.ref.deficit);
     const gTn = 1 + y.gT - k.dist;
 
     // Same-year availability (P:897, 901-902).
@@ -119,6 +207,19 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     lp.addRow(`balR_${t}`, [[1, V.R(t + 1)], [-(1 + y.gR), R], [1, wR], [-1, cv]], '=', y.cRoth);
     lp.addRow(`balB_${t}`, [[1, V.B(t + 1)], [-1, B], [-k.basisAdd, T], [1 - y.gf, wT], [-1, V.sur(t)]], '=', y.cTax);
 
+    // Pre-tax money taxed as ordinary income this year: draws, conversion, RMD.
+    const preTaxOut: Terms = [[1, wTr], [1, cv], [y.rmdK, Tr]];
+    // Realized gains and qualified dividends (P:970).
+    const gainTerms: Terms = [[y.gf, wT], [k.qualDiv, T]];
+    const hasGains = y.gf > 0 || k.qualDiv > 0;
+
+    // Taxable Social Security (P:974-975): f(PI), PI = AGI items + exempt income + ½ SS.
+    lp.addVar(V.tSS(t));
+    if (y.ss <= 0) lp.fix(V.tSS(t), 0);
+    else addSocialSecurity(lp, t, y, ub[t].pi, [
+      ...preTaxOut, [k.annualDiv + k.exemptInt, T], [y.gf, wT],
+    ], y.otherTaxable + y.exemptStream + 0.5 * y.ss);
+
     // Ordinary income = deduction absorbed + bracket fill (P:977, tax.ts:150-153).
     const brackets = fedBrackets(y.fs);
     lp.addVar(V.u(t), 0, y.stdD + y.frozen.seniorBonus);
@@ -127,41 +228,36 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
       const width = top === Infinity ? Infinity : (top - prev) * y.IF;
       return [1, lp.addVar(V.x(b, t), 0, width)] as const;
     });
-    lp.addRow(`ord_${t}`, [...fill, [1, V.u(t)], [-1, wTr], [-1, cv], [-y.rmdK, Tr], [-k.ordDiv, T]], '=',
-      y.frozen.taxableSS + y.otherTaxable);
+    lp.addRow(`ord_${t}`, [...fill, [1, V.u(t)], [-1, V.tSS(t)], ...neg(preTaxOut), [-k.ordDiv, T]], '=', y.otherTaxable);
+
+    // LTCG stacked on taxable ordinary income (tax.ts:108-131); leftover deduction does not offset
+    // gains (Appendix A.1), so the floor is Σx, not Σx + u.
+    const ltcgTax: Terms = hasGains ? addLtcg(lp, t, y, ub[t], fill, gainTerms) : [];
 
     lp.addVar(V.fed(t));
-    lp.addRow(`fed_${t}`, [[1, V.fed(t)], ...brackets.map(([, rate], b) => [-rate, V.x(b, t)] as const)], '=', y.frozen.ltcgTax);
+    lp.addRow(`fed_${t}`, [[1, V.fed(t)], ...brackets.map(([, rate], b) => [-rate, V.x(b, t)] as const), ...neg(ltcgTax)], '=', 0);
 
-    // State tax (stateTax.ts:135-178). Flat profiles: rate × max(0, gross − exemptions), convex.
-    lp.addVar(V.st(t));
-    if (sm.kind === 'zero') lp.fix(V.st(t), 0);
-    else if (sm.kind === 'frozen') lp.fix(V.st(t), y.frozen.stateTax);
+    // MAGI for IRMAA (P:981): ordinary income (pre-deduction) + gains + exempt income.
+    magiTerms.push([...fill, [1, V.u(t)], ...gainTerms, [k.exemptInt, T]]);
+    magiConst.push(y.exemptStream);
+
+    // IRMAA (P:994-997): tier of MAGI two years back (same year for t < 2), current year's IF.
+    lp.addVar(V.irmaa(t));
+    if (y.n65 === 0) lp.fix(V.irmaa(t), 0);
     else {
-      const p = STATE_PROFILES[c.state];
-      const r = sm.rate;
-      // nonExemptOrdinary: streams + exempt interest × state share + ordinary dividends + gains.
-      const terms: Array<readonly [number, string]> = [[1, V.st(t)]];
-      let constIncome = y.otherNonExempt;
-      const tCoef = k.exemptInt * c.exemptStatePct + k.ordDiv + k.qualDiv;
-      terms.push([-r * tCoef, T], [-r * y.gf, wT]);
-      if (!p.ssExempt) constIncome += y.nonExemptSS;
-      if (!p.retirementExempt) {
-        // retirementExemptionPerPerson is 0 for every flat profile, so the exclusion is a no-op here.
-        terms.push([-r, wTr], [-r, cv], [-r * y.rmdK, Tr]);
-        constIncome += y.pension;
-      }
-      const exemption = ((p.personalExemptionPerPerson * y.numPersons + p.over65ExemptionPerPerson * y.n65)
-        + (y.numPersons >= 2 ? p.stdDeductionMFJ : p.stdDeductionSingle)) * y.IF;
-      lp.addRow(`st_${t}`, terms, '>=', r * (constIncome - exemption));
+      const s = t >= 2 ? t - 2 : t;
+      addIrmaa(lp, t, y, c.years[s].fs, ub[s].magi, magiTerms[s], magiConst[s]);
     }
 
+    // State tax (stateTax.ts:135-178).
+    lp.addVar(V.st(t));
+    addStateTax(lp, t, c, y, sm, k, preTaxOut, gainTerms);
+
     // Cash (P:1243-1246): every inflow and draw pays spending and all taxes; the rest is swept.
-    const surcharges = y.frozen.irmaa + y.frozen.niit + y.frozen.aca;
+    const surcharges = y.frozen.niit + y.frozen.aca;
     lp.addRow(`cash_${t}`, [
       [1, wT], [1, wTr], [1, wR], [k.dist, T], [y.rmdK, Tr],
-      [-1, V.fed(t)], [-1, V.st(t)], [-1, V.sur(t)], [1, V.drift(t)],
-      ...(allowShort ? [[1, V.short(t)] as const] : []),
+      [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.sur(t)], [1, V.drift(t)],
     ], '=', y.spend + surcharges - y.ss - y.otherGross);
   }
 
@@ -173,10 +269,122 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
   lp.setObjective('max', [
     [d, V.R(N)], [d * c.ltcgRate, V.bEnd], [d * (1 - c.ltcgRate), V.T(N)], [d * (1 - c.ordRate), V.Tr(N)],
     ...c.years.map((_, t) => [-DRIFT_PENALTY, V.drift(t)] as const),
-    ...(allowShort ? c.years.map((_, t) => [-SHORTFALL_PENALTY, V.short(t)] as const) : []),
+    ...c.years.map((_, t) => [-SS_TIE_EPS, V.tSS(t)] as const),
   ]);
 
   return { lp, frozenKinds: [...frozen] };
+}
+
+const neg = (terms: Terms): Terms => terms.map(([c, v]) => [-c, v] as const);
+
+/** Incremental (delta) formulation: PI = Σ δ_j, δ_j ∈ [0, len_j], tSS = Σ slope_j δ_j, with an
+ *  ordering binary z_j (δ_j full before δ_{j+1} opens) wherever a later slope is lower. */
+function addSocialSecurity(lp: LpBuilder, t: number, y: YearConstants, piUb: number, piTerms: Terms, piConst: number): void {
+  const segs = ssSegments(y.ss, y.fs);
+  const need = orderingNeeded(segs.map((s) => s.slope));
+  // Cap each segment by what PI can reach: room left above the segment's start.
+  let start = 0;
+  const caps = segs.map((s) => {
+    const cap = Math.max(0, Math.min(s.len, piUb - start));
+    start += s.len;
+    return cap;
+  });
+  segs.forEach((_, j) => lp.addVar(V.ssSeg(j, t), 0, caps[j]));
+  lp.addRow(`pi_${t}`, [...segs.map((_, j) => [1, V.ssSeg(j, t)] as const), ...neg(piTerms)], '=', piConst);
+  lp.addRow(`tss_${t}`, [[1, V.tSS(t)], ...segs.map((s, j) => [-s.slope, V.ssSeg(j, t)] as const)], '=', 0);
+  need.forEach((on, j) => {
+    // Unreachable boundary: the next segment's cap is already 0.
+    if (!on || caps[j + 1] <= 0) return;
+    const z = lp.addBinary(V.ssOrd(j, t));
+    const len = segs[j].len;
+    const nextCap = caps[j + 1];
+    lp.addRow(`ssf${j}_${t}`, [[1, V.ssSeg(j, t)], [-len, z]], '>=', 0);
+    lp.addRow(`sso${j}_${t}`, [[1, V.ssSeg(j + 1, t)], [-nextCap, z]], '<=', 0);
+  });
+}
+
+/** LTCG bands 0 / 15 / 20%. Room in a band is max(0, top·IF − O) with O = taxable ordinary income;
+ *  the max needs a binary (band closed when O passes its top), skipped where O cannot reach it. */
+function addLtcg(lp: LpBuilder, t: number, y: YearConstants, b0: YearBounds, fill: Terms, gainTerms: Terms): Terms {
+  const bands = ltcgBrackets(y.fs);
+  const ltNames = bands.map((_, b) => lp.addVar(V.lt(b, t)));
+  lp.addRow(`ltcg_${t}`, [...ltNames.map((n) => [1, n] as const), ...neg(gainTerms)], '=', 0);
+  // Cumulative room: l_0 + … + l_b ≤ max(0, top_b·IF − O) for every band with a finite top.
+  bands.forEach(([top], b) => {
+    if (top === Infinity) return;
+    const cap = top * y.IF;
+    const cum: Terms = ltNames.slice(0, b + 1).map((n) => [1, n] as const);
+    // O never exceeds the cap: the band never closes, so the plain room row is exact.
+    if (b0.ord <= cap) {
+      lp.addRow(`ltr${b}_${t}`, [...cum, ...fill], '<=', cap);
+      return;
+    }
+    const mRoom = b0.ltcg + b0.ord - cap;
+    const z = lp.addBinary(V.ltFull(b, t));
+    lp.addRow(`ltr${b}_${t}`, [...cum, ...fill, [-mRoom, z]], '<=', cap);
+    lp.addRow(`ltc${b}_${t}`, [...cum, [b0.ltcg, z]], '<=', b0.ltcg);
+  });
+  return bands.map(([, rate], b) => [rate, ltNames[b]] as const).filter(([r]) => r > 0);
+}
+
+/** IRMAA as cumulative tier indicators: z_j = 1 iff MAGI ≥ top_j·IF (j = 0..4). The minimizer keeps
+ *  z_j at 0 whenever MAGI allows; irmaa = 12·n65·IF·Σ z_j·(surcharge_{j+1} − surcharge_j). */
+function addIrmaa(lp: LpBuilder, t: number, y: YearConstants, fsLookback: YearConstants['fs'], magiUb: number, magi: Terms, magiConst: number): void {
+  const tiers = irmaaTiers(fsLookback);
+  const sur = tiers.map((x) => x.partB + x.partD);
+  const terms: Array<readonly [number, string]> = [[1, V.irmaa(t)]];
+  let prevZ: string | null = null;
+  for (let j = 0; j + 1 < tiers.length; j++) {
+    const top = tiers[j].magiTop * y.IF - IRMAA_STRICT;
+    if (magiUb <= top) break; // MAGI can never reach this tier (or any above it)
+    const z = lp.addBinary(V.irmaaTier(j, t));
+    lp.addRow(`irm${j}_${t}`, [...magi, [-(magiUb - top), z]], '<=', top - magiConst);
+    if (prevZ) lp.addRow(`iro${j}_${t}`, [[1, z], [-1, prevZ]], '<=', 0);
+    prevZ = z;
+    terms.push([-12 * y.n65 * y.IF * (sur[j + 1] - sur[j]), z]);
+  }
+  lp.addRow(`irmaa_${t}`, terms, '=', 12 * y.n65 * y.IF * sur[0]);
+}
+
+/** State tax. Flat profiles: rate × max(0, gross − exemptions). Bracketed profiles (NY): convex
+ *  brackets over max(0, gross − std − exemptions), with the retirement exclusion max(0, ret − excl).
+ *  Every max is convex and the model minimizes tax, so no binaries. */
+function addStateTax(
+  lp: LpBuilder, t: number, c: PlanConstants, y: YearConstants, sm: StateMode,
+  k: ReturnType<typeof taxableCoefs>, preTaxOut: Terms, gainTerms: Terms,
+): void {
+  if (sm.kind === 'zero') { lp.fix(V.st(t), 0); return; }
+  const p = STATE_PROFILES[c.state];
+  // nonExemptOrdinary (P:1007): streams + exempt interest × state share + ordinary dividends + gains.
+  const income: Array<readonly [number, string]> = [[k.exemptInt * c.exemptStatePct + k.ordDiv, V.T(t)], ...gainTerms];
+  let constIncome = y.otherNonExempt;
+  if (!p.ssExempt) constIncome += y.nonExemptSS;
+  if (!p.retirementExempt) {
+    const excl = p.retirementExemptionPerPerson * y.numPersons * y.IF;
+    if (excl > 0) {
+      // max(0, retirement − exclusion), convex.
+      lp.addVar(V.stRet(t));
+      lp.addRow(`stret_${t}`, [[1, V.stRet(t)], ...neg(preTaxOut)], '>=', y.pension - excl);
+      income.push([1, V.stRet(t)]);
+    } else {
+      income.push(...preTaxOut);
+      constIncome += y.pension;
+    }
+  }
+  const deductions = ((p.personalExemptionPerPerson * y.numPersons + p.over65ExemptionPerPerson * y.n65)
+    + (y.numPersons >= 2 ? p.stdDeductionMFJ : p.stdDeductionSingle)) * y.IF;
+  if (sm.kind === 'flat') {
+    lp.addRow(`st_${t}`, [[1, V.st(t)], ...income.map(([cf, v]) => [-sm.rate * cf, v] as const)], '>=', sm.rate * (constIncome - deductions));
+    return;
+  }
+  // Bracketed: Σ s_k ≥ gross − deductions, s_k ∈ [0, width_k·IF], st = Σ rate_k s_k (rates rise).
+  const br = p.brackets!;
+  const segs = br.map(([top], b) => {
+    const prev = b === 0 ? 0 : br[b - 1][0];
+    return lp.addVar(V.stBr(b, t), 0, top === Infinity ? Infinity : (top - prev) * y.IF);
+  });
+  lp.addRow(`stg_${t}`, [...segs.map((s) => [1, s] as const), ...neg(income)], '>=', constIncome - deductions);
+  lp.addRow(`st_${t}`, [[1, V.st(t)], ...br.map(([, rate], b) => [-rate, segs[b]] as const)], '=', 0);
 }
 
 /** Engine score of the model's end state, without the drift penalty. */
