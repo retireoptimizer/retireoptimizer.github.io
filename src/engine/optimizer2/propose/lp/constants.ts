@@ -9,7 +9,8 @@ import type { Plan } from '../../../../schemas/plan';
 import type { ProjectionResult, ProjectionRow } from '../../../projection';
 import type { FilingStatus } from '../../../filingStatus';
 import { householdAgeFrame, resolveIncomeStreams, streamFactor } from '../../../streamWindow';
-import { federalOrdinaryTax, taxableSocialSecurity } from '../../../tax';
+import { federalOrdinaryTax, seniorBonusDeduction, taxableSocialSecurity } from '../../../tax';
+import { SENIOR_BONUS_PER_PERSON, SENIOR_BONUS_PHASEOUT_RATE } from '../../../taxConstants';
 import { taxAdjustedRates } from '../../../taxAdjusted';
 import { resolveStrategy } from '../../../strategy/resultSettings';
 import { resolveTipsLadder } from '../../../tipsLadder';
@@ -52,6 +53,11 @@ export interface YearConstants {
   gf: number;
   numPersons: number;
   n65: number;
+  /** Senior bonus at MAGI 0 and its phase-out slope per $ of MAGI over the threshold, from the
+   *  engine's own call (P:672, 982), so the eligible count copies Appendix A.2 (a dead spouse's age
+   *  still counts; a Single survivor B is passed as both filer and spouse). 0 outside 2025–2028. */
+  sbBase: number;
+  sbRate: number;
   frozen: Record<FrozenKind, number>;
 }
 
@@ -108,6 +114,7 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
   const retireAgeB = plan.personB?.retirementAge ?? retireAgeA;
 
   const rows = proj.rows;
+  const startYear = new Date().getFullYear();
   let basisBeg = B0;
   const years: YearConstants[] = rows.map((r: ProjectionRow, i) => {
     const aliveA = r.ageA <= passingA;
@@ -149,6 +156,10 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
     const gf = taxAvail > 0 ? Math.max(0, Math.min(1, 1 - preBasis / taxAvail)) : 0;
     basisBeg = r.endTaxableBasis;
 
+    const filerAge = r.filingStatus === 'Single' && !aliveA && aliveB && r.ageB !== undefined ? r.ageB : r.ageA;
+    const sbBase = seniorBonusDeduction(r.filingStatus, filerAge, r.ageB, 0, startYear + i);
+    const sbRate = (sbBase / SENIOR_BONUS_PER_PERSON) * SENIOR_BONUS_PHASEOUT_RATE;
+
     const rmdK = r.begTraditional > 0 ? r.rmd / r.begTraditional : 0;
 
     // Frozen quantities, recomputed from the row exactly as the engine does.
@@ -187,6 +198,8 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
       gf,
       numPersons: (aliveA ? 1 : 0) + (aliveB ? 1 : 0),
       n65: (aliveA && r.ageA >= 65 ? 1 : 0) + (aliveB && r.ageB !== undefined && r.ageB >= 65 ? 1 : 0),
+      sbBase,
+      sbRate,
       frozen: {
         taxableSS,
         ltcgTax: r.fedTax - ordTax,

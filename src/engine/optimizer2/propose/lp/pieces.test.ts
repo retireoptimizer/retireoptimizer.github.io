@@ -101,6 +101,42 @@ describe('LP pieces on hand plans', () => {
     expect(new Set(f.years.map((y) => Math.round(y.st[0]))).size).toBeGreaterThanOrEqual(5);
   });
 
+  it('NIIT: zero, MAGI branch and NII branch (dividends + low-basis draws)', () => {
+    const plan = handPlan({ age: 66, years: 7, ss: 0, taxable: 3_000_000, basisPct: 0.1, spend: 120_000, divYield: 0.03 });
+    const { f, rows } = check(plan, yearlyPolicy(66, [0, 60_000, 120_000, 180_000, 400_000, 900_000, 0], [1, 0, 0]));
+    for (const y of f.years) expect(y.niit[1]).toBeCloseTo(y.niit[0], 2);
+    const nii = rows.map((r) => r.ltcg + r.ordinaryDiv);
+    expect(rows.some((r) => r.niit === 0)).toBe(true);
+    expect(rows.some((r, t) => r.niit > 0 && r.niit < 0.038 * nii[t] - 1)).toBe(true); // MAGI − threshold binds
+    expect(rows.some((r, t) => r.niit > 0 && Math.abs(r.niit - 0.038 * nii[t]) < 0.01)).toBe(true); // NII binds
+  });
+
+  it('senior bonus: full, phasing out and gone (2026–2028), single and MFJ', () => {
+    for (const [couple, convs] of [[false, [0, 90_000, 300_000]], [true, [40_000, 200_000, 400_000]]] as const) {
+      const plan = handPlan({ age: 66, years: 7, ss: 20_000, couple, divYield: 0 });
+      const { f, rows } = check(plan, yearlyPolicy(66, [...convs, 0, 0, 0, 0]));
+      for (const y of f.years) expect(y.fed[1]).toBeCloseTo(y.fed[0], 2);
+      const full = couple ? 12_000 : 6_000;
+      expect(rows.slice(0, 3).map((r) => r.seniorBonus > 0 && r.seniorBonus < full ? 'part' : r.seniorBonus === full ? 'full' : 'none'))
+        .toEqual(['full', 'part', 'none']);
+      expect(rows.slice(3).every((r) => r.seniorBonus === 0)).toBe(true); // after 2028
+    }
+  });
+
+  it('senior bonus after a death counts the deceased (Appendix A.2), either survivor', () => {
+    const base = handPlan({ age: 66, years: 7, ss: 20_000, couple: true, divYield: 0 });
+    for (const plan of [
+      { ...base, personB: { ...base.personB!, planThroughAge: 66 } },
+      { ...base, personA: { ...base.personA, planThroughAge: 66 } },
+    ]) {
+      const { f, rows } = check(plan, yearlyPolicy(66, [0, 0, 60_000, 0, 0, 0, 0]));
+      for (const y of f.years) expect(y.fed[1]).toBeCloseTo(y.fed[0], 2);
+      expect(rows[1].filingStatus).toBe('Single');
+      expect(rows[1].seniorBonus).toBe(12_000); // two people's bonus on a Single return
+      expect(rows[2].seniorBonus).toBeCloseTo(12_000 - 0.12 * (rows[2].magi - 75_000), 6); // both rates, Single threshold
+    }
+  });
+
   it('CA and CUSTOM flat state tax, couple', () => {
     for (const [state, rate] of [['CA', undefined], ['CUSTOM', 0.045]] as const) {
       const plan = handPlan({ age: 66, years: 7, ss: 30_000, state, customStateTaxRate: rate, couple: true });

@@ -17,6 +17,9 @@ import { applyTrustRegion, edgeHits } from './trustRegion';
 export interface ProposeOptions {
   /** Regimes either side of the centre a binary family may move per pass. Default 2. */
   width?: number;
+  /** Per-pass widths (the last repeats); overrides `width`. A pass that widens the region runs
+   *  even when the previous answer was inside its region. */
+  widths?: number[];
   /** Default 3 (the spike never needed more at width 2). */
   maxPasses?: number;
   /** Per-pass HiGHS limit in seconds. Default 5 (spec §9 G4). */
@@ -77,12 +80,14 @@ export function proposeSolve(highs: Highs, c: PlanConstants, opts: ProposeOption
   const passes: ProposePass[] = [];
   let best: { score: number; lp: LpBuilder; solve: LpSolveResult } | null = null;
   let frozenKinds: FrozenKind[] = [];
+  const widthAt = (p: number) => (o.widths?.length ? o.widths[Math.min(p, o.widths.length - 1)] : o.width);
   for (let p = 0; p < o.maxPasses; p++) {
+    const width = widthAt(p);
     const built = buildModel(c);
     frozenKinds = built.frozenKinds;
     const at = centre;
     const cv = (n: string) => at.get(n) ?? 0;
-    const region = applyTrustRegion(built.lp, cv, o.width);
+    const region = applyTrustRegion(built.lp, cv, width);
     const r = solveLp(highs, built.lp.toLpText(), { timeLimitSec: o.timeLimitSec, mipRelGap: o.mipRelGap, start: at });
     seconds += r.seconds;
     if (!r.values.size) {
@@ -90,12 +95,12 @@ export function proposeSolve(highs: Highs, c: PlanConstants, opts: ProposeOption
       break;
     }
     const score = modelScore(c, (n) => built.lp.value(r.values, n));
-    const edge = edgeHits(built.lp, cv, (n) => r.values.get(n) ?? 0, o.width);
+    const edge = edgeHits(built.lp, cv, (n) => r.values.get(n) ?? 0, width);
     passes.push({ score, seconds: r.seconds, status: r.status, edge, free: region.free });
     const improved = !best || score > best.score + o.minGain;
     if (!best || score > best.score) best = { score, lp: built.lp, solve: r };
     centre = r.values;
-    if (edge === 0 || !improved) break;
+    if ((edge === 0 || !improved) && widthAt(p + 1) <= width) break;
   }
 
   return {

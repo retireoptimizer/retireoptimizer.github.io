@@ -14,6 +14,7 @@ export interface FidelityYear {
   fed: [e: number, m: number];
   st: [number, number];
   irmaa: [number, number];
+  niit: [number, number];
   rmd: [number, number];
   ltcg: [number, number];
   taxableSS: [number, number];
@@ -23,7 +24,7 @@ export interface FidelityYear {
   R: [number, number];
   /** Engine shortfall vs the unfunded cash the model's year carries (fixed from the engine). */
   shortfall: [number, number];
-  /** |Δ(fed + st + irmaa)| and the year's allowance max($10, 0.1%). */
+  /** |Δ(fed + st + irmaa + niit)| and the year's allowance max($10, 0.1%). */
   taxErr: number;
   taxTol: number;
   /** Largest |Δ| over the four end-of-year balances. */
@@ -81,10 +82,11 @@ function compareYear(
   const fedM = val(V.fed(t));
   const stM = val(V.st(t));
   const irmaaM = val(V.irmaa(t));
+  const niitM = val(V.niit(t));
   const rmdM = y.rmdK * val(V.Tr(t));
   const ltcgM = y.gf * val(V.wT(t)) + k.qualDiv * val(V.T(t));
-  const taxE = r.fedTax + r.stateTaxAmt + r.irmaa;
-  const taxM = fedM + stM + irmaaM;
+  const taxE = r.fedTax + r.stateTaxAmt + r.irmaa + r.niit;
+  const taxM = fedM + stM + irmaaM + niitM;
   const pair = (e: number, m: number): [number, number] => [e, m];
   const T = pair(r.endTaxable, val(V.T(t + 1)));
   const B = pair(r.endTaxableBasis, val(V.B(t + 1)));
@@ -95,6 +97,7 @@ function compareYear(
     fed: pair(r.fedTax, fedM),
     st: pair(r.stateTaxAmt, stM),
     irmaa: pair(r.irmaa, irmaaM),
+    niit: pair(r.niit, niitM),
     rmd: pair(r.rmd, rmdM),
     ltcg: pair(r.ltcg, ltcgM),
     taxableSS: pair(y.frozen.taxableSS, val(V.tSS(t))),

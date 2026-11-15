@@ -3,15 +3,16 @@
  *  Exact: balances and timing, RMD (fixed rate per pre-tax dollar), dividends and basis (fixed gain
  *  fraction), ordinary brackets with deduction absorption, taxable Social Security (§86 segments),
  *  LTCG stacking bands, IRMAA tiers on the two-year lookback, state tax (flat and bracketed
- *  profiles), and the same-year cash balance. NIIT, the senior bonus and ACA enter as
- *  reference-row constants (`frozenKinds`) until P2.4 / P3.5.
+ *  profiles), NIIT and the OBBBA senior bonus (one binary per year each, P2.4), and the same-year
+ *  cash balance. ACA enters as a reference-row constant (`frozenKinds`) until P3.5.
  *
  *  Non-convex pieces use binaries only where the minimizer would otherwise fill out of order, and
  *  only in years the year's income bound can reach. Nominal dollars throughout; the objective is
  *  the engine's `endTaxAdjustedReal`. */
 import {
   FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, LTCG_BRACKETS_MFJ, LTCG_BRACKETS_SINGLE,
-  IRMAA_TIERS_MFJ, IRMAA_TIERS_SINGLE,
+  IRMAA_TIERS_MFJ, IRMAA_TIERS_SINGLE, NIIT_RATE, NIIT_THRESHOLD_MFJ, NIIT_THRESHOLD_SINGLE,
+  SENIOR_BONUS_PHASEOUT_START_MFJ, SENIOR_BONUS_PHASEOUT_START_SINGLE,
 } from '../../../taxConstants';
 import { taxableSocialSecurity } from '../../../tax';
 import { STATE_PROFILES } from '../../../stateTax';
@@ -50,6 +51,10 @@ export const V = {
   ltFull: (band: number, t: number) => `ltz${band}_${t}`,
   irmaa: (t: number) => `irmaa_${t}`,
   irmaaTier: (j: number, t: number) => `irz${j}_${t}`,
+  niit: (t: number) => `niit_${t}`,
+  niitBranch: (t: number) => `niz0_${t}`,
+  sb: (t: number) => `sb_${t}`,
+  sbOut: (t: number) => `sbz0_${t}`,
   stRet: (t: number) => `stret_${t}`,
   stBr: (k: number, t: number) => `stb${k}_${t}`,
   fed: (t: number) => `fed_${t}`,
@@ -136,7 +141,9 @@ export function orderingNeeded(slopes: number[]): boolean[] {
 /** Per-year upper bounds valid for every policy, used for big-M values and variable bounds.
  *  wealth: total start-of-year wealth (no spending, every inflow kept); preTax: pre-tax balance
  *  with no withdrawals. Income pieces are bounded by what could leave each bucket this year. */
-export interface YearBounds { wealth: number; preTax: number; pi: number; ord: number; ltcg: number; magi: number }
+export interface YearBounds { wealth: number; preTax: number; pi: number; ord: number; ltcg: number; magi: number;
+  /** Net investment income (gains + ordinary dividends). */
+  nii: number }
 
 export function yearBounds(c: PlanConstants): YearBounds[] {
   let W = c.T0 + c.Tr0 + c.R0;
@@ -156,6 +163,7 @@ export function yearBounds(c: PlanConstants): YearBounds[] {
       ord,
       ltcg,
       magi: ord + ltcg + exempt,
+      nii: ltcg + k.ordDiv * W,
     };
     W = W * (1 + g) + y.cTax + y.cTrad + y.cRoth + y.ss + y.otherGross;
     TrUb = TrUb * (1 + Math.max(y.gTr, 0)) + y.cTrad;
@@ -167,7 +175,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
   const lp = new LpBuilder();
   const N = c.years.length;
   const sm = stateMode(c);
-  const frozen = new Set<FrozenKind>(['niit', 'seniorBonus', 'aca']);
+  const frozen = new Set<FrozenKind>(['aca']);
   const ub = yearBounds(c);
 
   for (let t = 0; t <= N; t++) {
@@ -222,13 +230,17 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
 
     // Ordinary income = deduction absorbed + bracket fill (P:977, tax.ts:150-153).
     const brackets = fedBrackets(y.fs);
-    lp.addVar(V.u(t), 0, y.stdD + y.frozen.seniorBonus);
+    lp.addVar(V.u(t), 0, y.stdD + y.sbBase);
     const fill: Terms = brackets.map(([top], b) => {
       const prev = b === 0 ? 0 : brackets[b - 1][0];
       const width = top === Infinity ? Infinity : (top - prev) * y.IF;
       return [1, lp.addVar(V.x(b, t), 0, width)] as const;
     });
     lp.addRow(`ord_${t}`, [...fill, [1, V.u(t)], [-1, V.tSS(t)], ...neg(preTaxOut), [-k.ordDiv, T]], '=', y.otherTaxable);
+    // MAGI for NIIT and the senior bonus (P:980): ordinary income (pre-deduction) + gains.
+    const magiFed: Terms = [...fill, [1, V.u(t)], ...gainTerms];
+    const magiFedUb = ub[t].ord + ub[t].ltcg;
+    if (y.sbBase > 0) addSeniorBonus(lp, t, y, magiFedUb, magiFed);
 
     // LTCG stacked on taxable ordinary income (tax.ts:108-131); leftover deduction does not offset
     // gains (Appendix A.1), so the floor is Σx, not Σx + u.
@@ -236,6 +248,10 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
 
     lp.addVar(V.fed(t));
     lp.addRow(`fed_${t}`, [[1, V.fed(t)], ...brackets.map(([, rate], b) => [-rate, V.x(b, t)] as const), ...neg(ltcgTax)], '=', 0);
+
+    // NIIT (P:999, niit.ts): 3.8% × min(NII, max(0, MAGI − threshold)); NII = gains + ordinary dividends.
+    lp.addVar(V.niit(t));
+    addNiit(lp, t, y, magiFedUb, ub[t].nii, ub[t].ord, magiFed, [...gainTerms, [k.ordDiv, T]]);
 
     // MAGI for IRMAA (P:981): ordinary income (pre-deduction) + gains + exempt income.
     magiTerms.push([...fill, [1, V.u(t)], ...gainTerms, [k.exemptInt, T]]);
@@ -254,11 +270,10 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     addStateTax(lp, t, c, y, sm, k, preTaxOut, gainTerms);
 
     // Cash (P:1243-1246): every inflow and draw pays spending and all taxes; the rest is swept.
-    const surcharges = y.frozen.niit + y.frozen.aca;
     lp.addRow(`cash_${t}`, [
       [1, wT], [1, wTr], [1, wR], [k.dist, T], [y.rmdK, Tr],
-      [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.sur(t)], [1, V.drift(t)],
-    ], '=', y.spend + surcharges - y.ss - y.otherGross);
+      [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], [-1, V.sur(t)], [1, V.drift(t)],
+    ], '=', y.spend + y.frozen.aca - y.ss - y.otherGross);
   }
 
   // Objective (spec §5.4, P:1406): R + min(B, T) + (T − min)(1 − ltcgRate) + Tr(1 − ordRate), real.
@@ -325,6 +340,43 @@ function addLtcg(lp: LpBuilder, t: number, y: YearConstants, b0: YearBounds, fil
     lp.addRow(`ltc${b}_${t}`, [...cum, [b0.ltcg, z]], '<=', b0.ltcg);
   });
   return bands.map(([, rate], b) => [rate, ltNames[b]] as const).filter(([r]) => r > 0);
+}
+
+/** Senior bonus (tax.ts:57-72): sb = max(0, base − rate·max(0, MAGI − thr)), and the deduction
+ *  absorbed is u ≤ stdD + sb. A bigger deduction never costs tax, so sb sits at its upper bound
+ *  whenever it matters; the outer max(0, ·) is the non-convex part: binary z = 1 once MAGI passes
+ *  the full phase-out point (sb = 0), only where MAGI can reach it. */
+function addSeniorBonus(lp: LpBuilder, t: number, y: YearConstants, magiUb: number, magi: Terms): void {
+  const thr = y.fs === 'MFJ' ? SENIOR_BONUS_PHASEOUT_START_MFJ : SENIOR_BONUS_PHASEOUT_START_SINGLE;
+  const sb = lp.addVar(V.sb(t), 0, y.sbBase);
+  lp.addRow(`sbu_${t}`, [[1, V.u(t)], [-1, sb]], '<=', y.stdD);
+  if (magiUb <= thr) { lp.fix(sb, y.sbBase); return; }
+  const scaled: Terms = magi.map(([c, v]) => [y.sbRate * c, v] as const);
+  const out = thr + y.sbBase / y.sbRate;
+  if (magiUb <= out) {
+    lp.addRow(`sbp_${t}`, [[1, sb], ...scaled], '<=', y.sbBase + y.sbRate * thr);
+    return;
+  }
+  const z = lp.addBinary(V.sbOut(t));
+  lp.addRow(`sbp_${t}`, [[1, sb], ...scaled, [-(y.sbRate * (magiUb - thr) - y.sbBase), z]], '<=', y.sbBase + y.sbRate * thr);
+  lp.addRow(`sbz_${t}`, [[1, sb], [y.sbBase, z]], '<=', y.sbBase);
+}
+
+/** NIIT ≥ each branch of the min, with binary z choosing the branch that binds (z = 1: NII, the
+ *  deep regime where MAGI − thr ≥ NII). Tax is minimized, so niit = the smaller branch, ≥ 0.
+ *  MAGI − thr − NII = X − thr, X = non-investment income ≥ 0 (bounded by ordinary income), so:
+ *  years where MAGI cannot pass thr carry no NIIT; years where X cannot pass thr always bind on
+ *  MAGI (convex, no binary); otherwise big-Ms 0.038·(X_ub − thr) and 0.038·thr are valid. */
+function addNiit(lp: LpBuilder, t: number, y: YearConstants, magiUb: number, niiUb: number, xUb: number, magi: Terms, nii: Terms): void {
+  const thr = y.fs === 'MFJ' ? NIIT_THRESHOLD_MFJ : NIIT_THRESHOLD_SINGLE;
+  if (magiUb <= thr || niiUb <= 0) { lp.fix(V.niit(t), 0); return; }
+  const magiRow: Terms = [[1, V.niit(t)], ...magi.map(([c, v]) => [-NIIT_RATE * c, v] as const)];
+  if (xUb <= thr) { lp.addRow(`nim_${t}`, magiRow, '>=', -NIIT_RATE * thr); return; }
+  const z = lp.addBinary(V.niitBranch(t));
+  const m1 = NIIT_RATE * (xUb - thr);
+  const m2 = NIIT_RATE * thr;
+  lp.addRow(`nim_${t}`, [...magiRow, [m1, z]], '>=', -NIIT_RATE * thr);
+  lp.addRow(`nii_${t}`, [[1, V.niit(t)], ...nii.map(([c, v]) => [-NIIT_RATE * c, v] as const), [-m2, z]], '>=', -m2);
 }
 
 /** IRMAA as cumulative tier indicators: z_j = 1 iff MAGI ≥ top_j·IF (j = 0..4). The minimizer keeps

@@ -5,7 +5,8 @@ import { pinDate, unpinDate } from '../../../__regression__/snapshotUtil';
 import { LP_GOLDEN_POLICIES, LP_REFERENCE_POLICIES, lpFidelityPlans, lpGoldenPlans } from '../../../__golden/lpFidelityCases';
 import { runProjection } from '../../../projection';
 import { loadHighs, setHighsLoader, solveLp } from './solve';
-import { extractConstants } from './constants';
+import { extractConstants, unsupportedFeatures } from './constants';
+import { fullScenarios } from '../../../__scorecard__/scenarios';
 import { buildModel, V } from './model';
 import { nodeHighsLoader } from './highsNode';
 import { fidelity } from './fidelity';
@@ -50,10 +51,35 @@ describe('LP fidelity — zeroReturnSingle (spec §8)', () => {
     }
   }
 
+  // P2.4: every full-set plan the model supports whose reference reaches NIIT or the senior bonus.
+  const niitSb = fullScenarios().flatMap((sc) => {
+    const plan = sc.plan();
+    if (unsupportedFeatures(plan).length) return [];
+    const rows = runProjection(plan, { policy: LP_GOLDEN_POLICIES.crude(plan.personA.retirementAge) }).rows;
+    const niit = rows.some((r) => r.niit > 0), sb = rows.some((r) => r.seniorBonus > 0);
+    return niit || sb ? [{ id: sc.id, plan, tag: [niit && 'niit', sb && 'bonus'].filter(Boolean).join('+') }] : [];
+  });
+
+  it('covers enough NIIT and senior-bonus plans', () => {
+    expect(niitSb.filter((x) => x.tag.includes('niit')).length).toBeGreaterThanOrEqual(10);
+    expect(niitSb.filter((x) => x.tag.includes('bonus')).length).toBeGreaterThanOrEqual(8);
+  });
+
+  for (const { id, plan, tag } of niitSb) {
+    for (const [qn, pol] of Object.entries(LP_GOLDEN_POLICIES)) {
+      it(`full set ${id} (${tag}) · ${qn}`, () => {
+        const f = fidelity(highs, plan, pol(plan.personA.retirementAge));
+        expect(f.status).toBe('optimal');
+        expect(f.pass, JSON.stringify(f.worst)).toBe(true);
+        for (const y of f.years) expect(Math.abs(y.niit[1] - y.niit[0])).toBeLessThanOrEqual(0.01);
+      });
+    }
+  }
+
   it('records which quantities were frozen from the reference', () => {
     const plan = plans['Z58'];
     const f = fidelity(highs, plan, LP_REFERENCE_POLICIES.crude(58));
-    expect([...f.frozenKinds].sort()).toEqual(['aca', 'niit', 'seniorBonus']);
+    expect([...f.frozenKinds].sort()).toEqual(['aca']);
   });
 
   it('is sensitive: a $500 error in one year shows up as a $500 balance mismatch', () => {
