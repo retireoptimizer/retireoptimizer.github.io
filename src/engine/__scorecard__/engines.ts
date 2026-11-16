@@ -5,6 +5,7 @@ import type { UserGoal } from '../recommender';
 import { optimizeStrategy, type OptimizeOptions, type OptimizeResult } from '../optimizer';
 import { crudeOptimize, type CrudeResult } from './crude/crude';
 import type { ScoreOptions } from './metrics';
+import { v2Optimize, v2Setup, type V2Result } from './v2';
 
 /** Engines the scorecard can score (redesign-plan §4.5). Every engine is called with the app's
  *  options (Nelder-Mead + thorough), the setting users get from runOptimizer.
@@ -20,6 +21,8 @@ export interface ScorecardEngine {
   info?: (r: OptimizeResult) => Record<string, number>;
   /** Per-engine overrides of the set's score options (e.g. skip checks a phase doesn't use). */
   scoreOptions?: Partial<ScoreOptions>;
+  /** Async preparation before the first run (e.g. loading HiGHS); `optimize` stays synchronous. */
+  setup?: () => Promise<void>;
 }
 
 export const APP_OPTIONS: OptimizeOptions = { useNelderMead: true, thorough: true };
@@ -62,6 +65,15 @@ export const ENGINES: Record<string, ScorecardEngine> = {
       'src/engine/__regression__/bitExact.snap.json',
     ),
     info: (r) => ({ ...(r as CrudeResult).crude }),
+    scoreOptions: { stability: false, verify: false },
+  },
+  // P3.3: v2 = LP proposal + crude+ seeds → moves (core/solve.ts). Max End only until Phase 4. Not
+  // cached: the solve spans optimizer2/ and the LP model, too many files to hash reliably.
+  v2: {
+    id: 'v2',
+    optimize: (plan, goal) => v2Optimize(structuredClone(plan), goal),
+    setup: v2Setup,
+    info: (r) => ({ ...(r as V2Result).v2 }),
     scoreOptions: { stability: false, verify: false },
   },
 };

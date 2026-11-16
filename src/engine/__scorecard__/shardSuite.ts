@@ -1,4 +1,5 @@
-import { afterAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, it } from 'vitest';
+import { engineById } from './engines';
 import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
 import { configFromEnv, scoreAndAppend, shardRuns } from './runner';
 import { runId } from './scenarios';
@@ -16,7 +17,9 @@ export function defineShard(shard: number): void {
   }
   pinDate();
   afterAll(unpinDate);
-  const cfg = { ...configFromEnv(), shards: SHARD_FILES };
+  const cfg0 = configFromEnv();
+  beforeAll(async () => { for (const e of cfg0.engines) await engineById(e).setup?.(); });
+  const cfg = { ...cfg0, shards: SHARD_FILES };
   const runs = shardRuns(cfg, shard);
   describe(`scorecard ${cfg.set} shard ${shard}/${SHARD_FILES}`, () => {
     for (const engine of cfg.engines) {
