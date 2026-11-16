@@ -12,6 +12,7 @@ import type { Plan } from '../../../../schemas/plan';
 import type { BlendPolicy } from '../../../blendPolicy';
 import { runProjection, type ProjectionResult } from '../../../projection';
 import { optimizerOwnsConversions } from '../../../strategy/optimizerInput';
+import { decisionYears } from '../../core/years';
 import { extractConstants, type PlanConstants } from './constants';
 import { coverage, type Coverage } from './coverage';
 import { proposeSolve, type ProposeOptions } from './search';
@@ -77,10 +78,7 @@ export const beats = (a: Candidate, b: Candidate): boolean => (a.ranOut !== b.ra
 /** Phase 3 pass-0 reference until seeds exist (§12): constant 75% pre-tax / 25% Roth from the first
  *  year either person is retired, no conversions (mode-owned: the plan's mode). */
 export function crudeReference(plan: Plan): BlendPolicy {
-  const a = plan.personA, b = plan.personB;
-  const yA = Number(a.dob.slice(0, 4));
-  const bRetireInA = b ? b.retirementAge + Number(b.dob.slice(0, 4)) - yA : Infinity;
-  const from = Math.min(a.retirementAge, bRetireInA);
+  const { from } = decisionYears(plan);
   const owns = optimizerOwnsConversions(plan.conversion);
   return { windows: [{ fromAge: from, toAge: 120, pctTaxable: 0, pctTraditional: 0.75, pctRoth: 0.25, convAmt: owns ? 0 : undefined }], source: 'optimizer' };
 }
