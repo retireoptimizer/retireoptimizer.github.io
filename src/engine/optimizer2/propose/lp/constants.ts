@@ -21,6 +21,7 @@ import { SENIOR_BONUS_PER_PERSON, SENIOR_BONUS_PHASEOUT_RATE } from '../../../ta
 import { taxAdjustedRates } from '../../../taxAdjusted';
 import { resolveStrategy } from '../../../strategy/resultSettings';
 import { stateTax } from '../../../stateTax';
+import { rmdDivisor, rmdStartAgeForDob } from '../../../rmd';
 
 /** Quantities that enter as reference-row constants until the model covers them. */
 export type FrozenKind = 'taxableSS' | 'ltcgTax' | 'irmaa' | 'niit' | 'seniorBonus' | 'aca' | 'stateTax';
@@ -122,6 +123,11 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
   const rIncome = resolveIncomeStreams(plan.incomeStreams, frame, a.inflation);
   const passingA = plan.personA.planThroughAge;
   const passingB = plan.personB?.planThroughAge;
+  // RMD rate fallback for years the reference starts with no pre-tax (see rmdK below).
+  const rmdStartA = rmdStartAgeForDob(plan.personA.dob);
+  const rmdStartB = plan.personB ? rmdStartAgeForDob(plan.personB.dob) : rmdStartA;
+  const trA0 = pfA.traditional, trB0 = pfB?.traditional ?? 0;
+  const shareA0 = trA0 + trB0 > 0 ? trA0 / (trA0 + trB0) : plan.personB ? 0.5 : 1;
   const retireAgeA = plan.personA.retirementAge;
   const retireAgeB = plan.personB?.retirementAge ?? retireAgeA;
 
@@ -174,7 +180,16 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
     const sbBase = seniorBonusDeduction(r.filingStatus, filerAge, r.ageB, 0, startYear + i);
     const sbRate = (sbBase / SENIOR_BONUS_PER_PERSON) * SENIOR_BONUS_PHASEOUT_RATE;
 
-    const rmdK = r.begTraditional > 0 ? r.rmd / r.begTraditional : 0;
+    // Exact at the reference when it holds pre-tax. When the reference has emptied pre-tax the ratio
+    // is undefined, and 0 would tell the model a re-filled pre-tax balance carries no RMD (P3.1:
+    // H-owned, residual $55K at 91). Fallback: the engine's rule (P:611-614) on the plan's starting
+    // owner split, the survivor owning everything after a death.
+    const rmdK = r.begTraditional > 0.01 ? r.rmd / r.begTraditional : (() => {
+      const shareA = !aliveA ? 0 : !aliveB ? 1 : shareA0;
+      const kA = aliveA && r.ageA >= rmdStartA ? shareA / rmdDivisor(r.ageA) : 0;
+      const kB = aliveB && r.ageB !== undefined && r.ageB >= rmdStartB ? (1 - shareA) / rmdDivisor(r.ageB) : 0;
+      return kA + kB;
+    })();
     const resid = residuals(plan, r, {
       gf, gT, gTr: a.tradReturn, gR: a.rothReturn, eitherRetired, divYield, qualPct, exemptYield, exemptStatePct, distributePct,
       basisBeg: basisStart, cTax, cTrad: cA.trad + cB.trad, cRoth: cA.roth + cB.roth,

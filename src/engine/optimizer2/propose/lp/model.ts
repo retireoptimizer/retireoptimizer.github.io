@@ -97,10 +97,11 @@ const SUR_TIE_EPS = 1e-6;
 const RESID_SLACK_MIN = 0.01;
 /** IRMAA tier tops are strict (`MAGI < top × IF`, irmaa.ts:7). */
 const IRMAA_STRICT = 0.01;
-/** Free mode keeps MAGI this far under each IRMAA tier top: the LP fills to the cliff, and a
- *  realized policy lands a few dollars off its draws (realize tolerance $5), which would cross a
- *  ~$1,000+ surcharge cliff two years later (P3.1: Z58+r, Z65). Fixed mode stays exact. */
-const IRMAA_FREE_MARGIN = 25;
+/** Free mode keeps MAGI this far under each IRMAA tier top: the LP fills to the cliff, and the
+ *  realized policy lands off its dollars by the realize tolerance plus linearization drift (RMD on
+ *  a pre-tax balance that moved: ~$190 on I), which crosses a $1,000+ surcharge two years later
+ *  (P3.1: Z58+r, Z65, I). Costs a few dollars of bracket room per year. Fixed mode stays exact. */
+const IRMAA_FREE_MARGIN = 250;
 
 export const fedBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE);
 const ltcgBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? LTCG_BRACKETS_MFJ : LTCG_BRACKETS_SINGLE);

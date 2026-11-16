@@ -9,11 +9,11 @@ does not beat the best by $10, 4 passes, or no feasible proposal. Engine scores 
 ## Summary
 
 - Runs: 89. LP proposal adopted (best pass > 0): 59; reference kept: 30 (of which no proposal: 19).
-- Stops: maxPasses 16, converged 32, noGain 22, noProposal 19. Passes per run: median 2, max 4.
-- Realize residual of the adopted pass (max |Δdraw|, $ nominal): median 21, p90 31,760, max 311,507; > $100 on 26/59 (A, A-owned, B-owned, C, D-owned, H-owned, I, K-owned, R, T, T-owned, X-fireopt-2026-05-29, X-fireopt-optimized, X-retirement-optimizer-2026-07-31, M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned, M-single-balanced-r50-ss67-high-NONE-none-L0-modeOwned, M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned, M-couple-rothHeavy-rretired-ssnone-high-CA-lumpSum-L25pct-modeOwned, M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned, M-single-tradHeavy-r65-ss70-mid-CA-qcd-L0-modeOwned, M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned, M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned, M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned, M-single-tradHeavy-r55-ss70-high-CUSTOM-lumpSum-L25pct-modeOwned, M-wideGap-rothHeavy-r55-ss70-mid-IL-qcd-L25pct-modeOwned, M-couple-rothHeavy-r60-ss70-mid-IL-qcd-L25pct-modeOwned). Any pass > $100: 58 runs.
-- |model − engine| score of the adopted pass: median 6, p90 26,019, max 134,430.
-- Best engine score ≥ v1 − $100 (v1 alone, no verifier; passes only, before any refine): 48/69 runs not running out.
-- Seconds per run (passes only): median 16.1, p95 40.2, max 40.7. v1 Max End: median 19.5, p95 159.6, max 1937.8. Ratio to v1 per run: median 0.36, p95 4.88, max 9.54.
+- Stops: converged 35, maxPasses 15, noGain 20, noProposal 19. Passes per run: median 3, max 4.
+- Realize residual of the adopted pass (max |Δdraw|, $ nominal): median 8, p90 10,453, max 39,738; > $100 on 20/59 (A, A-owned, C, T, T-owned, X-fireopt-optimized, X-retirement-optimizer-2026-07-31, M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned, M-single-balanced-r50-ss67-high-NONE-none-L0-modeOwned, M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned, M-couple-rothHeavy-rretired-ssnone-high-CA-lumpSum-L25pct-modeOwned, M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned, M-single-tradHeavy-r65-ss70-mid-CA-qcd-L0-modeOwned, M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned, M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned, M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned, M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned, M-single-tradHeavy-r55-ss70-high-CUSTOM-lumpSum-L25pct-modeOwned, M-wideGap-rothHeavy-r55-ss70-mid-IL-qcd-L25pct-modeOwned, M-couple-rothHeavy-r60-ss70-mid-IL-qcd-L25pct-modeOwned). Any pass > $100: 48 runs.
+- |model − engine| score of the adopted pass: median 3, p90 6,234, max 142,317.
+- Best engine score ≥ v1 − $100 (v1 alone, no verifier; passes only, before any refine): 50/69 runs not running out.
+- Seconds per run (passes only): median 16.0, p95 40.2, max 40.8. v1 Max End: median 19.5, p95 159.6, max 1937.8. Ratio to v1 per run: median 0.35, p95 4.87, max 9.54.
 
 ## Per run
 
@@ -22,92 +22,92 @@ max |Δconversion| (mode-owned: the plan's mode against the frozen reference con
 
 | Plan | Conv | Frozen | Reference | Passes (engine) | Best | Gain | Residual | Conv | Gap | Stop | s | vs v1 | v1 s |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| A | mode | — | 2,181,622 | 2,247,211 · 2,255,255 · 2,260,875 · 2,282,618 | 4 | 100,996 | 3,162 | 0 | -1,633 | maxPasses | 40.7 | -5,813 | 7.8 |
-| A-owned | owned | — | 2,181,622 | 2,246,385 · 2,285,405 · 2,297,020 · 2,301,872 | 4 | 120,250 | 592 | 2 | -665 | maxPasses | 40.6 | 8,238 | 87.4 |
-| B | mode | — | 5,477,385 | 5,518,185 · 5,518,185 | 1 | 40,800 | 0 | 0 | -0 | converged | 14.9 | 0 | 4.5 |
-| B-owned | owned | — | 5,477,385 | 5,659,926 · 5,656,670 | 1 | 182,542 | 4,592 | 2 | -6,509 | noGain | 27.7 | 16,560 | 58.4 |
-| C | mode | — | 5,381,337 | 5,424,303 · 5,424,304 | 2 | 42,967 | 4,793 | 43 | -1,736 | converged | 17.8 | -5,973 | 12.5 |
-| C-owned | owned | — | 5,381,337 | 5,444,757 · 5,465,258 · 5,465,488 · 5,465,488 | 3 | 84,150 | 5 | 2 | 1 | converged | 35.8 | 34,887 | 83.2 |
-| D | mode | — | 5,338,308 | 5,681,277 · 5,683,502 · 5,690,096 · 5,690,096 | 3 | 351,788 | 32 | 0 | -24 | converged | 30.3 | 161 | 12.7 |
-| D-owned | owned | — | 5,338,308 | 6,102,716 · 6,102,833 · 6,102,831 | 2 | 764,525 | 164 | 95 | 11 | converged | 30.2 | 38,699 | 82.9 |
+| A | mode | — | 2,181,622 | 2,247,102 · 2,273,259 · 2,276,321 · 2,276,322 | 4 | 94,700 | 1,018 | 0 | -829 | converged | 40.6 | -12,109 | 7.8 |
+| A-owned | owned | — | 2,181,622 | 2,244,943 · 2,285,117 · 2,294,830 · 2,295,076 | 4 | 113,454 | 679 | 2 | -311 | maxPasses | 40.8 | 1,443 | 87.4 |
+| B | mode | — | 5,477,385 | 5,518,185 · 5,518,185 | 1 | 40,800 | 0 | 0 | -0 | converged | 16.0 | 0 | 4.5 |
+| B-owned | owned | — | 5,477,385 | 5,673,857 · 5,675,784 · 5,681,010 · 5,687,092 | 4 | 209,707 | 1 | 3 | 1 | maxPasses | 33.9 | 43,725 | 58.4 |
+| C | mode | — | 5,381,337 | 5,424,288 · 5,412,040 | 1 | 42,951 | 4,188 | 1,788 | -1,759 | noGain | 17.3 | -5,988 | 12.5 |
+| C-owned | owned | — | 5,381,337 | 5,440,315 · 5,461,725 · 5,467,776 · 5,469,778 | 4 | 88,441 | 11 | 2 | 2 | maxPasses | 35.7 | 39,178 | 83.2 |
+| D | mode | — | 5,338,308 | 5,681,817 · 5,685,755 · 5,690,096 · 5,690,096 | 4 | 351,788 | 0 | 0 | -0 | converged | 40.2 | 161 | 12.7 |
+| D-owned | owned | — | 5,338,308 | 6,102,831 · 6,102,831 | 1 | 764,522 | 6 | 2 | 7 | converged | 20.1 | 38,697 | 82.9 |
 | E | mode | — | 6,207,153 | 6,207,153 | 0 | 0 | — | — | — | converged | 0.0 | 0 | 2.0 |
 | E-owned | owned | — | 6,207,153 | 6,207,153 | 0 | 0 | — | — | — | converged | 0.0 | 0 | 5.1 |
-| F | mode | — | 6,740,290 | 6,740,290 | 0 | 0 | — | — | — | converged | 4.6 | -141,431 | 8.1 |
-| F-owned | owned | — | 6,740,290 | 7,006,876 · 7,017,044 · 7,021,960 · 7,021,960 | 3 | 281,670 | 1 | 2 | 1 | converged | 27.8 | 58,448 | 51.0 |
-| G | mode | — | 6,103,977 | 6,126,301 · 6,002,372 | 1 | 22,324 | 8 | 0 | 3 | noGain | 17.1 | 4,159 | 13.0 |
-| G-owned | owned | — | 6,103,977 | 6,126,488 · 6,142,056 · 6,142,057 | 3 | 38,079 | 1 | 2 | 1 | converged | 22.9 | 4,589 | 52.3 |
-| H | mode | — | 2,706,405 | 2,819,670 · 2,826,709 · 2,826,954 · 2,829,223 | 4 | 122,818 | 7 | 0 | 1 | maxPasses | 37.6 | 3,587 | 3.9 |
-| H-owned | owned | — | 2,706,405 | 2,842,441 · 2,839,661 | 1 | 136,036 | 54,996 | 1 | 1,335 | noGain | 18.9 | 16,805 | 50.0 |
-| I | mode | — | 2,313,620 | 2,377,626 · 2,385,280 · 2,376,264 | 2 | 71,659 | 2,541 | 0 | -2,897 | noGain | 27.9 | -7,885 | 6.8 |
-| I-owned | owned | — | 2,313,620 | 2,375,658 · 2,403,475 · 2,403,742 · 2,403,743 | 4 | 90,123 | 4 | 2 | 1 | converged | 28.9 | 10,578 | 91.7 |
-| J | mode | — | 11,168,591 | 11,352,325 · 11,385,325 · 11,393,129 · 11,393,636 | 4 | 225,045 | 4 | 0 | 0 | maxPasses | 37.9 | -10,450 | 10.6 |
-| J-owned | owned | — | 11,168,591 | 11,594,633 · 11,617,591 · 11,630,116 · 11,630,116 | 4 | 461,524 | 6 | 2 | 3 | converged | 37.4 | 33,408 | 148.3 |
-| K | mode | — | 1,269,562 | 1,313,715 · 1,315,391 · 1,315,402 · 1,315,402 | 4 | 45,840 | 0 | 0 | -0 | converged | 39.2 | 636 | 5.8 |
-| K-owned | owned | — | 1,269,562 | 1,711,065 · 1,726,434 · 1,728,291 · 1,729,355 | 4 | 459,793 | 464 | 1 | -17 | maxPasses | 40.2 | 338,627 | 65.3 |
+| F | mode | — | 6,740,290 | 6,740,290 | 0 | 0 | — | — | — | converged | 5.1 | -141,431 | 8.1 |
+| F-owned | owned | — | 6,740,290 | 7,010,963 · 7,018,988 · 7,011,171 | 2 | 278,698 | 58 | 2 | 3 | noGain | 30.7 | 55,476 | 51.0 |
+| G | mode | — | 6,103,977 | 6,126,301 · 6,026,791 | 1 | 22,324 | 8 | 0 | 3 | noGain | 16.9 | 4,159 | 13.0 |
+| G-owned | owned | — | 6,103,977 | 6,126,488 · 6,142,020 · 6,142,020 | 3 | 38,043 | 1 | 2 | 1 | converged | 20.3 | 4,552 | 52.3 |
+| H | mode | — | 2,706,405 | 2,824,499 · 2,824,830 · 2,830,884 · 2,830,884 | 3 | 124,478 | 26 | 0 | -0 | converged | 37.6 | 5,248 | 3.9 |
+| H-owned | owned | — | 2,706,405 | 2,843,750 · 2,843,750 | 1 | 137,345 | 68 | 1 | 3 | converged | 17.5 | 18,114 | 50.0 |
+| I | mode | — | 2,313,620 | 2,351,176 · 2,376,105 · 2,376,681 · 2,376,682 | 4 | 63,061 | 0 | 0 | -0 | converged | 36.4 | -16,483 | 6.8 |
+| I-owned | owned | — | 2,313,620 | 2,385,239 · 2,403,522 · 2,403,524 | 3 | 89,903 | 3 | 2 | 1 | converged | 24.5 | 10,359 | 91.7 |
+| J | mode | — | 11,168,591 | 11,366,154 · 11,374,912 · 11,391,871 · 11,405,184 | 4 | 236,592 | 3 | 0 | 0 | maxPasses | 38.6 | 1,097 | 10.6 |
+| J-owned | owned | — | 11,168,591 | 11,576,494 · 11,625,371 · 11,629,363 · 11,629,626 | 4 | 461,035 | 20 | 2 | 3 | maxPasses | 36.7 | 32,919 | 148.3 |
+| K | mode | — | 1,269,562 | 1,315,271 · 1,315,327 · 1,315,327 | 3 | 45,765 | 0 | 0 | -0 | converged | 26.4 | 561 | 5.8 |
+| K-owned | owned | — | 1,269,562 | 1,706,436 · 1,724,985 · 1,726,554 · 1,727,236 | 4 | 457,674 | 39 | 1 | 227 | maxPasses | 40.2 | 336,508 | 65.3 |
 | L | mode | — | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.0 | 0 | 2.9 |
-| L-owned | owned | — | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 20.9 |
+| L-owned | owned | — | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.0 | 0 | 20.9 |
 | M | mode | — | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.0 | 0 | 3.0 |
-| M-owned | owned | — | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 19.5 |
-| N | mode | — | 1,151,471 | 1,248,405 · 1,269,597 · 1,269,638 · 1,269,643 | 4 | 118,172 | 0 | 0 | -0 | converged | 40.2 | 899 | 8.0 |
-| N-owned | owned | — | 1,151,471 | 1,380,786 · 1,381,341 · 1,381,341 | 2 | 229,870 | 1 | 1 | 2 | converged | 30.2 | 8,735 | 101.5 |
-| O | mode | — | 4,358,879 | 4,389,982 · 4,398,847 · 4,398,847 | 2 | 39,968 | 21 | 0 | -0 | converged | 21.7 | 1,865 | 5.9 |
-| O-owned | owned | — | 4,358,879 | 4,416,358 · 4,416,358 | 2 | 57,479 | 3 | 2 | 0 | converged | 13.1 | 19,376 | 101.7 |
+| M-owned | owned | — | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.0 | 0 | 19.5 |
+| N | mode | — | 1,151,471 | 1,252,411 · 1,253,147 · 1,269,607 · 1,269,624 | 4 | 118,154 | 68 | 0 | -45 | maxPasses | 40.2 | 880 | 8.0 |
+| N-owned | owned | — | 1,151,471 | 1,380,910 · 1,381,176 · 1,381,524 · 1,381,524 | 3 | 230,053 | 1 | 2 | 3 | converged | 40.2 | 8,918 | 101.5 |
+| O | mode | — | 4,358,879 | 4,398,640 · 4,398,640 | 1 | 39,760 | 1 | 0 | 0 | converged | 10.7 | 1,658 | 5.9 |
+| O-owned | owned | — | 4,358,879 | 4,414,140 · 4,416,218 · 4,416,218 | 3 | 57,338 | 3 | 2 | 0 | converged | 23.5 | 19,236 | 101.7 |
 | P | mode | — | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 4.0 |
 | P-owned | owned | — | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 18.2 |
-| Q | mode | qcd | 3,113,434 | 3,114,801 · 3,114,801 | 1 | 1,367 | 0 | 0 | 48 | converged | 11.2 | 0 | 2.3 |
-| Q-owned | owned | qcd | 3,113,434 | 3,193,436 · 3,197,145 · 3,198,434 · 3,198,443 | 4 | 85,010 | 2 | 1 | 1 | converged | 36.7 | 12,820 | 26.1 |
-| R | mode | hsa, aca | 1,806,775 | 1,830,378 · 1,754,327 | 1 | 23,603 | 34,634 | 0 | 134,430 | noGain | 19.7 | -131,983 | 10.8 |
-| R-owned | owned | hsa, aca | 1,806,775 | 1,296,712 | 0 | 0 | — | — | — | noGain | 1.3 | -299,401 | 159.4 |
-| S | mode | tips, aca | 2,987,524 | 2,934,177 | 0 | 0 | — | — | — | noGain | 6.9 | -36,160 | 6.9 |
-| S-owned | owned | tips, aca | 2,987,524 | 2,717,691 | 0 | 0 | — | — | — | noGain | 10.1 | -262,809 | 150.2 |
-| T | mode | qcd | 868,916 | 1,043,722 · 1,062,519 · 1,061,170 | 2 | 193,602 | 2,450 | 0 | 482 | noGain | 26.6 | 3,479 | 9.1 |
-| T-owned | owned | qcd | 868,916 | 1,130,472 · 1,133,457 · 1,139,961 · 1,149,229 | 4 | 280,312 | 28,469 | 1 | 5,340 | maxPasses | 40.2 | -355 | 72.4 |
-| Z58 | owned | — | 595,315 | 598,523 · 598,523 | 2 | 3,208 | 0 | 1 | 0 | converged | 0.7 | 1,953 | 39.9 |
-| Z65 | owned | — | 1,123,277 | 1,130,738 · 1,134,262 · 1,134,753 · 1,134,753 | 4 | 11,476 | 0 | 1 | 0 | converged | 40.1 | 2,039 | 29.7 |
-| X-fireopt-2026-05-29 | owned | — | 4,244,439 | 4,984,826 · 5,054,867 · 5,058,327 · 5,059,953 | 4 | 815,514 | 4,929 | 3 | -2,507 | maxPasses | 40.3 | 18,091 | 195.4 |
-| X-fireopt-optimized | owned | — | 10,372,960 | 12,099,299 · 11,814,626 | 1 | 1,726,338 | 311,507 | 3 | 26,019 | noGain | 20.2 | -650,072 | 1937.8 |
-| X-retirement-optimizer-2026-07-31 | owned | — | 2,574,132 | 2,822,220 · 2,797,960 | 1 | 248,088 | 201,942 | 1 | 41,677 | noGain | 20.1 | 833 | 239.7 |
-| M-wideGap-rothHeavy-rretired-ss70-mid-CUSTOM-hsa-L0-owned | owned | hsa | 1,161,639 | 1,201,776 · 1,222,756 · 1,224,574 · 1,224,625 | 4 | 62,987 | 0 | 1 | 0 | maxPasses | 35.3 | 7,627 | 86.1 |
+| Q | mode | qcd | 3,113,434 | 3,114,801 · 3,114,801 | 1 | 1,367 | 0 | 0 | 48 | converged | 11.1 | 0 | 2.3 |
+| Q-owned | owned | qcd | 3,113,434 | 3,196,441 · 3,198,291 · 3,198,295 | 3 | 84,861 | 1 | 1 | 1 | converged | 26.7 | 12,671 | 26.1 |
+| R | mode | hsa, aca | 1,806,775 | 1,754,363 | 0 | 0 | — | — | — | noGain | 10.1 | -155,586 | 10.8 |
+| R-owned | owned | hsa, aca | 1,806,775 | 1,296,712 | 0 | 0 | — | — | — | noGain | 5.9 | -299,401 | 159.4 |
+| S | mode | tips, aca | 2,987,524 | 2,934,507 | 0 | 0 | — | — | — | noGain | 6.5 | -36,160 | 6.9 |
+| S-owned | owned | tips, aca | 2,987,524 | 2,729,295 | 0 | 0 | — | — | — | noGain | 10.1 | -262,809 | 150.2 |
+| T | mode | qcd | 868,916 | 1,037,188 · 1,062,288 · 1,059,030 | 2 | 193,372 | 3,601 | 0 | 665 | noGain | 25.8 | 3,248 | 9.1 |
+| T-owned | owned | qcd | 868,916 | 1,132,932 · 1,139,842 · 1,150,268 · 1,154,704 | 4 | 285,788 | 648 | 1 | 256 | maxPasses | 39.1 | 5,120 | 72.4 |
+| Z58 | owned | — | 595,315 | 598,523 · 598,523 | 2 | 3,208 | 0 | 1 | 0 | converged | 0.6 | 1,953 | 39.9 |
+| Z65 | owned | — | 1,123,277 | 1,135,140 · 1,135,192 · 1,135,192 | 3 | 11,915 | 0 | 1 | 0 | converged | 29.1 | 2,478 | 29.7 |
+| X-fireopt-2026-05-29 | owned | — | 4,244,439 | 5,055,729 · 5,056,232 · 5,056,232 | 3 | 811,793 | 2 | 2 | 0 | converged | 30.2 | 14,370 | 195.4 |
+| X-fireopt-optimized | owned | — | 10,372,960 | 11,894,639 · 12,050,852 · 12,048,589 | 2 | 1,677,891 | 6,989 | 3 | 3,417 | noGain | 30.2 | -698,519 | 1937.8 |
+| X-retirement-optimizer-2026-07-31 | owned | — | 2,574,132 | 2,783,924 · 2,790,774 · 2,804,755 · 2,804,715 | 3 | 230,623 | 1,324 | 2 | -5,026 | noGain | 40.3 | -16,632 | 239.7 |
+| M-wideGap-rothHeavy-rretired-ss70-mid-CUSTOM-hsa-L0-owned | owned | hsa | 1,161,639 | 1,211,596 · 1,224,624 · 1,224,626 | 3 | 62,987 | 0 | 0 | -0 | converged | 24.6 | 7,628 | 86.1 |
 | M-coupleDeath-tradHeavy-r65-ssnone-flat-NONE-qcd-L25pct-owned | owned | qcd | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 913.6 |
-| M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned | mode | — | 2,390,970 | 2,407,203 · 2,441,219 · 2,428,395 | 2 | 50,249 | 11,703 | 81,577 | -7,060 | noGain | 17.8 | 659 | 18.5 |
-| M-single-balanced-r50-ss67-high-NONE-none-L0-modeOwned | mode | — | 4,886,994 | 4,927,700 · 4,987,046 · 5,034,838 · 5,080,621 | 4 | 193,627 | 3,541 | 44,097 | -11,624 | maxPasses | 5.9 | -10,658 | 19.9 |
+| M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned | mode | — | 2,390,970 | 2,405,974 · 2,441,654 · 2,429,093 | 2 | 50,683 | 11,699 | 81,580 | -8,210 | noGain | 20.6 | 1,094 | 18.5 |
+| M-single-balanced-r50-ss67-high-NONE-none-L0-modeOwned | mode | — | 4,886,994 | 4,943,713 · 5,071,068 · 5,091,277 · 5,091,277 | 3 | 204,283 | 32,781 | 58,050 | 6,180 | converged | 4.9 | -2 | 19.9 |
 | M-single-tight-r55-ss62-flat-CA-aca-L0-owned | owned | aca | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 23.2 |
-| M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned | mode | tips | 1,100,608 | 1,204,281 · 1,242,964 · 1,243,579 · 1,233,002 | 3 | 142,972 | 22,483 | 73,411 | 48,271 | noGain | 32.7 | 7,835 | 28.1 |
-| M-couple-rothHeavy-rretired-ssnone-high-CA-lumpSum-L25pct-modeOwned | mode | inherited | 2,116,706 | 2,193,382 · 2,235,097 · 2,243,549 · 2,246,144 | 4 | 129,439 | 144 | 0 | 94 | maxPasses | 7.4 | 659 | 8.7 |
-| M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned | owned | tips | 576,955 | 605,004 · 605,026 · 605,026 | 2 | 28,072 | 3 | 1 | -0 | converged | 27.9 | 1,785 | 95.6 |
+| M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned | mode | tips | 1,100,608 | 1,204,586 · 1,242,964 · 1,243,579 · 1,233,002 | 3 | 142,972 | 22,483 | 73,411 | 48,271 | noGain | 32.7 | 7,835 | 28.1 |
+| M-couple-rothHeavy-rretired-ssnone-high-CA-lumpSum-L25pct-modeOwned | mode | inherited | 2,116,706 | 2,214,333 · 2,238,416 · 2,244,401 · 2,246,151 | 4 | 129,445 | 208 | 0 | 88 | maxPasses | 11.5 | 666 | 8.7 |
+| M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned | owned | tips | 576,955 | 605,004 · 605,026 · 605,026 | 2 | 28,072 | 3 | 1 | -0 | converged | 20.6 | 1,785 | 95.6 |
 | M-coupleDeath-taxableHeavy-r50-ss70-flat-IL-lumpSum-L0-owned | owned | inherited | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 43.1 |
-| M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned | mode | aca | 5,978,829 | 6,205,260 · 6,223,402 · 6,221,649 | 2 | 244,573 | 20,991 | 32,067 | 26,758 | noGain | 30.2 | -68,189 | 19.0 |
+| M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned | mode | aca | 5,978,829 | 6,216,320 · 6,229,910 · 6,222,092 | 2 | 251,081 | 9,136 | 41,841 | 22,777 | noGain | 30.2 | -61,681 | 19.0 |
 | M-wideGap-balanced-r50-ssnone-mid-NY-pension-L0-owned | owned | — | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 50.1 |
-| M-single-tradHeavy-r65-ss70-mid-CA-qcd-L0-modeOwned | mode | qcd | 1,051,553 | 1,087,490 · 1,064,895 | 1 | 35,937 | 4,653 | 2 | 6,234 | noGain | 13.1 | -65 | 7.8 |
-| M-coupleDeath-balanced-rretired-ss62-flat-CUSTOM-none-L25pct-owned | owned | — | 480,321 | 514,634 · 519,147 · 519,208 · 519,208 | 3 | 38,886 | 0 | 1 | 0 | converged | 31.7 | 3,235 | 41.5 |
-| M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned | mode | hsa | 6,496,394 | 6,568,974 · 6,571,987 · 6,577,347 · 6,577,344 | 3 | 80,953 | 5,519 | 35 | -2,196 | converged | 40.3 | -14,384 | 35.9 |
+| M-single-tradHeavy-r65-ss70-mid-CA-qcd-L0-modeOwned | mode | qcd | 1,051,553 | 1,087,490 · 1,064,895 | 1 | 35,937 | 4,653 | 2 | 6,234 | noGain | 10.9 | -65 | 7.8 |
+| M-coupleDeath-balanced-rretired-ss62-flat-CUSTOM-none-L25pct-owned | owned | — | 480,321 | 519,207 · 519,208 | 2 | 38,886 | 0 | 1 | -0 | converged | 16.4 | 3,235 | 41.5 |
+| M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned | mode | hsa | 6,496,394 | 6,570,593 · 6,570,013 | 1 | 74,199 | 4,670 | 467 | -6,340 | noGain | 20.2 | -21,138 | 35.9 |
 | M-wideGap-tight-r55-ss67-mid-NONE-lumpSum-L25pct-owned | owned | inherited | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 41.7 |
 | M-single-tight-r60-ssnone-high-CUSTOM-hsa-L25pct-owned | owned | hsa | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 14.7 |
-| M-coupleDeath-rothHeavy-r60-ss67-flat-CA-pension-L25pct-modeOwned | mode | — | 1,294,795 | 1,294,503 | 0 | 0 | — | — | — | noGain | 5.2 | -10,473 | 11.5 |
-| M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned | owned | aca | 1,982,444 | 1,726,348 | 0 | 0 | — | — | — | noGain | 2.7 | -51,921 | 88.9 |
-| M-single-taxableHeavy-rretired-ssnone-mid-IL-tips-L25pct-modeOwned | mode | tips | 176,460 | 203,133 · 207,869 · 207,955 · 207,974 | 4 | 31,514 | 5 | 17 | -1 | maxPasses | 2.3 | 650 | 10.6 |
-| M-single-rothHeavy-r65-ss62-flat-NY-lumpSum-L25pct-owned | owned | inherited | 1,017,305 | 1,022,465 · 1,024,049 · 1,024,078 · 1,024,095 | 4 | 6,789 | 1 | 1 | -6 | maxPasses | 31.7 | 87 | 57.8 |
-| M-couple-tight-r65-ss67-mid-IL-none-L0-modeOwned | mode | — | 853,792 | 900,088 · 910,836 · 912,736 · 912,984 | 4 | 59,192 | 31 | 72 | 30 | maxPasses | 4.5 | 1,141 | 12.3 |
-| M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned | owned | qcd | 5,900,464 | 6,022,087 · 6,032,294 · 6,034,514 · 6,035,222 | 4 | 134,758 | 549 | 1 | 137 | maxPasses | 35.6 | 16,298 | 159.6 |
+| M-coupleDeath-rothHeavy-r60-ss67-flat-CA-pension-L25pct-modeOwned | mode | — | 1,294,795 | 1,294,419 | 0 | 0 | — | — | — | noGain | 6.6 | -10,473 | 11.5 |
+| M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned | owned | aca | 1,982,444 | 1,726,374 | 0 | 0 | — | — | — | noGain | 3.9 | -51,921 | 88.9 |
+| M-single-taxableHeavy-rretired-ssnone-mid-IL-tips-L25pct-modeOwned | mode | tips | 176,460 | 203,523 · 207,869 · 207,955 · 207,974 | 4 | 31,514 | 5 | 17 | -1 | maxPasses | 4.3 | 650 | 10.6 |
+| M-single-rothHeavy-r65-ss62-flat-NY-lumpSum-L25pct-owned | owned | inherited | 1,017,305 | 1,022,654 · 1,024,035 · 1,024,095 · 1,024,095 | 4 | 6,789 | 0 | 1 | -0 | converged | 28.6 | 87 | 57.8 |
+| M-couple-tight-r65-ss67-mid-IL-none-L0-modeOwned | mode | — | 853,792 | 912,978 · 913,014 · 913,014 | 3 | 59,222 | 0 | 0 | -0 | converged | 3.7 | 1,171 | 12.3 |
+| M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned | owned | qcd | 5,900,464 | 6,017,587 · 6,029,422 · 6,034,290 · 6,034,657 | 4 | 134,193 | 10,453 | 1 | 703 | maxPasses | 37.0 | 15,733 | 159.6 |
 | M-wideGap-taxableHeavy-r55-ssnone-flat-CA-none-L25pct-owned | owned | — | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 32.4 |
 | M-wideGap-taxableHeavy-rretired-ss67-flat-NY-qcd-L0-owned | owned | qcd | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 18.3 |
 | M-coupleDeath-rothHeavy-r50-ssnone-mid-IL-aca-L25pct-modeOwned | mode | aca | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.0 | 0 | 12.2 |
-| M-single-tradHeavy-rretired-ss70-high-CUSTOM-pension-L25pct-owned | owned | — | 3,199,208 | 3,222,402 · 3,225,806 · 3,225,807 | 3 | 26,600 | 1 | 1 | 1 | converged | 30.0 | 2,505 | 27.5 |
+| M-single-tradHeavy-rretired-ss70-high-CUSTOM-pension-L25pct-owned | owned | — | 3,199,208 | 3,225,774 · 3,225,776 | 2 | 26,568 | 0 | 1 | 1 | converged | 19.0 | 2,474 | 27.5 |
 | M-couple-balanced-r50-ss67-flat-CA-hsa-L0-modeOwned | mode | hsa | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 15.7 |
-| M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned | mode | hsa | 4,962,567 | 4,946,618 | 0 | 0 | — | — | — | noGain | 10.1 | -215,477 | 36.6 |
-| M-wideGap-balanced-r50-ss62-mid-CUSTOM-tips-L0-modeOwned | mode | tips | 0 (ran out) | 0 | 0 | 0 | — | — | — | converged | 6.2 | 0 | 36.7 |
-| M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned | owned | — | 6,465,502 | 6,735,337 · 6,727,938 | 1 | 269,835 | 10,865 | 3 | -25,817 | noGain | 20.2 | -61,743 | 46.1 |
+| M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned | mode | hsa | 4,962,567 | 4,978,466 · 5,007,626 · 5,045,524 · 5,067,442 | 4 | 104,875 | 39,738 | 124,247 | 142,317 | maxPasses | 39.2 | -110,601 | 36.6 |
+| M-wideGap-balanced-r50-ss62-mid-CUSTOM-tips-L0-modeOwned | mode | tips | 0 (ran out) | 0 | 0 | 0 | — | — | — | converged | 4.8 | 0 | 36.7 |
+| M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned | owned | — | 6,465,502 | 6,748,111 · 6,751,708 · 6,753,889 · 6,753,870 | 3 | 288,387 | 2,729 | 3 | -1,494 | noGain | 40.3 | -43,191 | 46.1 |
 | M-couple-tight-r50-ss62-flat-IL-qcd-L25pct-modeOwned | mode | qcd | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | 0 | 12.0 |
-| M-couple-rothHeavy-r65-ssnone-high-NONE-tips-L25pct-owned | owned | tips | 3,596,047 | 3,642,584 · 3,654,028 · 3,654,094 · 3,654,095 | 4 | 58,048 | 0 | 0 | 0 | converged | 0.4 | 3 | 32.7 |
-| M-single-tight-rretired-ss67-flat-NONE-pension-L0-owned | owned | — | 940,494 | 955,842 · 955,843 | 2 | 15,349 | 1 | 1 | 0 | converged | 20.1 | 3,868 | 16.7 |
-| M-single-tradHeavy-r55-ss70-high-CUSTOM-lumpSum-L25pct-modeOwned | mode | inherited | 4,285,615 | 4,320,529 · 4,347,041 · 4,346,563 | 2 | 61,427 | 37,076 | 44,362 | 1,068 | noGain | 16.1 | 1,414 | 6.8 |
-| M-wideGap-rothHeavy-r55-ss70-mid-IL-qcd-L25pct-modeOwned | mode | qcd | 543,781 | 579,135 · 596,118 · 611,444 · 615,788 | 4 | 72,007 | 1,819 | 42,138 | -2,193 | maxPasses | 0.5 | -5,355 | 14.3 |
-| M-couple-balanced-r60-ss70-flat-IL-lumpSum-L0-owned | owned | inherited | 1,131,691 | 1,150,490 · 1,151,181 · 1,151,236 · 1,151,235 | 3 | 19,545 | 25 | 1 | 2 | converged | 1.1 | 6,562 | 29.9 |
-| M-couple-balanced-r65-ss67-mid-NY-hsa-L25pct-modeOwned | mode | hsa | 1,920,854 | 1,981,123 · 1,990,470 · 1,991,406 · 1,991,406 | 3 | 70,552 | 0 | 0 | -0 | converged | 30.4 | 894 | 9.3 |
+| M-couple-rothHeavy-r65-ssnone-high-NONE-tips-L25pct-owned | owned | tips | 3,596,047 | 3,650,658 · 3,654,094 · 3,654,095 | 3 | 58,048 | 0 | 0 | -0 | converged | 0.3 | 3 | 32.7 |
+| M-single-tight-rretired-ss67-flat-NONE-pension-L0-owned | owned | — | 940,494 | 955,823 · 955,823 | 2 | 15,330 | 1 | 1 | 1 | converged | 20.1 | 3,849 | 16.7 |
+| M-single-tradHeavy-r55-ss70-high-CUSTOM-lumpSum-L25pct-modeOwned | mode | inherited | 4,285,615 | 4,310,151 · 4,347,034 · 4,346,563 | 2 | 61,419 | 34,651 | 44,362 | 1,160 | noGain | 15.2 | 1,407 | 6.8 |
+| M-wideGap-rothHeavy-r55-ss70-mid-IL-qcd-L25pct-modeOwned | mode | qcd | 543,781 | 577,895 · 599,608 · 614,761 · 617,752 | 4 | 73,972 | 5,578 | 12,661 | -197 | maxPasses | 0.6 | -3,391 | 14.3 |
+| M-couple-balanced-r60-ss70-flat-IL-lumpSum-L0-owned | owned | inherited | 1,131,691 | 1,150,490 · 1,151,181 · 1,151,236 · 1,151,235 | 3 | 19,545 | 25 | 1 | 2 | converged | 1.0 | 6,562 | 29.9 |
+| M-couple-balanced-r65-ss67-mid-NY-hsa-L25pct-modeOwned | mode | hsa | 1,920,854 | 1,991,363 · 1,991,406 · 1,991,406 | 2 | 70,552 | 0 | 0 | -0 | converged | 21.7 | 894 | 9.3 |
 | M-single-tight-rretired-ssnone-mid-NY-aca-L0-owned | owned | — | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.0 | 0 | 10.8 |
 | M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned | mode | aca | 0 (ran out) | none | 0 | 0 | — | — | — | noProposal | 0.1 | -89,822 | 12.9 |
-| M-wideGap-rothHeavy-rretired-ss67-high-CA-tips-L25pct-modeOwned | mode | tips | 4,498,572 | 4,535,125 · 4,573,326 · 4,573,406 · 4,573,427 | 4 | 74,855 | 5 | 16 | -6 | maxPasses | 20.0 | 106 | 12.5 |
-| M-wideGap-balanced-r65-ssnone-mid-CA-pension-L25pct-modeOwned | mode | — | 502,657 | 481,944 | 0 | 0 | — | — | — | noGain | 2.4 | -88,470 | 16.9 |
-| M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned | owned | — | 7,804,609 | 7,908,099 · 7,908,180 · 7,908,180 | 2 | 103,571 | 2 | 1 | 0 | converged | 25.6 | 5,636 | 24.9 |
-| M-single-rothHeavy-rretired-ss67-flat-NONE-none-L25pct-owned | owned | — | 847,153 | 850,439 · 850,997 · 850,997 | 2 | 3,845 | 14 | 0 | 3 | converged | 0.3 | -3 | 18.9 |
-| M-couple-rothHeavy-r60-ss70-mid-IL-qcd-L25pct-modeOwned | mode | qcd | 1,594,020 | 1,623,130 · 1,621,063 | 1 | 29,110 | 31,760 | 88,376 | 50,456 | noGain | 0.3 | -12,990 | 7.8 |
+| M-wideGap-rothHeavy-rretired-ss67-high-CA-tips-L25pct-modeOwned | mode | tips | 4,498,572 | 4,538,919 · 4,573,326 · 4,573,406 · 4,573,427 | 4 | 74,855 | 5 | 16 | -6 | maxPasses | 22.0 | 106 | 12.5 |
+| M-wideGap-balanced-r65-ssnone-mid-CA-pension-L25pct-modeOwned | mode | — | 502,657 | 498,315 | 0 | 0 | — | — | — | noGain | 3.0 | -88,470 | 16.9 |
+| M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned | owned | — | 7,804,609 | 7,907,504 · 7,908,180 · 7,908,180 | 2 | 103,571 | 2 | 1 | 1 | converged | 25.0 | 5,636 | 24.9 |
+| M-single-rothHeavy-rretired-ss67-flat-NONE-none-L25pct-owned | owned | — | 847,153 | 850,997 · 850,997 | 2 | 3,845 | 14 | 0 | 3 | converged | 0.2 | -3 | 18.9 |
+| M-couple-rothHeavy-r60-ss70-mid-IL-qcd-L25pct-modeOwned | mode | qcd | 1,594,020 | 1,624,183 · 1,629,650 · 1,634,375 · 1,635,169 | 4 | 41,150 | 534 | 3,031 | -171 | maxPasses | 1.0 | -950 | 7.8 |
