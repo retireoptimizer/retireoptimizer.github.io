@@ -26,6 +26,9 @@ export interface ModelOptions {
    *  with a penalized slack instead, the model would overpay a convex tax row early to avoid
    *  needing it later. Free mode: infeasible = the plan runs out. */
   fixDecisions?: boolean;
+  /** Fix each year's conversion to the reference's (mode-owned conversions: the plan's own mode
+   *  sizes them, so they are a frozen constant refreshed by every linearization pass). */
+  fixConversions?: boolean;
 }
 
 export interface BuiltModel {
@@ -56,6 +59,12 @@ export const V = {
   niitBranch: (t: number) => `niz0_${t}`,
   sb: (t: number) => `sb_${t}`,
   sbOut: (t: number) => `sbz0_${t}`,
+  /** 1 = the year draws, 0 = it may sweep a surplus (never both, P:956 vs P:1362). */
+  drawOn: (t: number) => `suz0_${t}`,
+  /** Tax-from-brokerage pull (P:952): income surplus left after spending, its regime, taxable exhausted. */
+  tfA: (t: number) => `tfa_${t}`,
+  tfSurplus: (t: number) => `taz0_${t}`,
+  tfExhausted: (t: number) => `tbz0_${t}`,
   stRet: (t: number) => `stret_${t}`,
   stBr: (k: number, t: number) => `stb${k}_${t}`,
   fed: (t: number) => `fed_${t}`,
@@ -77,12 +86,21 @@ const DRIFT_PENALTY = 100;
 /** Tie-break on taxable SS: where it costs nothing (absorbed by the deduction) the segment fill is
  *  otherwise free, but it still feeds MAGI. Minimal fill = the engine's f(PI). Worth < $2 in total. */
 const SS_TIE_EPS = 1e-6;
+/** Tie-break on the surplus sweep: the engine only sweeps income it did not need (draws are sized
+ *  to the gap, P:956), never a draw. Where drawing and sweeping back ties with leaving the money in
+ *  place (Roth or a 0%-gain taxable draw → taxable at full basis, or a pre-tax draw vs the same
+ *  conversion at equal returns) the realized policy cannot reproduce it, so prefer no sweep. */
+const SUR_TIE_EPS = 1e-6;
 /** A negative residual larger than this gets a bounded slack: the engine clamps the channel at 0
  *  (e.g. the HSA deduction, P:532-534), so a policy with less income than the reference must not
  *  make the model infeasible. The slack only adds income, so the minimizer uses it only when forced. */
 const RESID_SLACK_MIN = 0.01;
 /** IRMAA tier tops are strict (`MAGI < top × IF`, irmaa.ts:7). */
 const IRMAA_STRICT = 0.01;
+/** Free mode keeps MAGI this far under each IRMAA tier top: the LP fills to the cliff, and a
+ *  realized policy lands a few dollars off its draws (realize tolerance $5), which would cross a
+ *  ~$1,000+ surcharge cliff two years later (P3.1: Z58+r, Z65). Fixed mode stays exact. */
+const IRMAA_FREE_MARGIN = 25;
 
 export const fedBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE);
 const ltcgBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? LTCG_BRACKETS_MFJ : LTCG_BRACKETS_SINGLE);
@@ -213,7 +231,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     const decide = y.eitherRetired && !opts.fixDecisions;
     if (!decide) {
       lp.fix(wT, y.ref.wT); lp.fix(wTr, y.ref.wTr); lp.fix(wR, y.ref.wR); lp.fix(cv, y.ref.cv);
-    }
+    } else if (opts.fixConversions) lp.fix(cv, y.ref.cv);
     lp.addVar(V.sur(t));
     lp.addVar(V.drift(t), 0, DRIFT_MAX);
     if (opts.fixDecisions) lp.fix(V.drift(t), y.ref.deficit);
@@ -278,18 +296,21 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     if (y.n65 === 0) lp.fix(V.irmaa(t), 0);
     else {
       const s = t >= 2 ? t - 2 : t;
-      addIrmaa(lp, t, y, c.years[s].fs, ub[s].magi, magiTerms[s], magiConst[s]);
+      addIrmaa(lp, t, y, c.years[s].fs, ub[s].magi, magiTerms[s], magiConst[s], opts.fixDecisions ? IRMAA_STRICT : IRMAA_FREE_MARGIN);
     }
 
     // State tax (stateTax.ts:135-178).
     lp.addVar(V.st(t));
     addStateTax(lp, t, c, y, sm, k, preTaxOut, gainTerms);
 
+    if (decide) addDrawOrSweep(lp, t, c, y, ub[t].wealth, rs);
+
     // Cash (P:1243-1246): every inflow and draw pays spending and all taxes; the rest is swept.
     lp.addRow(`cash_${t}`, [
       [1, wT], [1, wTr], [1, wR], [k.dist, T], [y.rmdK, Tr],
       [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], [-1, V.sur(t)], [1, V.drift(t)],
     ], '=', y.spend + y.frozen.aca + rs.st - rs.cash - y.ss - y.otherGross);
+    if (decide && c.payTaxFromBrokerage) addTaxFromBrokerage(lp, t, c, y, ub[t], gTn);
   }
 
   // Objective (spec §5.4, P:1406): R + min(B, T) + (T − min)(1 − ltcgRate) + Tr(1 − ordRate), real.
@@ -301,9 +322,67 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     [d, V.R(N)], [d * c.ltcgRate, V.bEnd], [d * (1 - c.ltcgRate), V.T(N)], [d * (1 - c.ordRate), V.Tr(N)],
     ...c.years.map((_, t) => [-DRIFT_PENALTY, V.drift(t)] as const),
     ...c.years.map((_, t) => [-SS_TIE_EPS, V.tSS(t)] as const),
+    ...c.years.map((_, t) => [-SUR_TIE_EPS, V.sur(t)] as const),
   ]);
 
   return { lp, frozenKinds: [...frozen] };
+}
+
+/** Draws and the surplus sweep are exclusive (free mode, decision years): the engine sizes draws
+ *  to the gap (P:956) and sweeps only income it did not need (P:1362), so a model that draws and
+ *  sweeps the excess back to taxable (filling a low bracket from pre-tax, a basis step-up) proposes
+ *  what no policy can realize. Without draws the sweep is at most the year's non-draw cash less
+ *  spending (taxes ≥ 0); where that bound is ≤ 0 the sweep is 0 and no binary is needed. */
+function addDrawOrSweep(lp: LpBuilder, t: number, c: PlanConstants, y: YearConstants, W: number, rs: YearConstants['resid']): void {
+  const k = taxableCoefs(c, y);
+  const pos = (x: number) => Math.max(0, x);
+  const g = Math.max(y.gT, y.gTr, y.gR, 0);
+  const preTaxUb = W * (1 + g);
+  const surUb = k.dist * W * (1 + g) + y.rmdK * preTaxUb + DRIFT_MAX + y.ss + y.otherGross + pos(rs.cash) + pos(-rs.st) - y.spend - y.frozen.aca;
+  if (surUb <= 0) { lp.fix(V.sur(t), 0); return; }
+  const drawUb = W * (1 + g) + y.cTax + y.cTrad + y.cRoth + pos(rs.avT) + pos(rs.avTr) + pos(rs.avR);
+  const z = lp.addBinary(V.drawOn(t));
+  lp.addRow(`dw_${t}`, [[1, V.wT(t)], [1, V.wTr(t)], [1, V.wR(t)], [-drawUb, z]], '<=', 0);
+  lp.addRow(`sw_${t}`, [[1, V.sur(t)], [surUb, z]], '<=', surUb);
+}
+
+/** Tax paid from brokerage (P:948-956, free mode, decision years): with `payTaxFromBrokerage` the
+ *  engine pulls the year's tax burden that income left over after spending cannot cover from
+ *  taxable before the blend applies, so taxable draws are at least
+ *  min(max(0, taxes − A), taxable available), A = max(0, non-draw cash − spending). No window can
+ *  send those taxes to pre-tax or Roth. Binaries: `tbz` (taxable exhausted: the draw is all of it)
+ *  and, only in years where non-draw cash can both exceed and fall short of spending, `taz` (A > 0).
+ *  Non-draw cash uses the frozen cash residual (HSA, TIPS, lump sums) as the engine's income-for-tax
+ *  terms. */
+function addTaxFromBrokerage(lp: LpBuilder, t: number, c: PlanConstants, y: YearConstants, b: YearBounds, gTn: number): void {
+  const k = taxableCoefs(c, y);
+  const rs = y.resid;
+  const pos = (x: number) => Math.max(0, x);
+  const g = Math.max(y.gT, y.gTr, y.gR, 0);
+  const W = b.wealth * (1 + g);
+  // e = non-draw cash − spending = E0 + dist·T + RMD.
+  const E0 = y.ss + y.otherGross + rs.cash - y.spend;
+  const eUb = E0 + (k.dist + y.rmdK) * W;
+  const A = lp.addVar(V.tfA(t), 0, pos(eUb));
+  const eTerms: Terms = [[k.dist, V.T(t)], [y.rmdK, V.Tr(t)]];
+  if (eUb > 0) {
+    lp.addRow(`tfae_${t}`, [[1, A], ...neg(eTerms)], '>=', E0);
+    if (E0 >= 0) lp.addRow(`tfaE_${t}`, [[1, A], ...neg(eTerms)], '<=', E0); // A = e
+    else {
+      const a = lp.addBinary(V.tfSurplus(t));
+      // A ≤ e + M(1 − a), M = −E0 ≥ −e.
+      lp.addRow(`tfa1_${t}`, [[1, A], ...neg(eTerms), [-E0, a]], '<=', 0);
+      lp.addRow(`tfa0_${t}`, [[1, A], [-eUb, a]], '<=', 0);
+    }
+  }
+  // Taxes: fed + st + irmaa + niit + frozen (state residual, ACA).
+  const taxConst = rs.st + y.frozen.aca;
+  const taxUb = b.magi + 12 * 2 * y.IF * 1_000 + pos(taxConst);
+  const z = lp.addBinary(V.tfExhausted(t));
+  // Not exhausted: wT ≥ taxes − A (wT ≥ 0 already). Exhausted: wT = availability (row avT bounds it above).
+  lp.addRow(`tfp_${t}`, [[1, V.wT(t)], [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], [1, A], [taxUb, z]], '>=', taxConst);
+  const avUb = W + y.cTax + pos(rs.avT);
+  lp.addRow(`tfx_${t}`, [[1, V.wT(t)], [-gTn, V.T(t)], [-avUb, z]], '>=', y.cTax + rs.avT - avUb);
 }
 
 const neg = (terms: Terms): Terms => terms.map(([c, v]) => [-c, v] as const);
@@ -397,13 +476,13 @@ function addNiit(lp: LpBuilder, t: number, y: YearConstants, magiUb: number, nii
 
 /** IRMAA as cumulative tier indicators: z_j = 1 iff MAGI ≥ top_j·IF (j = 0..4). The minimizer keeps
  *  z_j at 0 whenever MAGI allows; irmaa = 12·n65·IF·Σ z_j·(surcharge_{j+1} − surcharge_j). */
-function addIrmaa(lp: LpBuilder, t: number, y: YearConstants, fsLookback: YearConstants['fs'], magiUb: number, magi: Terms, magiConst: number): void {
+function addIrmaa(lp: LpBuilder, t: number, y: YearConstants, fsLookback: YearConstants['fs'], magiUb: number, magi: Terms, magiConst: number, margin: number): void {
   const tiers = irmaaTiers(fsLookback);
   const sur = tiers.map((x) => x.partB + x.partD);
   const terms: Array<readonly [number, string]> = [[1, V.irmaa(t)]];
   let prevZ: string | null = null;
   for (let j = 0; j + 1 < tiers.length; j++) {
-    const top = tiers[j].magiTop * y.IF - IRMAA_STRICT;
+    const top = tiers[j].magiTop * y.IF - margin;
     if (magiUb <= top) break; // MAGI can never reach this tier (or any above it)
     const z = lp.addBinary(V.irmaaTier(j, t));
     lp.addRow(`irm${j}_${t}`, [...magi, [-(magiUb - top), z]], '<=', top - magiConst);

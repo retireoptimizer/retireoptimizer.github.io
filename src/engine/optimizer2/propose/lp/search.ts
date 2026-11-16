@@ -11,7 +11,7 @@
 import type { Highs } from 'highs';
 import type { PlanConstants, FrozenKind } from './constants';
 import type { LpBuilder } from './lpText';
-import { buildModel, modelScore } from './model';
+import { buildModel, modelScore, type ModelOptions } from './model';
 import { solveLp, type LpSolveResult, type LpStatus } from './solve';
 import { applyTrustRegion, edgeHits } from './trustRegion';
 
@@ -31,6 +31,8 @@ export interface ProposeOptions {
   start?: ReadonlyMap<string, number>;
   /** Minimum score gain ($ real) for a pass to count as an improvement. Default 1. */
   minGain?: number;
+  /** Model options for the free solves (`fixDecisions` is ignored). */
+  model?: Omit<ModelOptions, 'fixDecisions'>;
 }
 
 export interface ProposePass { score: number; seconds: number; status: LpStatus; edge: number; free: number }
@@ -52,7 +54,7 @@ export interface ProposeResult {
   frozenKinds: FrozenKind[];
 }
 
-export const PROPOSE_DEFAULTS: Required<Omit<ProposeOptions, 'start'>> = { width: 2, widths: [1, 2], maxPasses: 3, timeLimitSec: 5, mipRelGap: 1e-4, minGain: 1 };
+export const PROPOSE_DEFAULTS: Required<Omit<ProposeOptions, 'start' | 'model'>> = { width: 2, widths: [1, 2], maxPasses: 3, timeLimitSec: 5, mipRelGap: 1e-4, minGain: 1 };
 
 /** The centre of pass 1 by default: the reference rows' decisions, fixed and evaluated. */
 export function referenceStart(highs: Highs, c: PlanConstants): { values: Map<string, number>; score: number; seconds: number } {
@@ -69,7 +71,7 @@ export function proposeSolve(highs: Highs, c: PlanConstants, opts: ProposeOption
   let startScore: number;
   if (opts.start) {
     centre = opts.start;
-    const { lp } = buildModel(c);
+    const { lp } = buildModel(c, opts.model);
     startScore = modelScore(c, (n) => lp.value(centre, n));
   } else {
     const ref = referenceStart(highs, c);
@@ -86,7 +88,7 @@ export function proposeSolve(highs: Highs, c: PlanConstants, opts: ProposeOption
   const widthAt = (p: number) => widths[Math.min(p, widths.length - 1)];
   for (let p = 0; p < o.maxPasses; p++) {
     const width = widthAt(p);
-    const built = buildModel(c);
+    const built = buildModel(c, opts.model);
     frozenKinds = built.frozenKinds;
     const at = centre;
     const cv = (n: string) => at.get(n) ?? 0;
