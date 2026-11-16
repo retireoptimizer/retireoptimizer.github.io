@@ -1,7 +1,8 @@
 /** v2 inner solve (redesign §2, §7.1, P3.2): candidates → improve → best.
  *
  *  1. Seeds (propose/seeds.ts), each scored raw.
- *  2. The best `improveSeeds` raw seeds are improved with the moves, `seedBudget` projections each.
+ *  2. Every crude+ seed (pure splits, v1's screens) is improved with the moves, `seedBudget`
+ *     projections each (crude+'s budget), plus the best `gridSeeds` grid seeds at `gridBudget`.
  *  3. LP proposal (§12): linearization passes with pass 0 = the best seed after improvement, so the
  *     output stays f(plan, goal). Skipped without HiGHS, when every seed runs out (the model is
  *     infeasible there too), or under a pre-tax lock (the model has no lock until P4.2).
@@ -25,10 +26,12 @@ export interface SolveOptions {
   highs?: Highs;
   /** No pre-tax draw before this Person A age (Earliest Retire). */
   lockAge?: number;
-  /** Raw seeds improved, best first. */
-  improveSeeds?: number;
-  /** Projections per improved seed. */
+  /** Projections per improved crude+ seed (pure splits and v1's screens: every one is improved). */
   seedBudget?: number;
+  /** Grid seeds improved, best raw score first. */
+  gridSeeds?: number;
+  /** Projections per improved grid seed. */
+  gridBudget?: number;
   /** Projections for the LP proposal's improve. */
   lpBudget?: number;
   passes?: PassesOptions;
@@ -37,7 +40,8 @@ export interface SolveOptions {
   onProgress?: (frac: number, message?: string) => void;
 }
 
-export const SOLVE_DEFAULTS = { improveSeeds: 3, seedBudget: 12000, lpBudget: 20000 };
+/** seedBudget = crude+'s audit budget (P1.3), so v2 never scores below crude+ on a seed it shares. */
+export const SOLVE_DEFAULTS = { seedBudget: 60000, gridSeeds: 3, gridBudget: 12000, lpBudget: 20000 };
 
 export type CandidateSource = `seed:${string}` | `improved:${string}` | 'lp' | 'improved:lp';
 
@@ -120,9 +124,11 @@ export function solve(plan: Plan, opts: SolveOptions = {}): SolveResult {
     return { source: `seed:${s.id}`, windows: s.windows, proj, score: proj.endTaxAdjustedReal, ranOut: proj.ranOut, valid: lockHolds(proj, o.lockAge) };
   });
   raw.forEach((c) => add(c));
-  const ranked = [...raw].sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0)).slice(0, o.improveSeeds);
-  const improvedSeeds = ranked.map((c, k) =>
-    run(`improved:${c.source.slice('seed:'.length)}`, c.windows, o.seedBudget, STAGES[0] * (k / ranked.length), STAGES[0] / ranked.length, 'Improving starting points…'));
+  const isGrid = (c: SolveCandidate) => c.source.startsWith('seed:split:');
+  const grid = raw.filter(isGrid).sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0)).slice(0, o.gridSeeds);
+  const toImprove: Array<[SolveCandidate, number]> = [...raw.filter((c) => !isGrid(c)).map((c): [SolveCandidate, number] => [c, o.seedBudget]), ...grid.map((c): [SolveCandidate, number] => [c, o.gridBudget])];
+  const improvedSeeds = toImprove.map(([c, budget], k) =>
+    run(`improved:${c.source.slice('seed:'.length)}`, c.windows, budget, STAGES[0] * (k / toImprove.length), STAGES[0] / toImprove.length, 'Improving starting points…'));
   const tSeeds = performance.now();
 
   // 3. LP proposal from the best improved seed.

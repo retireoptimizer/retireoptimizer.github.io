@@ -7,135 +7,129 @@ Coverage = the plan's frozen features (D8, `frozenFeatures`); a run counts in ev
 
 ## Result
 
-- **76/89 (85.4%) pass — FAIL** (bar 85/89).
-- vs v1 alone (no verifier): 86/89 (96.6%) ≥ v1 − $100.
-- vs crude+: worse by > $1 on 8 run(s) (R -322, R-owned -34,329, T-owned -4, M-single-rothHeavy-r65-ss62-flat-NY-lumpSum-L25pct-owned -25, M-couple-tight-r65-ss67-mid-IL-none-L0-modeOwned -201, M-wideGap-rothHeavy-r55-ss70-mid-IL-qcd-L25pct-modeOwned -14, M-wideGap-balanced-r65-ssnone-mid-CA-pension-L25pct-modeOwned -1,372, M-couple-rothHeavy-r60-ss70-mid-IL-qcd-L25pct-modeOwned -16).
-- Best candidate: improved-lp 11, lp 24, seed 24, improved-seed 30.
-- Seconds per run (Node, 2 workers, nice 19): median 10.0, p95 31.2, max 43.8. v1: median 19.5, p95 159.6, max 1937.8. D3 per-case cap max(1.2× v1, 60 s): 0 breach(es).
-- Contract failures: I-owned (round-trip-conversion); J-owned (round-trip-conversion); R-owned (round-trip-conversion); S-owned (round-trip-conversion); T-owned (round-trip-conversion); Z65 (round-trip-conversion); X-fireopt-optimized (round-trip-conversion); X-retirement-optimizer-2026-07-31 (round-trip-conversion); M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned (round-trip-conversion); M-single-rothHeavy-r65-ss62-flat-NY-lumpSum-L25pct-owned (round-trip-conversion); M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned (round-trip-conversion); M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned (round-trip-conversion).
+- **82/89 (92.1%) pass — FAIL** (bar 85/89).
+- vs v1 alone (no verifier): 88/89 (98.9%) ≥ v1 − $100.
+- vs crude+: worse by > $1 on 0 run(s).
+- Best candidate: lp 24, seed 24, improved-seed 34, improved-lp 7.
+- Seconds per run (Node, 2 workers, nice 19): median 20.4, p95 70.8, max 88.1. v1: median 19.5, p95 159.6, max 1937.8. D3 per-case cap max(1.2× v1, 60 s): 1 breach(es) (H-owned 70.8 s vs 60.0).
+- Contract failures: F-owned (round-trip-conversion); G-owned (round-trip-conversion); H-owned (round-trip-conversion); I-owned (round-trip-conversion); R-owned (round-trip-conversion); S-owned (round-trip-conversion); T-owned (round-trip-conversion); Z58 (round-trip-conversion); X-fireopt-optimized (round-trip-conversion); X-retirement-optimizer-2026-07-31 (round-trip-conversion); M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned (round-trip-conversion); M-single-rothHeavy-r65-ss62-flat-NY-lumpSum-L25pct-owned (round-trip-conversion); M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned (round-trip-conversion); M-single-tradHeavy-rretired-ss70-high-CUSTOM-pension-L25pct-owned (round-trip-conversion); M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned (round-trip-conversion); M-couple-rothHeavy-r65-ssnone-high-NONE-tips-L25pct-owned (round-trip-conversion); M-single-tight-rretired-ss67-flat-NONE-pension-L0-owned (round-trip-conversion); M-couple-balanced-r60-ss70-flat-IL-lumpSum-L0-owned (round-trip-conversion); M-single-rothHeavy-rretired-ss67-flat-NONE-none-L25pct-owned (round-trip-conversion).
 
 ## By coverage
 
 | Group | Runs | Pass | Worst margin ($) |
 |---|---|---|---|
-| all | 89 | 76/89 (85.4%) | -26,848 |
-| exact (no frozen feature) | 49 | 44/49 (89.8%) | -2,681 |
-| frozen: aca | 11 | 5/11 (45.5%) | -26,848 |
-| frozen: hsa | 8 | 6/8 (75.0%) | -26,848 |
+| all | 89 | 82/89 (92.1%) | -20,273 |
+| exact (no frozen feature) | 49 | 45/49 (91.8%) | -1,975 |
+| frozen: aca | 11 | 9/11 (81.8%) | -20,273 |
+| frozen: hsa | 8 | 8/8 (100.0%) | — |
 | frozen: inherited | 6 | 6/6 (100.0%) | — |
-| frozen: qcd | 11 | 9/11 (81.8%) | -1,007 |
-| frozen: tips | 8 | 7/8 (87.5%) | -119 |
-| conversions owned | 47 | 43/47 (91.5%) | -26,848 |
-| conversions mode-owned | 42 | 33/42 (78.6%) | -24,735 |
+| frozen: qcd | 11 | 10/11 (90.9%) | -1,007 |
+| frozen: tips | 8 | 8/8 (100.0%) | — |
+| conversions owned | 47 | 45/47 (95.7%) | -1,975 |
+| conversions mode-owned | 42 | 37/42 (88.1%) | -20,273 |
 
 ## Runs below the bar
 
 | Plan | Conv | Frozen | v1 | v1 + verifier | v2 | Margin | vs crude+ | Best from | LP pass | s | v1 s |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| R-owned | owned | hsa, aca | 2,106,176 | 2,124,012 | 2,097,164 | -26,848 | -34,329 | improved-seed | 0/1 | 10.5 | 159.4 |
-| M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned | mode | aca | 89,822 | 93,329 | 68,594 | -24,735 | 7,636 | improved-seed | 0/1 | 9.3 | 12.9 |
-| M-wideGap-balanced-r65-ssnone-mid-CA-pension-L25pct-modeOwned | mode | — | 591,127 | 592,113 | 589,432 | -2,681 | -1,372 | improved-seed | 0/1 | 8.9 | 16.9 |
-| X-fireopt-optimized | owned | — | 12,749,370 | 12,802,597 | 12,800,622 | -1,975 | 0 | improved-seed | 0/1 | 14.9 | 1937.8 |
-| G | mode | — | 6,122,143 | 6,135,759 | 6,134,384 | -1,375 | 3,558 | improved-seed | 0/1 | 9.3 | 13.0 |
-| T | mode | qcd | 1,059,040 | 1,060,995 | 1,059,987 | -1,007 | 2,955 | improved-seed | 0/1 | 12.1 | 9.1 |
-| M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned | owned | aca | 2,034,365 | 2,050,715 | 2,049,987 | -728 | 2,398 | improved-seed | 0/1 | 6.5 | 88.9 |
-| R | mode | hsa, aca | 1,962,361 | 1,965,426 | 1,965,070 | -356 | -322 | improved-seed | 0/1 | 13.4 | 10.8 |
-| T-owned | owned | qcd | 1,149,584 | 1,152,249 | 1,151,904 | -345 | -4 | improved-seed | 0/1 | 13.9 | 72.4 |
-| M-couple-tight-r65-ss67-mid-IL-none-L0-modeOwned | mode | — | 911,843 | 912,856 | 912,608 | -248 | -201 | improved-seed | 0/1 | 3.0 | 12.3 |
-| M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned | mode | aca | 6,291,591 | 6,297,750 | 6,297,502 | -247 | 830 | improved-seed | 0/1 | 15.5 | 19.0 |
-| A | mode | — | 2,288,430 | 2,290,196 | 2,289,969 | -227 | 4,091 | improved-lp | 1/2 | 20.9 | 7.8 |
-| S | mode | tips, aca | 3,023,684 | 3,024,826 | 3,024,707 | -119 | 41 | improved-seed | 0/1 | 10.6 | 6.9 |
+| M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned | mode | aca | 89,822 | 93,329 | 73,055 | -20,273 | 12,097 | improved-seed | 0/1 | 14.4 | 12.9 |
+| X-fireopt-optimized | owned | — | 12,749,370 | 12,802,597 | 12,800,622 | -1,975 | 0 | improved-seed | 0/1 | 46.8 | 1937.8 |
+| G | mode | — | 6,122,143 | 6,135,759 | 6,134,384 | -1,375 | 3,558 | improved-seed | 0/1 | 13.6 | 13.0 |
+| T | mode | qcd | 1,059,040 | 1,060,995 | 1,059,987 | -1,007 | 2,955 | improved-seed | 0/1 | 21.6 | 9.1 |
+| M-wideGap-balanced-r65-ssnone-mid-CA-pension-L25pct-modeOwned | mode | — | 591,127 | 592,113 | 591,115 | -998 | 310 | improved-seed | 0/1 | 24.2 | 16.9 |
+| J | mode | — | 11,404,087 | 11,408,103 | 11,407,543 | -560 | 3,443 | lp | 1/2 | 39.0 | 10.6 |
+| M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned | owned | aca | 2,034,365 | 2,050,715 | 2,050,257 | -458 | 2,668 | improved-seed | 0/1 | 26.5 | 88.9 |
 
 ## Every run
 
 | Plan | Conv | Frozen | v1 + verifier | v2 | Margin | vs crude+ | Best from | LP pass | s | v1 s |
 |---|---|---|---|---|---|---|---|---|---|---|
-| A | mode | — | 2,290,196 | 2,289,969 | -227 | 4,091 | improved-lp | 1/2 | 20.9 | 7.8 |
-| A-owned | owned | — | 2,299,996 | 2,301,674 | 1,678 | 4,149 | lp | 1/2 | 20.4 | 87.4 |
-| B | mode | — | 5,518,185 | 5,518,185 | 0 | 0 | seed | 0/1 | 6.8 | 4.5 |
-| B-owned | owned | — | 5,679,367 | 5,687,092 | 7,724 | 7,237 | lp | 2/3 | 29.1 | 58.4 |
-| C | mode | — | 5,430,398 | 5,430,637 | 239 | 5,602 | improved-seed | 0/1 | 11.2 | 12.5 |
-| C-owned | owned | — | 5,433,451 | 5,477,967 | 44,517 | 17,634 | improved-lp | 1/2 | 22.2 | 83.2 |
-| D | mode | — | 5,690,088 | 5,690,075 | -13 | 3 | improved-seed | 0/1 | 14.4 | 12.7 |
-| D-owned | owned | — | 6,094,250 | 6,102,833 | 8,583 | 1,631 | improved-lp | 1/2 | 25.5 | 82.9 |
-| E | mode | — | 6,207,153 | 6,207,153 | 0 | 0 | seed | 0/1 | 0.3 | 2.0 |
-| E-owned | owned | — | 6,207,153 | 6,207,153 | 0 | 0 | seed | 0/1 | 0.3 | 5.1 |
-| F | mode | — | 6,896,785 | 6,897,871 | 1,086 | 297 | improved-seed | 0/1 | 5.1 | 8.1 |
-| F-owned | owned | — | 7,004,609 | 7,021,705 | 17,096 | 15,786 | lp | 3/3 | 26.2 | 51.0 |
-| G | mode | — | 6,135,759 | 6,134,384 | -1,375 | 3,558 | improved-seed | 0/1 | 9.3 | 13.0 |
-| G-owned | owned | — | 6,139,525 | 6,142,005 | 2,480 | 1,251 | improved-lp | 2/2 | 19.8 | 52.3 |
-| H | mode | — | 2,826,639 | 2,830,884 | 4,244 | 3,898 | lp | 1/2 | 22.6 | 3.9 |
-| H-owned | owned | — | 2,826,639 | 2,843,484 | 16,844 | 8,241 | lp | 1/2 | 23.2 | 50.0 |
-| I | mode | — | 2,394,025 | 2,394,136 | 111 | 122 | lp | 1/2 | 18.4 | 6.8 |
-| I-owned | owned | — | 2,394,025 | 2,403,654 | 9,630 | 3,098 | lp | 3/3 | 26.9 | 91.7 |
-| J | mode | — | 11,408,103 | 11,408,171 | 67 | 4,071 | lp | 2/2 | 24.9 | 10.6 |
-| J-owned | owned | — | 11,622,267 | 11,631,044 | 8,777 | 15,280 | improved-lp | 2/3 | 37.5 | 148.3 |
-| K | mode | — | 1,315,379 | 1,315,339 | -40 | 860 | improved-seed | 0/1 | 12.4 | 5.8 |
-| K-owned | owned | — | 1,395,903 | 1,729,788 | 333,884 | 337,823 | lp | 4/4 | 43.8 | 65.3 |
-| L | mode | — | ran out | ran out | — | 0 | seed | — | 0.3 | 2.9 |
-| L-owned | owned | — | ran out | ran out | — | 0 | seed | — | 0.5 | 20.9 |
-| M | mode | — | ran out | ran out | — | 0 | seed | — | 0.3 | 3.0 |
-| M-owned | owned | — | ran out | ran out | — | 0 | seed | — | 0.4 | 19.5 |
-| N | mode | — | 1,271,386 | 1,271,773 | 387 | 467 | improved-lp | 2/2 | 23.6 | 8.0 |
-| N-owned | owned | — | 1,377,162 | 1,382,333 | 5,171 | 3,000 | improved-lp | 1/2 | 22.8 | 101.5 |
-| O | mode | — | 4,397,668 | 4,398,835 | 1,167 | 4,239 | improved-seed | 0/1 | 9.0 | 5.9 |
-| O-owned | owned | — | 4,397,668 | 4,416,270 | 18,602 | 151 | lp | 2/2 | 19.3 | 101.7 |
-| P | mode | — | ran out | ran out | — | 0 | seed | — | 0.3 | 4.0 |
-| P-owned | owned | — | ran out | ran out | — | 0 | seed | — | 0.5 | 18.2 |
-| Q | mode | qcd | 3,114,801 | 3,114,801 | 0 | 0 | seed | 0/1 | 6.4 | 2.3 |
-| Q-owned | owned | qcd | 3,191,112 | 3,198,613 | 7,500 | 12,020 | lp | 3/3 | 31.4 | 26.1 |
-| R | mode | hsa, aca | 1,965,426 | 1,965,070 | -356 | -322 | improved-seed | 0/1 | 13.4 | 10.8 |
-| R-owned | owned | hsa, aca | 2,124,012 | 2,097,164 | -26,848 | -34,329 | improved-seed | 0/1 | 10.5 | 159.4 |
-| S | mode | tips, aca | 3,024,826 | 3,024,707 | -119 | 41 | improved-seed | 0/1 | 10.6 | 6.9 |
-| S-owned | owned | tips, aca | 3,258,716 | 3,260,255 | 1,539 | 4,685 | improved-seed | 0/1 | 16.1 | 150.2 |
-| T | mode | qcd | 1,060,995 | 1,059,987 | -1,007 | 2,955 | improved-seed | 0/1 | 12.1 | 9.1 |
-| T-owned | owned | qcd | 1,152,249 | 1,151,904 | -345 | -4 | improved-seed | 0/1 | 13.9 | 72.4 |
-| Z58 | owned | — | 598,198 | 598,522 | 323 | 11 | lp | 1/1 | 2.0 | 39.9 |
-| Z65 | owned | — | 1,134,451 | 1,135,245 | 794 | 1,106 | improved-lp | 2/3 | 31.2 | 29.7 |
-| X-fireopt-2026-05-29 | owned | — | 5,043,472 | 5,062,393 | 18,921 | 13,519 | lp | 2/2 | 24.6 | 195.4 |
-| X-fireopt-optimized | owned | — | 12,802,597 | 12,800,622 | -1,975 | 0 | improved-seed | 0/1 | 14.9 | 1937.8 |
-| X-retirement-optimizer-2026-07-31 | owned | aca | 2,830,224 | 2,851,158 | 20,935 | 10,174 | improved-lp | 1/2 | 25.4 | 239.7 |
-| M-wideGap-rothHeavy-rretired-ss70-mid-CUSTOM-hsa-L0-owned | owned | hsa | 1,224,396 | 1,224,626 | 230 | 569 | lp | 3/3 | 30.4 | 86.1 |
-| M-coupleDeath-tradHeavy-r65-ssnone-flat-NONE-qcd-L25pct-owned | owned | qcd | ran out | ran out | — | 0 | seed | — | 0.5 | 913.6 |
-| M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned | mode | — | 2,443,503 | 2,443,802 | 299 | 358 | improved-seed | 0/1 | 6.7 | 18.5 |
-| M-single-balanced-r50-ss67-high-NONE-none-L0-modeOwned | mode | — | 5,091,279 | 5,091,279 | -0 | 0 | seed | 0/1 | 1.3 | 19.9 |
-| M-single-tight-r55-ss62-flat-CA-aca-L0-owned | owned | aca | ran out | ran out | — | 0 | seed | — | 0.5 | 23.2 |
-| M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned | mode | tips | 1,249,167 | 1,266,499 | 17,333 | 7,953 | improved-seed | 0/1 | 13.4 | 28.1 |
-| M-couple-rothHeavy-rretired-ssnone-high-CA-lumpSum-L25pct-modeOwned | mode | inherited | 2,246,178 | 2,246,197 | 19 | 35 | lp | 2/2 | 5.8 | 8.7 |
-| M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned | owned | tips | 603,964 | 605,026 | 1,062 | 451 | lp | 1/2 | 21.7 | 95.6 |
-| M-coupleDeath-taxableHeavy-r50-ss70-flat-IL-lumpSum-L0-owned | owned | inherited | ran out | ran out | — | 0 | seed | — | 1.2 | 43.1 |
-| M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned | mode | aca | 6,297,750 | 6,297,502 | -247 | 830 | improved-seed | 0/1 | 15.5 | 19.0 |
-| M-wideGap-balanced-r50-ssnone-mid-NY-pension-L0-owned | owned | — | ran out | ran out | — | 0 | seed | — | 1.1 | 50.1 |
-| M-single-tradHeavy-r65-ss70-mid-CA-qcd-L0-modeOwned | mode | qcd | 1,087,555 | 1,087,554 | -1 | 1 | improved-seed | 0/1 | 8.3 | 7.8 |
-| M-coupleDeath-balanced-rretired-ss62-flat-CUSTOM-none-L25pct-owned | owned | — | 516,176 | 519,208 | 3,032 | 2,769 | lp | 2/2 | 18.6 | 41.5 |
-| M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned | mode | hsa | 6,619,836 | 6,619,835 | -1 | 23,810 | improved-seed | 0/1 | 16.5 | 35.9 |
-| M-wideGap-tight-r55-ss67-mid-NONE-lumpSum-L25pct-owned | owned | inherited | ran out | ran out | — | 0 | seed | — | 0.9 | 41.7 |
-| M-single-tight-r60-ssnone-high-CUSTOM-hsa-L25pct-owned | owned | hsa | ran out | ran out | — | 0 | seed | — | 0.7 | 14.7 |
-| M-coupleDeath-rothHeavy-r60-ss67-flat-CA-pension-L25pct-modeOwned | mode | — | 1,305,268 | 1,305,268 | -0 | -0 | improved-seed | 0/1 | 3.7 | 11.5 |
-| M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned | owned | aca | 2,050,715 | 2,049,987 | -728 | 2,398 | improved-seed | 0/1 | 6.5 | 88.9 |
-| M-single-taxableHeavy-rretired-ssnone-mid-IL-tips-L25pct-modeOwned | mode | tips | 207,555 | 207,979 | 424 | 371 | lp | 1/2 | 2.1 | 10.6 |
-| M-single-rothHeavy-r65-ss62-flat-NY-lumpSum-L25pct-owned | owned | inherited | 1,024,312 | 1,024,271 | -40 | -25 | improved-seed | 0/1 | 9.8 | 57.8 |
-| M-couple-tight-r65-ss67-mid-IL-none-L0-modeOwned | mode | — | 912,856 | 912,608 | -248 | -201 | improved-seed | 0/1 | 3.0 | 12.3 |
-| M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned | owned | qcd | 6,026,788 | 6,035,356 | 8,568 | 8,895 | lp | 3/3 | 32.0 | 159.6 |
-| M-wideGap-taxableHeavy-r55-ssnone-flat-CA-none-L25pct-owned | owned | — | ran out | ran out | — | 0 | seed | — | 0.8 | 32.4 |
-| M-wideGap-taxableHeavy-rretired-ss67-flat-NY-qcd-L0-owned | owned | qcd | ran out | ran out | — | 0 | seed | — | 0.8 | 18.3 |
-| M-coupleDeath-rothHeavy-r50-ssnone-mid-IL-aca-L25pct-modeOwned | mode | aca | ran out | ran out | — | 0 | seed | — | 0.4 | 12.2 |
-| M-single-tradHeavy-rretired-ss70-high-CUSTOM-pension-L25pct-owned | owned | — | 3,225,778 | 3,225,805 | 27 | 35 | improved-lp | 1/1 | 10.0 | 27.5 |
-| M-couple-balanced-r50-ss67-flat-CA-hsa-L0-modeOwned | mode | hsa | ran out | ran out | — | 0 | seed | — | 0.5 | 15.7 |
-| M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned | mode | hsa | 5,185,870 | 5,189,657 | 3,787 | 37,279 | improved-seed | 0/1 | 16.3 | 36.6 |
-| M-wideGap-balanced-r50-ss62-mid-CUSTOM-tips-L0-modeOwned | mode | tips | ran out | ran out | — | 0 | seed | — | 0.6 | 36.7 |
-| M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned | owned | — | 6,807,095 | 6,807,182 | 88 | 0 | improved-seed | 0/1 | 14.0 | 46.1 |
-| M-couple-tight-r50-ss62-flat-IL-qcd-L25pct-modeOwned | mode | qcd | ran out | ran out | — | 0 | seed | — | 0.4 | 12.0 |
-| M-couple-rothHeavy-r65-ssnone-high-NONE-tips-L25pct-owned | owned | tips | 3,654,095 | 3,654,095 | -0 | -0 | lp | 2/2 | 2.6 | 32.7 |
-| M-single-tight-rretired-ss67-flat-NONE-pension-L0-owned | owned | — | 955,356 | 955,827 | 471 | 771 | improved-lp | 2/2 | 21.7 | 16.7 |
-| M-single-tradHeavy-r55-ss70-high-CUSTOM-lumpSum-L25pct-modeOwned | mode | inherited | 4,347,758 | 4,347,836 | 79 | 529 | improved-seed | 0/1 | 5.5 | 6.8 |
-| M-wideGap-rothHeavy-r55-ss70-mid-IL-qcd-L25pct-modeOwned | mode | qcd | 621,346 | 621,310 | -36 | -14 | improved-seed | 0/1 | 2.1 | 14.3 |
-| M-couple-balanced-r60-ss70-flat-IL-lumpSum-L0-owned | owned | inherited | 1,151,158 | 1,151,235 | 76 | 63 | lp | 3/3 | 4.9 | 29.9 |
-| M-couple-balanced-r65-ss67-mid-NY-hsa-L25pct-modeOwned | mode | hsa | 1,991,263 | 1,991,406 | 144 | 399 | lp | 2/2 | 16.1 | 9.3 |
-| M-single-tight-rretired-ssnone-mid-NY-aca-L0-owned | owned | aca | ran out | ran out | — | 0 | seed | — | 0.3 | 10.8 |
-| M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned | mode | aca | 93,329 | 68,594 | -24,735 | 7,636 | improved-seed | 0/1 | 9.3 | 12.9 |
-| M-wideGap-rothHeavy-rretired-ss67-high-CA-tips-L25pct-modeOwned | mode | tips | 4,573,414 | 4,573,433 | 19 | 60 | lp | 1/2 | 14.7 | 12.5 |
-| M-wideGap-balanced-r65-ssnone-mid-CA-pension-L25pct-modeOwned | mode | — | 592,113 | 589,432 | -2,681 | -1,372 | improved-seed | 0/1 | 8.9 | 16.9 |
-| M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned | owned | — | 7,907,699 | 7,908,180 | 481 | 546 | lp | 2/2 | 22.5 | 24.9 |
-| M-single-rothHeavy-rretired-ss67-flat-NONE-none-L25pct-owned | owned | — | 851,000 | 851,000 | -0 | 1 | improved-seed | 0/1 | 0.6 | 18.9 |
-| M-couple-rothHeavy-r60-ss70-mid-IL-qcd-L25pct-modeOwned | mode | qcd | 1,638,211 | 1,638,145 | -67 | -16 | improved-seed | 0/1 | 1.7 | 7.8 |
+| A | mode | — | 2,290,196 | 2,291,102 | 906 | 5,224 | lp | 2/2 | 32.1 | 7.8 |
+| A-owned | owned | — | 2,299,996 | 2,301,674 | 1,678 | 4,149 | lp | 1/2 | 44.8 | 87.4 |
+| B | mode | — | 5,518,185 | 5,518,185 | 0 | 0 | seed | 0/1 | 8.4 | 4.5 |
+| B-owned | owned | — | 5,679,367 | 5,687,201 | 7,834 | 7,346 | lp | 2/3 | 50.0 | 58.4 |
+| C | mode | — | 5,430,398 | 5,430,637 | 239 | 5,602 | improved-seed | 0/1 | 16.8 | 12.5 |
+| C-owned | owned | — | 5,433,451 | 5,477,552 | 44,101 | 17,218 | lp | 2/2 | 42.7 | 83.2 |
+| D | mode | — | 5,690,088 | 5,690,075 | -13 | 3 | improved-seed | 0/1 | 21.5 | 12.7 |
+| D-owned | owned | — | 6,094,250 | 6,102,833 | 8,583 | 1,631 | improved-lp | 1/2 | 55.8 | 82.9 |
+| E | mode | — | 6,207,153 | 6,207,153 | 0 | 0 | seed | 0/1 | 0.6 | 2.0 |
+| E-owned | owned | — | 6,207,153 | 6,207,153 | 0 | 0 | seed | 0/1 | 0.5 | 5.1 |
+| F | mode | — | 6,896,785 | 6,897,871 | 1,086 | 297 | improved-seed | 0/1 | 6.7 | 8.1 |
+| F-owned | owned | — | 7,004,609 | 7,017,670 | 13,061 | 11,751 | improved-seed | 0/1 | 32.8 | 51.0 |
+| G | mode | — | 6,135,759 | 6,134,384 | -1,375 | 3,558 | improved-seed | 0/1 | 13.6 | 13.0 |
+| G-owned | owned | — | 6,139,525 | 6,142,222 | 2,697 | 1,468 | improved-lp | 2/2 | 29.7 | 52.3 |
+| H | mode | — | 2,826,639 | 2,830,884 | 4,244 | 3,898 | lp | 1/2 | 31.7 | 3.9 |
+| H-owned | owned | — | 2,826,639 | 2,849,364 | 22,725 | 14,121 | improved-lp | 4/4 | 70.8 | 50.0 |
+| I | mode | — | 2,394,025 | 2,394,584 | 559 | 570 | lp | 2/2 | 31.1 | 6.8 |
+| I-owned | owned | — | 2,394,025 | 2,403,711 | 9,686 | 3,154 | lp | 3/3 | 51.7 | 91.7 |
+| J | mode | — | 11,408,103 | 11,407,543 | -560 | 3,443 | lp | 1/2 | 39.0 | 10.6 |
+| J-owned | owned | — | 11,622,267 | 11,631,906 | 9,639 | 16,142 | lp | 3/3 | 76.0 | 148.3 |
+| K | mode | — | 1,315,379 | 1,315,369 | -10 | 891 | improved-seed | 0/1 | 19.0 | 5.8 |
+| K-owned | owned | — | 1,395,903 | 1,729,788 | 333,884 | 337,823 | lp | 4/4 | 66.9 | 65.3 |
+| L | mode | — | ran out | ran out | — | 0 | seed | — | 1.0 | 2.9 |
+| L-owned | owned | — | ran out | ran out | — | 0 | seed | — | 2.0 | 20.9 |
+| M | mode | — | ran out | ran out | — | 0 | seed | — | 1.0 | 3.0 |
+| M-owned | owned | — | ran out | ran out | — | 0 | seed | — | 1.9 | 19.5 |
+| N | mode | — | 1,271,386 | 1,271,773 | 387 | 467 | improved-lp | 2/2 | 33.8 | 8.0 |
+| N-owned | owned | — | 1,377,162 | 1,382,163 | 5,001 | 2,830 | lp | 1/2 | 62.5 | 101.5 |
+| O | mode | — | 4,397,668 | 4,398,835 | 1,167 | 4,239 | improved-seed | 0/1 | 17.2 | 5.9 |
+| O-owned | owned | — | 4,397,668 | 4,416,270 | 18,602 | 151 | lp | 2/2 | 42.5 | 101.7 |
+| P | mode | — | ran out | ran out | — | 0 | seed | — | 1.4 | 4.0 |
+| P-owned | owned | — | ran out | ran out | — | 0 | seed | — | 2.9 | 18.2 |
+| Q | mode | qcd | 3,114,801 | 3,114,801 | 0 | 0 | seed | 0/1 | 7.1 | 2.3 |
+| Q-owned | owned | qcd | 3,191,112 | 3,198,613 | 7,500 | 12,020 | lp | 3/3 | 32.8 | 26.1 |
+| R | mode | hsa, aca | 1,965,426 | 1,965,462 | 36 | 70 | improved-seed | 0/1 | 31.0 | 10.8 |
+| R-owned | owned | hsa, aca | 2,124,012 | 2,145,199 | 21,187 | 13,706 | improved-seed | 0/1 | 74.5 | 159.4 |
+| S | mode | tips, aca | 3,024,826 | 3,024,875 | 49 | 210 | improved-seed | 0/1 | 15.9 | 6.9 |
+| S-owned | owned | tips, aca | 3,258,716 | 3,260,717 | 2,000 | 5,147 | improved-seed | 0/1 | 55.3 | 150.2 |
+| T | mode | qcd | 1,060,995 | 1,059,987 | -1,007 | 2,955 | improved-seed | 0/1 | 21.6 | 9.1 |
+| T-owned | owned | qcd | 1,152,249 | 1,153,414 | 1,165 | 1,506 | improved-seed | 0/1 | 39.3 | 72.4 |
+| Z58 | owned | — | 598,198 | 598,520 | 322 | 9 | improved-seed | 0/1 | 9.2 | 39.9 |
+| Z65 | owned | — | 1,134,451 | 1,135,243 | 792 | 1,104 | improved-lp | 2/3 | 36.3 | 29.7 |
+| X-fireopt-2026-05-29 | owned | — | 5,043,472 | 5,062,104 | 18,632 | 13,230 | lp | 2/2 | 88.1 | 195.4 |
+| X-fireopt-optimized | owned | — | 12,802,597 | 12,800,622 | -1,975 | 0 | improved-seed | 0/1 | 46.8 | 1937.8 |
+| X-retirement-optimizer-2026-07-31 | owned | aca | 2,830,224 | 2,849,635 | 19,411 | 8,650 | improved-lp | 1/2 | 82.4 | 239.7 |
+| M-wideGap-rothHeavy-rretired-ss70-mid-CUSTOM-hsa-L0-owned | owned | hsa | 1,224,396 | 1,224,626 | 230 | 569 | lp | 2/2 | 57.6 | 86.1 |
+| M-coupleDeath-tradHeavy-r65-ssnone-flat-NONE-qcd-L25pct-owned | owned | qcd | ran out | ran out | — | 0 | seed | — | 2.7 | 913.6 |
+| M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned | mode | — | 2,443,503 | 2,443,802 | 299 | 358 | improved-seed | 0/1 | 11.3 | 18.5 |
+| M-single-balanced-r50-ss67-high-NONE-none-L0-modeOwned | mode | — | 5,091,279 | 5,091,279 | -0 | 0 | seed | 0/1 | 5.8 | 19.9 |
+| M-single-tight-r55-ss62-flat-CA-aca-L0-owned | owned | aca | ran out | ran out | — | 0 | seed | — | 3.4 | 23.2 |
+| M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned | mode | tips | 1,249,167 | 1,266,499 | 17,333 | 7,953 | improved-seed | 0/1 | 30.8 | 28.1 |
+| M-couple-rothHeavy-rretired-ssnone-high-CA-lumpSum-L25pct-modeOwned | mode | inherited | 2,246,178 | 2,246,196 | 19 | 35 | lp | 2/2 | 9.6 | 8.7 |
+| M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned | owned | tips | 603,964 | 605,026 | 1,062 | 451 | lp | 1/2 | 46.4 | 95.6 |
+| M-coupleDeath-taxableHeavy-r50-ss70-flat-IL-lumpSum-L0-owned | owned | inherited | ran out | ran out | — | 0 | seed | — | 8.5 | 43.1 |
+| M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned | mode | aca | 6,297,750 | 6,298,096 | 346 | 1,424 | improved-seed | 0/1 | 28.6 | 19.0 |
+| M-wideGap-balanced-r50-ssnone-mid-NY-pension-L0-owned | owned | — | ran out | ran out | — | 0 | seed | — | 11.5 | 50.1 |
+| M-single-tradHeavy-r65-ss70-mid-CA-qcd-L0-modeOwned | mode | qcd | 1,087,555 | 1,087,554 | -1 | 1 | improved-seed | 0/1 | 12.1 | 7.8 |
+| M-coupleDeath-balanced-rretired-ss62-flat-CUSTOM-none-L25pct-owned | owned | — | 516,176 | 519,208 | 3,032 | 2,769 | lp | 2/2 | 34.3 | 41.5 |
+| M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned | mode | hsa | 6,619,836 | 6,619,835 | -1 | 23,810 | improved-seed | 0/1 | 39.7 | 35.9 |
+| M-wideGap-tight-r55-ss67-mid-NONE-lumpSum-L25pct-owned | owned | inherited | ran out | ran out | — | 0 | seed | — | 8.9 | 41.7 |
+| M-single-tight-r60-ssnone-high-CUSTOM-hsa-L25pct-owned | owned | hsa | ran out | ran out | — | 0 | seed | — | 6.4 | 14.7 |
+| M-coupleDeath-rothHeavy-r60-ss67-flat-CA-pension-L25pct-modeOwned | mode | — | 1,305,268 | 1,305,268 | -0 | -0 | improved-seed | 0/1 | 8.9 | 11.5 |
+| M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned | owned | aca | 2,050,715 | 2,050,257 | -458 | 2,668 | improved-seed | 0/1 | 26.5 | 88.9 |
+| M-single-taxableHeavy-rretired-ssnone-mid-IL-tips-L25pct-modeOwned | mode | tips | 207,555 | 207,979 | 424 | 371 | lp | 1/2 | 4.0 | 10.6 |
+| M-single-rothHeavy-r65-ss62-flat-NY-lumpSum-L25pct-owned | owned | inherited | 1,024,312 | 1,024,305 | -7 | 9 | improved-seed | 0/1 | 20.4 | 57.8 |
+| M-couple-tight-r65-ss67-mid-IL-none-L0-modeOwned | mode | — | 912,856 | 913,014 | 157 | 205 | lp | 2/2 | 15.5 | 12.3 |
+| M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned | owned | qcd | 6,026,788 | 6,035,356 | 8,568 | 8,895 | lp | 3/3 | 65.4 | 159.6 |
+| M-wideGap-taxableHeavy-r55-ssnone-flat-CA-none-L25pct-owned | owned | — | ran out | ran out | — | 0 | seed | — | 4.7 | 32.4 |
+| M-wideGap-taxableHeavy-rretired-ss67-flat-NY-qcd-L0-owned | owned | qcd | ran out | ran out | — | 0 | seed | — | 5.7 | 18.3 |
+| M-coupleDeath-rothHeavy-r50-ssnone-mid-IL-aca-L25pct-modeOwned | mode | aca | ran out | ran out | — | 0 | seed | — | 2.1 | 12.2 |
+| M-single-tradHeavy-rretired-ss70-high-CUSTOM-pension-L25pct-owned | owned | — | 3,225,778 | 3,225,789 | 11 | 19 | improved-seed | 0/1 | 14.3 | 27.5 |
+| M-couple-balanced-r50-ss67-flat-CA-hsa-L0-modeOwned | mode | hsa | ran out | ran out | — | 0 | seed | — | 2.1 | 15.7 |
+| M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned | mode | hsa | 5,185,870 | 5,194,683 | 8,813 | 42,305 | improved-seed | 0/1 | 37.8 | 36.6 |
+| M-wideGap-balanced-r50-ss62-mid-CUSTOM-tips-L0-modeOwned | mode | tips | ran out | ran out | — | 0 | seed | — | 4.9 | 36.7 |
+| M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned | owned | — | 6,807,095 | 6,807,182 | 88 | 0 | improved-seed | 0/1 | 30.6 | 46.1 |
+| M-couple-tight-r50-ss62-flat-IL-qcd-L25pct-modeOwned | mode | qcd | ran out | ran out | — | 0 | seed | — | 1.6 | 12.0 |
+| M-couple-rothHeavy-r65-ssnone-high-NONE-tips-L25pct-owned | owned | tips | 3,654,095 | 3,654,095 | -0 | 0 | improved-seed | 0/1 | 10.7 | 32.7 |
+| M-single-tight-rretired-ss67-flat-NONE-pension-L0-owned | owned | — | 955,356 | 955,835 | 479 | 779 | improved-lp | 2/3 | 35.4 | 16.7 |
+| M-single-tradHeavy-r55-ss70-high-CUSTOM-lumpSum-L25pct-modeOwned | mode | inherited | 4,347,758 | 4,347,837 | 80 | 530 | improved-seed | 0/1 | 12.1 | 6.8 |
+| M-wideGap-rothHeavy-r55-ss70-mid-IL-qcd-L25pct-modeOwned | mode | qcd | 621,346 | 621,346 | -0 | 23 | improved-seed | 0/1 | 12.0 | 14.3 |
+| M-couple-balanced-r60-ss70-flat-IL-lumpSum-L0-owned | owned | inherited | 1,151,158 | 1,151,178 | 19 | 6 | improved-seed | 0/1 | 20.8 | 29.9 |
+| M-couple-balanced-r65-ss67-mid-NY-hsa-L25pct-modeOwned | mode | hsa | 1,991,263 | 1,991,406 | 143 | 399 | lp | 2/2 | 28.1 | 9.3 |
+| M-single-tight-rretired-ssnone-mid-NY-aca-L0-owned | owned | aca | ran out | ran out | — | 0 | seed | — | 1.5 | 10.8 |
+| M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned | mode | aca | 93,329 | 73,055 | -20,273 | 12,097 | improved-seed | 0/1 | 14.4 | 12.9 |
+| M-wideGap-rothHeavy-rretired-ss67-high-CA-tips-L25pct-modeOwned | mode | tips | 4,573,414 | 4,573,433 | 19 | 60 | lp | 1/2 | 21.8 | 12.5 |
+| M-wideGap-balanced-r65-ssnone-mid-CA-pension-L25pct-modeOwned | mode | — | 592,113 | 591,115 | -998 | 310 | improved-seed | 0/1 | 24.2 | 16.9 |
+| M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned | owned | — | 7,907,699 | 7,908,180 | 481 | 546 | lp | 2/2 | 42.9 | 24.9 |
+| M-single-rothHeavy-rretired-ss67-flat-NONE-none-L25pct-owned | owned | — | 851,000 | 850,999 | -1 | 0 | improved-seed | 0/1 | 4.7 | 18.9 |
+| M-couple-rothHeavy-r60-ss70-mid-IL-qcd-L25pct-modeOwned | mode | qcd | 1,638,211 | 1,638,168 | -44 | 7 | improved-seed | 0/1 | 8.8 | 7.8 |

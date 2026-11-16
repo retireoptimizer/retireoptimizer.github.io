@@ -22,7 +22,7 @@ beforeAll(async () => {
 });
 
 const plan = (id: string): Plan => optimizerInput(fullScenarios().find((s) => s.id === id)!.plan());
-const SMALL: SolveOptions = { seedBudget: 500, lpBudget: 500 };
+const SMALL: SolveOptions = { seedBudget: 500, gridBudget: 500, lpBudget: 500 };
 
 describe('core/solve', () => {
   it('never scores below a seed or its own candidates, uses the LP, and is deterministic', () => {
@@ -42,7 +42,8 @@ describe('core/solve', () => {
     const p = plan('Z58');
     const r = solve(p, { ...SMALL, highs, passes: { maxPasses: 1 } });
     const improved = r.candidates.filter((c) => c.source.startsWith('improved:') && c.source !== 'improved:lp');
-    expect(improved).toHaveLength(SOLVE_DEFAULTS.improveSeeds);
+    const crudePlus = seeds(p).filter((s) => !s.id.startsWith('split:')).length;
+    expect(improved).toHaveLength(crudePlus + SOLVE_DEFAULTS.gridSeeds);
     const lp = r.candidates.find((c) => c.source === 'lp');
     // One pass that is adopted beats its pass-0 reference: the best improved seed.
     if (lp) expect(lp.score).toBeGreaterThan(Math.max(...improved.map((c) => c.score)));
