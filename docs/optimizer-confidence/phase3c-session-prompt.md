@@ -12,7 +12,7 @@ P3.2 ✅ (`2a750f2`), P3.3 ✅ (`ed61b38`), P3.4 ⛔ — the checkpoint failed t
 
 1. Read `redesign-plan.md` §0, §1, §2, §7 and §12, `redesign-session-prompt.md` (standing rules: tracker updates as tasks
    start and close, commits per task, no PRs, never push) and `CLAUDE.md` (test tiers).
-2. Run `git status` and `git log --oneline -8`; confirm the tracker matches: P3.4 run 1 `bc4327a`, run 2 in the commit
+2. Run `git status` and `git log --oneline -8`; confirm the tracker matches: P3.4 run 1 `bc4327a`, run 2 `c950a32`, in the commit
    after it; session-log rows 2026-11-16 and 2026-11-16 (2). Fix the tracker first if not, and say what was wrong.
 3. Read `phase3-checkpoint.md` (summary, by coverage, runs below the bar). Then ask me for the P3.4 decision below
    unless I have already given it in this prompt.
