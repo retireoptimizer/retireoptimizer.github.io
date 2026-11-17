@@ -24,7 +24,8 @@ beforeAll(async () => {
 const plan = (id: string): Plan => optimizerInput(fullScenarios().find((s) => s.id === id)!.plan());
 const SMALL: SolveOptions = { seedBudget: 500, gridBudget: 500, lpBudget: 500 };
 
-describe('core/solve', () => {
+// Each LP solve may run to HiGHS's 5 s limit, past vitest's default 5 s test timeout under load.
+describe('core/solve', { timeout: 120_000 }, () => {
   it('never scores below a seed or its own candidates, uses the LP, and is deterministic', () => {
     const p = plan('Z58');
     const r = solve(p, { ...SMALL, highs });

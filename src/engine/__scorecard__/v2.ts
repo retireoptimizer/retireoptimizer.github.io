@@ -2,7 +2,7 @@ import type { Plan } from '../../schemas/plan';
 import type { UserGoal } from '../recommender';
 import type { OptimizeResult } from '../optimizer';
 import { optimizerInput } from '../strategy/optimizerInput';
-import { solve, type SolveOptions } from '../optimizer2/core/solve';
+import { solve, solveParallel, type ImproveRunner, type SolveOptions, type SolveResult } from '../optimizer2/core/solve';
 import { loadHighs, setHighsLoader, type Highs } from '../optimizer2/propose/lp/solve';
 import { nodeHighsLoader } from '../optimizer2/propose/lp/highsNode';
 import { resultFromPolicy } from './resultFromPolicy';
@@ -28,11 +28,24 @@ export async function v2Setup(): Promise<void> {
   highs = await loadHighs();
 }
 
-export function v2Optimize(livePlan: Plan, goal: UserGoal, opts: Omit<SolveOptions, 'highs'> = {}): V2Result {
+function prepare(livePlan: Plan, goal: UserGoal): { plan: Plan; highs: Highs } {
   if (goal !== 'max-end-balance') throw new Error(`v2: ${goal} not implemented until Phase 4`);
   if (!highs) throw new Error('v2: call v2Setup() first');
-  const plan = optimizerInput(livePlan);
-  const s = solve(plan, { ...opts, highs });
+  return { plan: optimizerInput(livePlan), highs };
+}
+
+export function v2Optimize(livePlan: Plan, goal: UserGoal, opts: Omit<SolveOptions, 'highs'> = {}): V2Result {
+  const { plan, highs: h } = prepare(livePlan, goal);
+  return toResult(plan, goal, solve(plan, { ...opts, highs: h }));
+}
+
+/** `v2Optimize` with the seed improves on a worker pool (`improvePool.ts`); same result. */
+export async function v2OptimizeParallel(livePlan: Plan, goal: UserGoal, runner: ImproveRunner, opts: Omit<SolveOptions, 'highs'> = {}): Promise<V2Result> {
+  const { plan, highs: h } = prepare(livePlan, goal);
+  return toResult(plan, goal, await solveParallel(plan, runner, { ...opts, highs: h }));
+}
+
+function toResult(plan: Plan, goal: UserGoal, s: SolveResult): V2Result {
   const src = s.best.source;
   const source = src === 'improved:lp' ? 3 : src === 'lp' ? 2 : src.startsWith('improved:') ? 1 : 0;
   const r = resultFromPolicy(plan, s.best.windows, goal, { evaluations: s.evaluations });

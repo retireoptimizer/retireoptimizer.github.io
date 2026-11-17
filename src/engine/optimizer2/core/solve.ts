@@ -3,6 +3,8 @@
  *  1. Seeds (propose/seeds.ts), each scored raw.
  *  2. Every crude+ seed (pure splits, v1's screens) is improved with the moves, `seedBudget`
  *     projections each (crude+'s budget), plus the best `gridSeeds` grid seeds at `gridBudget`.
+ *     The improves are independent jobs: in process (`solve`) or on a worker pool (`solveParallel`),
+ *     results taken in job order either way.
  *  3. LP proposal (§12): linearization passes with pass 0 = the best seed after improvement, so the
  *     output stays f(plan, goal). Skipped without HiGHS, when every seed runs out (the model is
  *     infeasible there too), or under a pre-tax lock (the model has no lock until P4.2).
@@ -85,15 +87,70 @@ export const better = (a: SolveCandidate, b: SolveCandidate): boolean =>
 const STAGES = [0.35, 0.3, 0.35];
 const TICK = 0.005;
 
+/** One seed improve, self-contained so a worker can run it: `improve(plan, { windows }, opts)`. */
+export interface ImproveJob {
+  source: CandidateSource;
+  windows: BlendWindow[];
+  opts: Omit<ImproveOptions, 'onEvaluation' | 'onRound'> & { maxEvaluations: number };
+}
+
+export interface ImproveOutcome {
+  result: ImproveResult;
+  seconds: number;
+  /** Round starts (only when traced, `onImprove`). */
+  rounds?: Array<{ round: number; key: string; evaluations: number; score: number }>;
+}
+
+/** Runs the seed improves, results in job order (the solve's output never depends on scheduling).
+ *  `onDone(k)` after each job finishes, in any order. */
+export type ImproveRunner = (plan: Plan, jobs: ImproveJob[], onDone?: (k: number) => void) => Promise<ImproveOutcome[]>;
+
+type Steps = Generator<ImproveJob[], SolveResult, ImproveOutcome[]>;
+
+/** The solve with the seed improves done in process, one after the other. */
 export function solve(plan: Plan, opts: SolveOptions = {}): SolveResult {
   const o = { ...SOLVE_DEFAULTS, ...opts };
-  const t0 = performance.now();
   let lastFrac = -1;
-  const progress = (frac: number, message: string) => {
-    if (frac - lastFrac < TICK && frac < 1) return;
-    lastFrac = frac;
+  const progress = progressTicker(o, () => lastFrac, (f) => { lastFrac = f; });
+  const steps = solveSteps(plan, o, progress);
+  const jobs = steps.next().value as ImproveJob[];
+  const outcomes = jobs.map((job, k) => {
+    const at = STAGES[0] * (k / jobs.length), span = STAGES[0] / jobs.length;
+    const rounds: NonNullable<ImproveOutcome['rounds']> = [];
+    const ti = performance.now();
+    const result = improve(plan, { windows: job.windows, source: 'optimizer' }, {
+      ...job.opts,
+      onEvaluation: (n) => progress(at + span * Math.min(1, n / job.opts.maxEvaluations), 'Improving starting points…'),
+      ...(o.onImprove ? { onRound: (round: number, ws: BlendWindow[], evaluations: number, score: number) => rounds.push({ round, key: JSON.stringify(ws), evaluations, score }) } : {}),
+    });
+    return { result, seconds: (performance.now() - ti) / 1000, rounds };
+  });
+  return steps.next(outcomes).value as SolveResult;
+}
+
+/** The solve with the seed improves handed to `runner` (e.g. a worker pool). Same result as
+ *  `solve` for any runner that returns `improve`'s results in job order. */
+export async function solveParallel(plan: Plan, runner: ImproveRunner, opts: SolveOptions = {}): Promise<SolveResult> {
+  const o = { ...SOLVE_DEFAULTS, ...opts };
+  let lastFrac = -1;
+  const progress = progressTicker(o, () => lastFrac, (f) => { lastFrac = f; });
+  const steps = solveSteps(plan, o, progress);
+  const jobs = steps.next().value as ImproveJob[];
+  let done = 0;
+  const outcomes = await runner(plan, jobs, () => progress(STAGES[0] * (++done / jobs.length), 'Improving starting points…'));
+  return steps.next(outcomes).value as SolveResult;
+}
+
+function progressTicker(o: SolveOptions, last: () => number, set: (f: number) => void) {
+  return (frac: number, message: string) => {
+    if (frac - last() < TICK && frac < 1) return;
+    set(frac);
     o.onProgress?.(frac, message);
   };
+}
+
+function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progress: (frac: number, message: string) => void): Steps {
+  const t0 = performance.now();
   const cands: SolveCandidate[] = [];
   const summaries: CandidateSummary[] = [];
   let evaluations = 0;
@@ -101,19 +158,12 @@ export function solve(plan: Plan, opts: SolveOptions = {}): SolveResult {
     cands.push(c);
     summaries.push({ source: c.source, score: c.score, ranOut: c.ranOut, valid: c.valid, ...extra });
   };
-  const fromImprove = (source: CandidateSource, r: ImproveResult): SolveCandidate =>
-    ({ source, windows: r.windows, proj: r.proj, score: r.score, ranOut: r.ranOut, valid: lockHolds(r.proj, o.lockAge) });
-  const run = (source: CandidateSource, windows: BlendWindow[], budget: number, at: number, span: number, message: string) => {
-    const rounds: Array<{ round: number; key: string; evaluations: number; score: number }> = [];
-    const ti = performance.now();
-    const r = improve(plan, { windows, source: 'optimizer' }, {
-      ...o.moves, maxEvaluations: budget, ...(o.lockAge != null ? { lockPreTaxBeforeAge: o.lockAge } : {}),
-      onEvaluation: (n) => progress(at + span * Math.min(1, n / budget), message),
-      ...(o.onImprove ? { onRound: (round: number, ws: BlendWindow[], evaluations: number, score: number) => rounds.push({ round, key: JSON.stringify(ws), evaluations, score }) } : {}),
-    });
-    o.onImprove?.(source, r, rounds, (performance.now() - ti) / 1000);
+  const jobOpts = (budget: number): ImproveJob['opts'] =>
+    ({ ...o.moves, maxEvaluations: budget, ...(o.lockAge != null ? { lockPreTaxBeforeAge: o.lockAge } : {}) });
+  const adopt = (source: CandidateSource, { result: r, seconds, rounds }: ImproveOutcome) => {
+    o.onImprove?.(source, r, rounds ?? [], seconds);
     evaluations += r.evaluations;
-    const c = fromImprove(source, r);
+    const c: SolveCandidate = { source, windows: r.windows, proj: r.proj, score: r.score, ranOut: r.ranOut, valid: lockHolds(r.proj, o.lockAge) };
     add(c, { evaluations: r.evaluations, converged: r.converged });
     return c;
   };
@@ -122,7 +172,7 @@ export function solve(plan: Plan, opts: SolveOptions = {}): SolveResult {
     return valid.reduce((b, c) => (better(c, b) ? c : b));
   };
 
-  // 1–2. Seeds, raw then improved.
+  // 1–2. Seeds, raw then improved (by the caller: in process or a pool).
   progress(0, 'Scoring starting points…');
   const raw = seeds(plan, o.lockAge).map((s): SolveCandidate => {
     const proj = runProjection(plan, { policy: { windows: s.windows, source: 'optimizer' } });
@@ -132,9 +182,12 @@ export function solve(plan: Plan, opts: SolveOptions = {}): SolveResult {
   raw.forEach((c) => add(c));
   const isGrid = (c: SolveCandidate) => c.source.startsWith('seed:split:');
   const grid = raw.filter(isGrid).sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0)).slice(0, o.gridSeeds);
-  const toImprove: Array<[SolveCandidate, number]> = [...raw.filter((c) => !isGrid(c)).map((c): [SolveCandidate, number] => [c, o.seedBudget]), ...grid.map((c): [SolveCandidate, number] => [c, o.gridBudget])];
-  const improvedSeeds = toImprove.map(([c, budget], k) =>
-    run(`improved:${c.source.slice('seed:'.length)}`, c.windows, budget, STAGES[0] * (k / toImprove.length), STAGES[0] / toImprove.length, 'Improving starting points…'));
+  const jobs: ImproveJob[] = [
+    ...raw.filter((c) => !isGrid(c)).map((c) => [c, o.seedBudget] as const),
+    ...grid.map((c) => [c, o.gridBudget] as const),
+  ].map(([c, budget]) => ({ source: `improved:${c.source.slice('seed:'.length)}`, windows: c.windows, opts: jobOpts(budget) }));
+  const outcomes = yield jobs;
+  const improvedSeeds = jobs.map((j, k) => adopt(j.source, outcomes[k]));
   const tSeeds = performance.now();
 
   // 3. LP proposal from the best improved seed.
@@ -153,8 +206,15 @@ export function solve(plan: Plan, opts: SolveOptions = {}): SolveResult {
   }
   const tLp = performance.now();
 
-  // 4. Improve the LP proposal.
-  if (lpBest) run('improved:lp', expandPerYear(plan, { windows: lpBest.windows, source: 'optimizer' }), o.lpBudget, STAGES[0] + STAGES[1], STAGES[2], 'Refining the proposal…');
+  // 4. Improve the LP proposal (in process: one job, nothing to spread).
+  if (lpBest) {
+    const at = STAGES[0] + STAGES[1];
+    const ti = performance.now();
+    const result = improve(plan, expandPerYearPolicy(plan, lpBest.windows), {
+      ...jobOpts(o.lpBudget), onEvaluation: (n) => progress(at + STAGES[2] * Math.min(1, n / o.lpBudget), 'Refining the proposal…'),
+    });
+    adopt('improved:lp', { result, seconds: (performance.now() - ti) / 1000 });
+  }
   const tEnd = performance.now();
   progress(1, 'Done');
 
@@ -163,3 +223,6 @@ export function solve(plan: Plan, opts: SolveOptions = {}): SolveResult {
     seconds: { seeds: (tSeeds - t0) / 1000, lp: (tLp - tSeeds) / 1000, improveLp: (tEnd - tLp) / 1000, total: (tEnd - t0) / 1000 },
   };
 }
+
+const expandPerYearPolicy = (plan: Plan, windows: BlendWindow[]) =>
+  ({ windows: expandPerYear(plan, { windows, source: 'optimizer' }), source: 'optimizer' as const });
