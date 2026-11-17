@@ -4,9 +4,10 @@
  *
  *  Pass 1 centres on `start` (default: the reference projection evaluated in fixed-decision mode,
  *  so the centre is always feasible and pass 1 never scores below the reference). Each pass solves
- *  within `timeLimitSec`; the search stops when the answer is inside the region (no edge hits),
- *  stops improving, or after `maxPasses`. Every pass rebuilds the model, so equal inputs give equal
- *  output. Evidence: `phase2-solve-spike.md` (P2.3 model), `phase2-propose.md` (P2.4 model, 34 runs:
+ *  to `maxNodes` branch-and-bound nodes (D11; `timeLimitSec` is only a backstop); the search stops when
+ *  the answer is inside the region (no edge hits), stops improving, or after `maxPasses`. Every pass
+ *  rebuilds the model and no limit depends on the clock, so equal inputs give equal output (D11 spike:
+ *  `phase3-lp-limit.md`). Evidence: `phase2-solve-spike.md` (P2.3 model), `phase2-propose.md` (P2.4 model, 34 runs:
  *  median 7.7 s, max 15.1 s, worst 0.33% vs width 2's 4.57%). */
 import type { Highs } from 'highs';
 import type { PlanConstants, FrozenKind } from './constants';
@@ -23,10 +24,14 @@ export interface ProposeOptions {
   widths?: number[];
   /** Default 3 (the spike never needed more at width 2). */
   maxPasses?: number;
-  /** Per-pass HiGHS limit in seconds. Default 5 (spec §9 G4). */
+  /** Per-solve wall-clock backstop in seconds. Default 30: the node limit ends every solve first
+   *  (D11 spike: slowest 200-node solve 14.9 s), so results do not depend on machine speed. */
   timeLimitSec?: number;
   /** Default 1e-4. */
   mipRelGap?: number;
+  /** Deterministic per-solve MIP stops (D11, `LpSolveOptions`). Default maxNodes 200, no stall limit. */
+  maxNodes?: number;
+  maxStallNodes?: number;
   /** Centre of pass 1 by column name, in model units (another solve's `values`). */
   start?: ReadonlyMap<string, number>;
   /** Minimum score gain ($ real) for a pass to count as an improvement. Default 1. */
@@ -54,7 +59,7 @@ export interface ProposeResult {
   frozenKinds: FrozenKind[];
 }
 
-export const PROPOSE_DEFAULTS: Required<Omit<ProposeOptions, 'start' | 'model'>> = { width: 2, widths: [1, 2], maxPasses: 3, timeLimitSec: 5, mipRelGap: 1e-4, minGain: 1 };
+export const PROPOSE_DEFAULTS: Required<Omit<ProposeOptions, 'start' | 'model' | 'maxStallNodes'>> = { width: 2, widths: [1, 2], maxPasses: 3, timeLimitSec: 30, maxNodes: 200, mipRelGap: 1e-4, minGain: 1 };
 
 /** The centre of pass 1 by default: the reference rows' decisions, fixed and evaluated. */
 export function referenceStart(highs: Highs, c: PlanConstants): { values: Map<string, number>; score: number; seconds: number } {
@@ -93,7 +98,10 @@ export function proposeSolve(highs: Highs, c: PlanConstants, opts: ProposeOption
     const at = centre;
     const cv = (n: string) => at.get(n) ?? 0;
     const region = applyTrustRegion(built.lp, cv, width);
-    const r = solveLp(highs, built.lp.toLpText(), { timeLimitSec: o.timeLimitSec, mipRelGap: o.mipRelGap, start: at });
+    const r = solveLp(highs, built.lp.toLpText(), {
+      timeLimitSec: o.timeLimitSec, mipRelGap: o.mipRelGap, start: at,
+      ...(o.maxNodes != null ? { maxNodes: o.maxNodes } : {}), ...(o.maxStallNodes != null ? { maxStallNodes: o.maxStallNodes } : {}),
+    });
     seconds += r.seconds;
     if (!r.values.size) {
       passes.push({ score: NaN, seconds: r.seconds, status: r.status, edge: 0, free: region.free });

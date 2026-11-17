@@ -14,13 +14,17 @@ export type { Highs };
 
 export type HighsLoader = () => Promise<Highs>;
 
-export type LpStatus = 'optimal' | 'infeasible' | 'unbounded' | 'time-limit' | 'error';
+export type LpStatus = 'optimal' | 'infeasible' | 'unbounded' | 'time-limit' | 'node-limit' | 'error';
 
 export interface LpSolveOptions {
   /** Wall-clock limit in seconds. Default 5 (spec §9 G4: each solve ≤ 5 s in Node). */
   timeLimitSec?: number;
   /** MIP relative gap at which HiGHS may stop. Default 1e-6. */
   mipRelGap?: number;
+  /** Deterministic MIP stops (D11): branch-and-bound nodes in all, and nodes without a better incumbent.
+   *  Either ends the solve with status 'node-limit'. Absent: only the wall-clock limit. */
+  maxNodes?: number;
+  maxStallNodes?: number;
   /** Re-solve the LP with the integers fixed at the MIP solution (vertex polish). Default on. */
   polish?: boolean;
   /** Starting solution by column name, in the model's (scaled) units — e.g. another solve's
@@ -88,6 +92,8 @@ export function solveLp(highs: Highs, lpText: string, opts: LpSolveOptions = {})
       ...DETERMINISTIC_OPTIONS,
       time_limit: opts.timeLimitSec ?? DEFAULT_TIME_LIMIT_SEC,
       mip_rel_gap: opts.mipRelGap ?? DEFAULT_MIP_REL_GAP,
+      ...(opts.maxNodes != null ? { mip_max_nodes: opts.maxNodes } : {}),
+      ...(opts.maxStallNodes != null ? { mip_max_stall_nodes: opts.maxStallNodes } : {}),
     });
     const { numCols, numRows } = model.getDimensions();
     if (opts.start) {
@@ -129,6 +135,7 @@ export function solveLp(highs: Highs, lpText: string, opts: LpSolveOptions = {})
     else if (modelStatus === ms.infeasible) status = 'infeasible';
     else if (modelStatus === ms.unbounded || modelStatus === ms.unboundedOrInfeasible) status = 'unbounded';
     else if (modelStatus === ms.timeLimit) status = 'time-limit';
+    else if (modelStatus === ms.solutionLimit) status = 'node-limit';
     else status = 'error';
 
     return { status, modelStatus, objective, mipGap, nodes, bound, values, numCols, numRows, numIntegers, seconds };
