@@ -108,7 +108,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 
 | Gate | core | full | Run (file / date) | Notes |
 |---|---|---|---|---|
-| G1 Max End quality | — | ❌ 86/89 ≥ v1 − $100 | v2-full.json 2026-11-16 | P3.4 checkpoint (vs v1 + verifier): 76/89 |
+| G1 Max End quality | — | ❌ 88/89 ≥ v1 − $100 | v2-full.json 2026-11-16 (run 2, `c950a32`) | P3.4 checkpoint (vs v1 + verifier): 82/89 (run 1: 86/89, 76/89) |
 | G2 Max Spending quality | — | — | | needs v2 |
 | G3 Earliest Retire quality | — | — | | needs v2 |
 | G4 Local optimality | ❌ 12/12 | ❌ 187/244 | v1-core/full.json 2026-10-28 | full by goal: ME 58/89, MS 82/89, ER 47/66; median gap $2.6K, max $246.0K (ER); 3 boundary-feasible; every tag ≥ 40% fail |
