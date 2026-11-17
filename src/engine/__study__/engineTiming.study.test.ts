@@ -2,7 +2,7 @@
  *  process runs both engines back to back on every plan, alternating which goes first, so both see
  *  the same load; shards are separate processes (not niced). Results: `$TIMING_OUT/timing-<k>.json`.
  *    TIMING_OUT=<dir> TIMING_SHARD=<k> HEAVY=1 pnpm exec vitest run --project opt src/engine/__study__/engineTiming   (k = 0, 1 in parallel)
- *    TIMING_OUT=<dir> HEAVY=1 pnpm exec vitest run --project opt src/engine/__study__/engineTiming                     (merge → phase3-timing.md)
+ *    TIMING_OUT=<dir> HEAVY=1 pnpm exec vitest run --project opt src/engine/__study__/engineTiming                     (merge → phase3-timing[-pool<n>].md)
  *  `TIMING_SHARDS` (default 2) sets the shard count; `TIMING_POOL=<n>` runs v2's seed improves on an n-worker
  *  pool (`improvePool.ts`, D3 parallel seeds) instead of in process.
  *  Research output, no assertions. */
@@ -17,7 +17,8 @@ import type { RunRecord } from '../__scorecard__/metrics';
 
 const SHARDS = Number(process.env.TIMING_SHARDS ?? 2);
 const POOL = Number(process.env.TIMING_POOL ?? 0);
-const OUT = 'docs/optimizer-confidence/phase3-timing.md';
+/** Sequential v2 → phase3-timing.md; pooled → phase3-timing-pool<n>.md. */
+const outFile = (pool: number) => `docs/optimizer-confidence/phase3-timing${pool ? `-pool${pool}` : ''}.md`;
 const out = process.env.TIMING_OUT;
 const shard = process.env.TIMING_SHARD;
 
@@ -85,6 +86,6 @@ else if (shard != null) {
         `| ${r.id} | ${f1(r.v1)} | ${f1(r.v2)} | ${(r.v2 / r.v1).toFixed(2)} | ${f1(r.v2Seeds)} | ${f1(r.v2Lp)} | ${f1(v1rec.get(r.id)?.seconds ?? NaN)} | ${r.first} |`),
       '',
     ];
-    writeFileSync(OUT, lines.join('\n'));
+    writeFileSync(outFile(rows[0]?.pool ?? 0), lines.join('\n'));
   });
 }
