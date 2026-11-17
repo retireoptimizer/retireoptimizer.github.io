@@ -77,6 +77,9 @@ run 2 and run 3).
 
 **Open items to carry**
 
+- D12 (open): Max End-first release vs one cut-over. Ask me at P3.6 — when the checkpoint and D3 pass, before P4.1 — not
+  earlier; the tracker row lists what to bring.
+
 - Checkpoint 82/89 unchanged by the memo (run 3 = run 2 except 3 LP wall-clock runs). P3.5 ACA first (9/11, −$20.3K run).
 - Round-trip conversions on 21 owned runs (P4.3). Core-set `v2-core.json` still has P3.2 budgets; re-run after the next
   solve change. The scorecard engine `v2` still runs seeds in process (sync `ScorecardEngine.optimize`).
