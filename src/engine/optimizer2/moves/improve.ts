@@ -32,6 +32,8 @@ export interface ImproveOptions {
   lockPreTaxBeforeAge?: number;
   /** Called after every projection with this improve's running count. */
   onEvaluation?: (evaluations: number) => void;
+  /** Called at the start of every round with the current windows, projection count and score. */
+  onRound?: (round: number, windows: BlendWindow[], evaluations: number, score: number) => void;
 }
 
 export interface ImproveResult {
@@ -44,7 +46,10 @@ export interface ImproveResult {
   baseRanOut: boolean;
   gainByKind: Record<MoveKind, number>;
   moves: Move[];
+  /** Budget units (projections plus memo hits). */
   evaluations: number;
+  /** Engine projections actually run. */
+  projections: number;
   /** A full round found nothing (false: the budget or round cap stopped it). */
   converged: boolean;
 }
@@ -61,6 +66,7 @@ export function improve(plan: Plan, policy: BlendPolicy, opts: ImproveOptions = 
   const baseScore = s.score, baseRanOut = s.proj.ranOut;
   let converged = false;
   for (let round = 0; round < o.maxRounds && s.budgetLeft(); round++) {
+    o.onRound?.(round, s.windows, s.evaluations, s.score);
     let improved = false;
     if (families.has('anchor')) improved = runAnchors(s) || improved;
     if (families.has('shift')) improved = runShifts(s, o.maxShiftDistance) || improved;
@@ -70,6 +76,6 @@ export function improve(plan: Plan, policy: BlendPolicy, opts: ImproveOptions = 
   }
   return {
     windows: s.windows, proj: s.proj, score: s.score, ranOut: s.proj.ranOut, baseScore, baseRanOut,
-    gainByKind: s.gainByKind, moves: s.moves, evaluations: s.evaluations, converged,
+    gainByKind: s.gainByKind, moves: s.moves, evaluations: s.evaluations, projections: s.projections, converged,
   };
 }

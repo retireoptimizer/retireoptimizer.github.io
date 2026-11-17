@@ -2,7 +2,6 @@
  *  higher measured marginal rate to one with a lower rate, through a conversion or a pre-tax draw in
  *  each year (spending unchanged). Pairs are tried in order of rate difference, then age. */
 import type { BlendWindow } from '../../blendPolicy';
-import { measureRates } from '../rates';
 import { shiftSplit } from './split';
 import type { Search } from './search';
 
@@ -14,7 +13,7 @@ export function runShifts(s: Search, maxDistance = Infinity): boolean {
   // Measuring the rates costs 2 projections per year; not started unless the budget covers it.
   if (s.remaining() < 2 * s.windows.length) return false;
   let improved = false;
-  const rates = measureRates(s.windows, s.proj, s.firstAge, s.project);
+  const rates = s.rates();
   const n = s.windows.length;
   const pairs: Array<[number, number, number]> = [];
   for (let i = 0; i < n; i++) {

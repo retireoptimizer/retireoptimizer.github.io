@@ -36,7 +36,9 @@ export interface SolveOptions {
   lpBudget?: number;
   passes?: PassesOptions;
   /** Move options shared by every improve (budget and lock are set per stage). */
-  moves?: Omit<ImproveOptions, 'maxEvaluations' | 'lockPreTaxBeforeAge' | 'onEvaluation'>;
+  moves?: Omit<ImproveOptions, 'maxEvaluations' | 'lockPreTaxBeforeAge' | 'onEvaluation' | 'onRound'>;
+  /** Per-improve trace (studies): every candidate source with its moves and round starts. */
+  onImprove?: (source: CandidateSource, r: ImproveResult, rounds: Array<{ round: number; key: string; evaluations: number; score: number }>, seconds: number) => void;
   onProgress?: (frac: number, message?: string) => void;
 }
 
@@ -102,10 +104,14 @@ export function solve(plan: Plan, opts: SolveOptions = {}): SolveResult {
   const fromImprove = (source: CandidateSource, r: ImproveResult): SolveCandidate =>
     ({ source, windows: r.windows, proj: r.proj, score: r.score, ranOut: r.ranOut, valid: lockHolds(r.proj, o.lockAge) });
   const run = (source: CandidateSource, windows: BlendWindow[], budget: number, at: number, span: number, message: string) => {
+    const rounds: Array<{ round: number; key: string; evaluations: number; score: number }> = [];
+    const ti = performance.now();
     const r = improve(plan, { windows, source: 'optimizer' }, {
       ...o.moves, maxEvaluations: budget, ...(o.lockAge != null ? { lockPreTaxBeforeAge: o.lockAge } : {}),
       onEvaluation: (n) => progress(at + span * Math.min(1, n / budget), message),
+      ...(o.onImprove ? { onRound: (round: number, ws: BlendWindow[], evaluations: number, score: number) => rounds.push({ round, key: JSON.stringify(ws), evaluations, score }) } : {}),
     });
+    o.onImprove?.(source, r, rounds, (performance.now() - ti) / 1000);
     evaluations += r.evaluations;
     const c = fromImprove(source, r);
     add(c, { evaluations: r.evaluations, converged: r.converged });

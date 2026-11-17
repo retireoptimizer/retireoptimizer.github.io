@@ -30,6 +30,8 @@ describe('improve', () => {
     expect(b.score).toBe(a.auditedScore);
     expect(b.windows).toEqual(a.policy.windows);
     expect(b.moves.map((m) => m.description)).toEqual(a.moves.map((m) => m.description));
+    // Same moves as the audit, but the final round's repeats are memo hits, not projections.
+    expect(b.projections).toBeLessThan(0.95 * b.evaluations);
   });
 
   it('covers the years where only Person B is retired', () => {
