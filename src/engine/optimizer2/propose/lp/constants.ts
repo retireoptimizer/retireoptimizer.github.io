@@ -22,6 +22,7 @@ import { taxAdjustedRates } from '../../../taxAdjusted';
 import { resolveStrategy } from '../../../strategy/resultSettings';
 import { stateTax } from '../../../stateTax';
 import { rmdDivisor, rmdStartAgeForDob } from '../../../rmd';
+import { federalPovertyLevel } from '../../../aca';
 
 /** Quantities that enter as reference-row constants until the model covers them. */
 export type FrozenKind = 'taxableSS' | 'ltcgTax' | 'irmaa' | 'niit' | 'seniorBonus' | 'aca' | 'stateTax';
@@ -37,7 +38,9 @@ export interface YearConstants {
   /** Draws, conversion and cash as realized by the reference (fixed in years without decisions). */
   ref: { wT: number; wTr: number; wR: number; cv: number; taxFromBrok: number;
     /** Cash the year did not fund (−residual when negative): sub-cent top-up drift or a shortfall. */
-    deficit: number };
+    deficit: number;
+    /** ACA MAGI (P:1432): the model's tangent point for the premium's convex bands. */
+    acaMagi: number };
   /** Standard deduction incl. the charity deduction, excluding the senior bonus. */
   stdD: number;
   ss: number;
@@ -69,6 +72,9 @@ export interface YearConstants {
    *  still counts; a Single survivor B is passed as both filer and spouse). 0 outside 2025–2028. */
   sbBase: number;
   sbRate: number;
+  /** ACA (P:924-933): benchmark premium × IF × covered people (0: no premium this year), FPL × IF,
+   *  and whether APTC applies (`acaNoSubsidy` off). */
+  aca: { P: number; F: number; subsidy: boolean };
   frozen: Record<FrozenKind, number>;
 }
 
@@ -215,6 +221,7 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
         // Year-end residual (P:1243-1246), frozen cash flows included.
         deficit: Math.max(0, -(r.totalSS + r.otherIncome + r.distributedCash + r.rmd + r.wdTax + r.wdTrd + r.wdRth
           - r.netSpend - r.fedTax - r.stateTaxAmt - r.irmaa - r.niit - r.acaPremium + resid.cash)),
+        acaMagi: r.acaMagi,
       },
       stdD: r.stdDeduction - r.seniorBonus,
       ss: r.totalSS,
@@ -236,6 +243,13 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
       resid,
       sbBase,
       sbRate,
+      aca: {
+        P: !a.modelACA || a.acaBenchmarkPremium <= 0 ? 0 : a.acaBenchmarkPremium * r.inflationFactor * (
+          (aliveA && r.ageA >= (a.acaStartAgeA ?? retireAgeA) && r.ageA < 65 ? 1 : 0)
+          + (aliveB && r.ageB !== undefined && r.ageB >= (a.acaStartAgeB ?? retireAgeB) && r.ageB < 65 ? 1 : 0)),
+        F: federalPovertyLevel(a.acaHouseholdSize) * r.inflationFactor,
+        subsidy: !a.acaNoSubsidy,
+      },
       frozen: {
         taxableSS,
         ltcgTax: r.fedTax - ordTax,

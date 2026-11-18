@@ -32,7 +32,7 @@ describe('proposeSolve', () => {
     expect(r.score).toBeGreaterThan(proj.endTaxAdjustedReal + 1_000); // Z58 has room (spike: +$3.2K)
     expect(r.passes.length).toBeGreaterThanOrEqual(1);
     expect(r.passes.length).toBeLessThanOrEqual(PROPOSE_DEFAULTS.maxPasses);
-    expect(r.frozenKinds).toEqual(expect.arrayContaining(['aca']));
+    expect(r.frozenKinds).toEqual([]); // ACA exact since P3.5
     expect(r.lp!.value(r.values, 'T_0')).toBeCloseTo(c.T0, 0);
   }, 30_000);
 

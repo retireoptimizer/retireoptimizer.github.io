@@ -3,8 +3,8 @@
  *  Exact: balances and timing, RMD (fixed rate per pre-tax dollar), dividends and basis (fixed gain
  *  fraction), ordinary brackets with deduction absorption, taxable Social Security (§86 segments),
  *  LTCG stacking bands, IRMAA tiers on the two-year lookback, state tax (flat and bracketed
- *  profiles), NIIT and the OBBBA senior bonus (one binary per year each, P2.4), and the same-year
- *  cash balance. ACA enters as a reference-row constant (`frozenKinds`) until P3.5. Unmodeled
+ *  profiles), NIIT and the OBBBA senior bonus (one binary per year each, P2.4), the ACA premium
+ *  after APTC (P3.5), and the same-year cash balance. Unmodeled
  *  plan features enter as per-year residuals from the reference (`YearConstants.resid`, D8).
  *
  *  Non-convex pieces use binaries only where the minimizer would otherwise fill out of order, and
@@ -13,7 +13,7 @@
 import {
   FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, LTCG_BRACKETS_MFJ, LTCG_BRACKETS_SINGLE,
   IRMAA_TIERS_MFJ, IRMAA_TIERS_SINGLE, NIIT_RATE, NIIT_THRESHOLD_MFJ, NIIT_THRESHOLD_SINGLE,
-  SENIOR_BONUS_PHASEOUT_START_MFJ, SENIOR_BONUS_PHASEOUT_START_SINGLE,
+  SENIOR_BONUS_PHASEOUT_START_MFJ, SENIOR_BONUS_PHASEOUT_START_SINGLE, ACA_PCT_BANDS,
 } from '../../../taxConstants';
 import { taxableSocialSecurity } from '../../../tax';
 import { STATE_PROFILES } from '../../../stateTax';
@@ -59,6 +59,11 @@ export const V = {
   niitBranch: (t: number) => `niz0_${t}`,
   sb: (t: number) => `sb_${t}`,
   sbOut: (t: number) => `sbz0_${t}`,
+  aca: (t: number) => `aca_${t}`,
+  acaSeg: (j: number, t: number) => `acd${j}_${t}`,
+  /** ACA MAGI has passed breakpoint j (cumulative, like `irz`). */
+  acaBp: (j: number, t: number) => `acz${j}_${t}`,
+  acaBand: (j: number, t: number) => `acp${j}_${t}`,
   /** 1 = the year draws, 0 = it may sweep a surplus (never both, P:956 vs P:1362). */
   drawOn: (t: number) => `suz0_${t}`,
   /** Tax-from-brokerage pull (P:952): income surplus left after spending, its regime, taxable exhausted. */
@@ -102,6 +107,12 @@ const IRMAA_STRICT = 0.01;
  *  a pre-tax balance that moved: ~$190 on I), which crosses a $1,000+ surcharge two years later
  *  (P3.1: Z58+r, Z65, I). Costs a few dollars of bracket room per year. Fixed mode stays exact. */
 const IRMAA_FREE_MARGIN = 250;
+/** Same rule at the ACA cliffs, on the cheaper side of each step (below 1.33F and the 4F cliff,
+ *  above F); kinks need none. */
+const ACA_FREE_MARGIN = 250;
+/** Tangent points per convex ACA band segment (ends included), plus the reference MAGI. Worst
+ *  underestimate between them s·h²/(4F): about $4 a year at h = w/4. */
+const ACA_TANGENTS = 5;
 
 export const fedBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE);
 const ltcgBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? LTCG_BRACKETS_MFJ : LTCG_BRACKETS_SINGLE);
@@ -206,7 +217,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
   const lp = new LpBuilder();
   const N = c.years.length;
   const sm = stateMode(c);
-  const frozen = new Set<FrozenKind>(['aca']);
+  const frozen = new Set<FrozenKind>();
   const ub = yearBounds(c);
 
   for (let t = 0; t <= N; t++) {
@@ -292,6 +303,19 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     magiTerms.push([...fill, [1, V.u(t)], ...gainTerms, [k.exemptInt, T]]);
     magiConst.push(y.exemptStream);
 
+    // ACA premium (P:924-933): ACA MAGI = IRMAA MAGI + non-taxable SS. Bounds: draws, conversions
+    // and gains ≥ the residual constants; ord − tSS ≤ the ord bound less its 0.85·SS. A column only
+    // in subsidized years (`acaTerm`): elsewhere the premium is a constant (0, or P without APTC), so
+    // a plan without ACA keeps its LP text, and with it HiGHS's node-limited search path.
+    const acaVar = y.aca.P > 0 && y.aca.subsidy;
+    const acaConst = y.aca.P > 0 && !y.aca.subsidy ? y.aca.P : 0;
+    const acaTerm: Terms = acaVar ? [[-1, V.aca(t)]] : [];
+    if (acaVar) {
+      lp.addVar(V.aca(t));
+      addAca(lp, t, y, [...magiTerms[t], [-1, V.tSS(t)]], magiConst[t] + y.ss,
+        y.otherTaxable + y.exemptStream + y.ss + rs.ord + rs.ltcg, ub[t].magi + 0.15 * y.ss, !!opts.fixDecisions);
+    }
+
     // IRMAA (P:994-997): tier of MAGI two years back (same year for t < 2), current year's IF.
     lp.addVar(V.irmaa(t));
     if (y.n65 === 0) lp.fix(V.irmaa(t), 0);
@@ -304,14 +328,14 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     lp.addVar(V.st(t));
     addStateTax(lp, t, c, y, sm, k, preTaxOut, gainTerms);
 
-    if (decide) addDrawOrSweep(lp, t, c, y, ub[t].wealth, rs);
+    if (decide) addDrawOrSweep(lp, t, c, y, ub[t].wealth, rs, acaConst);
 
     // Cash (P:1243-1246): every inflow and draw pays spending and all taxes; the rest is swept.
     lp.addRow(`cash_${t}`, [
       [1, wT], [1, wTr], [1, wR], [k.dist, T], [y.rmdK, Tr],
-      [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], [-1, V.sur(t)], [1, V.drift(t)],
-    ], '=', y.spend + y.frozen.aca + rs.st - rs.cash - y.ss - y.otherGross);
-    if (decide && c.payTaxFromBrokerage) addTaxFromBrokerage(lp, t, c, y, ub[t], gTn);
+      [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], ...acaTerm, [-1, V.sur(t)], [1, V.drift(t)],
+    ], '=', y.spend + acaConst + rs.st - rs.cash - y.ss - y.otherGross);
+    if (decide && c.payTaxFromBrokerage) addTaxFromBrokerage(lp, t, c, y, ub[t], gTn, acaTerm, acaConst);
   }
 
   // Objective (spec §5.4, P:1406): R + min(B, T) + (T − min)(1 − ltcgRate) + Tr(1 − ordRate), real.
@@ -334,12 +358,12 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
  *  sweeps the excess back to taxable (filling a low bracket from pre-tax, a basis step-up) proposes
  *  what no policy can realize. Without draws the sweep is at most the year's non-draw cash less
  *  spending (taxes ≥ 0); where that bound is ≤ 0 the sweep is 0 and no binary is needed. */
-function addDrawOrSweep(lp: LpBuilder, t: number, c: PlanConstants, y: YearConstants, W: number, rs: YearConstants['resid']): void {
+function addDrawOrSweep(lp: LpBuilder, t: number, c: PlanConstants, y: YearConstants, W: number, rs: YearConstants['resid'], acaConst: number): void {
   const k = taxableCoefs(c, y);
   const pos = (x: number) => Math.max(0, x);
   const g = Math.max(y.gT, y.gTr, y.gR, 0);
   const preTaxUb = W * (1 + g);
-  const surUb = k.dist * W * (1 + g) + y.rmdK * preTaxUb + DRIFT_MAX + y.ss + y.otherGross + pos(rs.cash) + pos(-rs.st) - y.spend - y.frozen.aca;
+  const surUb = k.dist * W * (1 + g) + y.rmdK * preTaxUb + DRIFT_MAX + y.ss + y.otherGross + pos(rs.cash) + pos(-rs.st) - y.spend - acaConst;
   if (surUb <= 0) { lp.fix(V.sur(t), 0); return; }
   const drawUb = W * (1 + g) + y.cTax + y.cTrad + y.cRoth + pos(rs.avT) + pos(rs.avTr) + pos(rs.avR);
   const z = lp.addBinary(V.drawOn(t));
@@ -355,7 +379,7 @@ function addDrawOrSweep(lp: LpBuilder, t: number, c: PlanConstants, y: YearConst
  *  and, only in years where non-draw cash can both exceed and fall short of spending, `taz` (A > 0).
  *  Non-draw cash uses the frozen cash residual (HSA, TIPS, lump sums) as the engine's income-for-tax
  *  terms. */
-function addTaxFromBrokerage(lp: LpBuilder, t: number, c: PlanConstants, y: YearConstants, b: YearBounds, gTn: number): void {
+function addTaxFromBrokerage(lp: LpBuilder, t: number, c: PlanConstants, y: YearConstants, b: YearBounds, gTn: number, acaTerm: Terms, acaConst: number): void {
   const k = taxableCoefs(c, y);
   const rs = y.resid;
   const pos = (x: number) => Math.max(0, x);
@@ -376,12 +400,12 @@ function addTaxFromBrokerage(lp: LpBuilder, t: number, c: PlanConstants, y: Year
       lp.addRow(`tfa0_${t}`, [[1, A], [-eUb, a]], '<=', 0);
     }
   }
-  // Taxes: fed + st + irmaa + niit + frozen (state residual, ACA).
-  const taxConst = rs.st + y.frozen.aca;
-  const taxUb = b.magi + 12 * 2 * y.IF * 1_000 + pos(taxConst);
+  // Taxes: fed + st + irmaa + niit + ACA (a column, or a constant without APTC) + the state residual.
+  const taxConst = rs.st + acaConst;
+  const taxUb = b.magi + 12 * 2 * y.IF * 1_000 + (acaTerm.length ? y.aca.P : 0) + pos(taxConst);
   const z = lp.addBinary(V.tfExhausted(t));
   // Not exhausted: wT ≥ taxes − A (wT ≥ 0 already). Exhausted: wT = availability (row avT bounds it above).
-  lp.addRow(`tfp_${t}`, [[1, V.wT(t)], [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], [1, A], [taxUb, z]], '>=', taxConst);
+  lp.addRow(`tfp_${t}`, [[1, V.wT(t)], [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], ...acaTerm, [1, A], [taxUb, z]], '>=', taxConst);
   const avUb = W + y.cTax + pos(rs.avT);
   lp.addRow(`tfx_${t}`, [[1, V.wT(t)], [-gTn, V.T(t)], [-avUb, z]], '>=', y.cTax + rs.avT - avUb);
 }
@@ -473,6 +497,93 @@ function addNiit(lp: LpBuilder, t: number, y: YearConstants, magiUb: number, nii
   const m2 = NIIT_RATE * thr;
   lp.addRow(`nim_${t}`, [...magiRow, [m1, z]], '>=', -NIIT_RATE * thr);
   lp.addRow(`nii_${t}`, [[1, V.niit(t)], ...nii.map(([c, v]) => [-NIIT_RATE * c, v] as const), [-m2, z]], '>=', -m2);
+}
+
+/** One regime of the ACA premium over ACA MAGI M, from `lo` up to the next regime's `lo`: a
+ *  constant, or c(M) = M·(pL + s·(M/F − rL)) inside an applicable-percentage band. `lowerOwns`: M =
+ *  lo still belongs to the regime below (only at 0: the engine charges 0 for MAGI ≤ 0). */
+export interface AcaRegime { lo: number; lowerOwns: boolean; v?: number; quad?: { pL: number; s: number; rL: number; F: number } }
+
+export const acaRegimeValue = (g: AcaRegime, M: number): number =>
+  g.quad ? M * (g.quad.pL + g.quad.s * (M / g.quad.F - g.quad.rL)) : g.v!;
+
+/** aca.ts as regimes: 0 up to M = 0, P below F, 0 in the Medicaid range, min(P, c(M)) across the
+ *  bands from 1.33F (the band is cut at M* where c reaches P), P from min(M*, 4F) up. */
+export function acaRegimes(P: number, F: number): AcaRegime[] {
+  const out: AcaRegime[] = [
+    { lo: -Infinity, lowerOwns: false, v: 0 },
+    { lo: 0, lowerOwns: true, v: P },
+    { lo: F, lowerOwns: false, v: 0 },
+  ];
+  for (const [rL, rH, pL, pH] of ACA_PCT_BANDS) {
+    if (rL < 1.33) continue; // the Medicaid range returns before the band lookup (aca.ts:56)
+    const quad = { pL, s: (pH - pL) / (rH - rL), rL, F };
+    const g: AcaRegime = { lo: rL * F, lowerOwns: false, quad };
+    if (acaRegimeValue(g, rL * F) >= P) { out.push({ lo: rL * F, lowerOwns: false, v: P }); return out; }
+    out.push(g);
+    if (acaRegimeValue(g, rH * F) >= P) {
+      // c(M) = P: (s/F)·M² + (pL − s·rL)·M − P = 0, increasing root.
+      const a = quad.s / F, b = pL - quad.s * rL;
+      const mStar = a > 0 ? (-b + Math.sqrt(b * b + 4 * a * P)) / (2 * a) : P / b;
+      out.push({ lo: mStar, lowerOwns: false, v: P });
+      return out;
+    }
+  }
+  out.push({ lo: 4 * F, lowerOwns: false, v: P });
+  return out;
+}
+
+/** ACA premium, incremental over the breakpoints M can reach in [mLb, mUb]: M = mLb + Σ δ_j,
+ *  δ_j ∈ [0, w_j], one cumulative binary z_j per breakpoint pinned both ways (δ_{j−1} ≥ w·z_j,
+ *  δ_j ≤ w·z_j), so steps of either sign (the drop at F) are safe. aca = f(mLb) + Σ step_j·z_j +
+ *  Σ π_j, π_j ≥ tangents of the segment's convex increment g(δ) = c(a + δ) − c(a) (g(0) = 0, so
+ *  no big-M), exact at the reference MAGI. Cliff margins: strict in fixed mode, ACA_FREE_MARGIN on
+ *  the cheaper side in free mode. */
+function addAca(lp: LpBuilder, t: number, y: YearConstants, M: Terms, mConst: number, mLb: number, mUb: number, fixed: boolean): void {
+  const regs = acaRegimes(y.aca.P, y.aca.F);
+  const at = (x: number) => {
+    let r = 0;
+    regs.forEach((g, i) => { if (g.lo < x || (g.lo === x && !g.lowerOwns)) r = i; });
+    return r;
+  };
+  const r0 = at(mLb);
+  const segs = [{ a: mLb, reg: r0 }];
+  for (let i = r0 + 1; i < regs.length && regs[i].lo < mUb; i++) segs.push({ a: regs[i].lo, reg: i });
+  const w = segs.map((s, j) => Math.max(0, (j + 1 < segs.length ? segs[j + 1].a : Math.max(mUb, mLb)) - s.a));
+  const d = segs.map((_, j) => lp.addVar(V.acaSeg(j, t), 0, w[j]));
+  lp.addRow(`acm_${t}`, [...M, ...d.map((n) => [-1, n] as const)], '=', mLb - mConst);
+
+  const terms: Array<readonly [number, string]> = [[1, V.aca(t)]];
+  segs.forEach((s, j) => {
+    const g = regs[s.reg];
+    if (j > 0) {
+      const bp = s.a;
+      const raw = acaRegimeValue(g, bp) - acaRegimeValue(regs[segs[j - 1].reg], bp);
+      const step = Math.abs(raw) > 1e-6 ? raw : 0; // bands meet continuously at their kinks
+      const z = lp.addBinary(V.acaBp(j - 1, t));
+      lp.addRow(`acf${j}_${t}`, [[1, d[j - 1]], [-w[j - 1], z]], '>=', 0);
+      lp.addRow(`aco${j}_${t}`, [[1, d[j]], [-w[j], z]], '<=', 0);
+      const mLo = (g.lowerOwns ? 0 : IRMAA_STRICT) + (!fixed && step > 0 ? ACA_FREE_MARGIN : 0);
+      const mHi = (g.lowerOwns ? IRMAA_STRICT : 0) + (!fixed && step < 0 ? ACA_FREE_MARGIN : 0);
+      if (mLo > 0) lp.addRow(`acl${j}_${t}`, [[1, d[j - 1]], [-mLo, z]], '<=', w[j - 1] - mLo);
+      if (mHi > 0) lp.addRow(`ach${j}_${t}`, [[1, d[j]], [-mHi, z]], '>=', 0);
+      if (step !== 0) terms.push([-step, z]);
+    }
+    if (!g.quad || w[j] <= 0) return;
+    const p = lp.addVar(V.acaBand(j, t));
+    terms.push([-1, p]);
+    const c0 = acaRegimeValue(g, s.a);
+    const { pL, s: sl, rL, F } = g.quad;
+    const pts = new Set(Array.from({ length: ACA_TANGENTS }, (_, i) => (w[j] * i) / (ACA_TANGENTS - 1)));
+    const ref = y.ref.acaMagi - s.a;
+    if (ref > 0 && ref < w[j]) pts.add(ref);
+    [...pts].forEach((x, i) => {
+      const slope = pL + sl * (2 * (s.a + x) / F - rL);
+      // π ≥ g(x) + g'(x)(δ − x)
+      lp.addRow(`act${j}_${i}_${t}`, [[1, p], [-slope, d[j]]], '>=', acaRegimeValue(g, s.a + x) - c0 - slope * x);
+    });
+  });
+  lp.addRow(`acv_${t}`, terms, '=', acaRegimeValue(regs[r0], mLb));
 }
 
 /** IRMAA as cumulative tier indicators: z_j = 1 iff MAGI ≥ top_j·IF (j = 0..4). The minimizer keeps

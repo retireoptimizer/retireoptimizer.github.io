@@ -71,7 +71,7 @@ describe('linearizationPasses', () => {
       expect(Number.isFinite(p.engineScore)).toBe(true);
       expect(Math.abs(p.scoreGap)).toBeLessThan(Math.max(1_000, 0.01 * p.engineScore));
     }
-    expect(r.coverage.frozenKinds).toEqual(expect.arrayContaining(['aca']));
+    expect(r.coverage.frozenKinds).toEqual([]); // ACA exact since P3.5
   }, 60_000);
 
   it('is deterministic', () => {

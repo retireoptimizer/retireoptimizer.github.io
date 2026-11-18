@@ -9,10 +9,11 @@ import { pinDate, unpinDate } from '../../../__regression__/snapshotUtil';
 import { handPlan, yearlyPolicy } from '../../../__golden/lpFidelityCases';
 import { runProjection } from '../../../projection';
 import { taxableSocialSecurity } from '../../../tax';
+import { acaNetPremium, federalPovertyLevel } from '../../../aca';
 import { loadHighs, setHighsLoader } from './solve';
 import { nodeHighsLoader } from './highsNode';
 import { fidelity, type FidelityResult } from './fidelity';
-import { ssSegments, orderingNeeded } from './model';
+import { ssSegments, orderingNeeded, acaRegimes, acaRegimeValue } from './model';
 
 pinDate();
 afterAll(unpinDate);
@@ -53,6 +54,31 @@ describe('ssSegments', () => {
     expect(orderingNeeded([0, 0.5, 0.85])).toEqual([false, false]);
     expect(orderingNeeded([0, 0.5, 0.85, 0])).toEqual([false, true, true]);
     expect(orderingNeeded([0, 0.5, 0, 0.85, 0])).toEqual([false, true, true, true]);
+  });
+});
+
+describe('acaRegimes', () => {
+  const at = (P: number, F: number, M: number) => {
+    const regs = acaRegimes(P, F);
+    let r = 0;
+    regs.forEach((g, i) => { if (g.lo < M || (g.lo === M && !g.lowerOwns)) r = i; });
+    return acaRegimeValue(regs[r], M);
+  };
+  it('matches acaNetPremium across every regime, capped and uncapped', () => {
+    for (const hh of [1, 2, 4]) {
+      for (const IF of [1, 1.37]) {
+        const F = federalPovertyLevel(hh) * IF;
+        for (const P of [1_500, 3_000, 6_000, 18_000, 40_000]) {
+          for (let r = -0.1; r <= 5; r += 0.0137) {
+            const M = r * F;
+            expect(at(P, F, M)).toBeCloseTo(acaNetPremium({ magi: M, householdSize: hh, annualBenchmarkPremium: P, inflationFactor: IF }), 6);
+          }
+          for (const r of [0, 1, 1.33, 1.5, 2, 2.5, 3, 4]) {
+            expect(at(P, F, r * F)).toBeCloseTo(acaNetPremium({ magi: r * F, householdSize: hh, annualBenchmarkPremium: P, inflationFactor: IF }), 6);
+          }
+        }
+      }
+    }
   });
 });
 
@@ -134,6 +160,30 @@ describe('LP pieces on hand plans', () => {
       expect(rows[1].filingStatus).toBe('Single');
       expect(rows[1].seniorBonus).toBe(12_000); // two people's bonus on a Single return
       expect(rows[2].seniorBonus).toBeCloseTo(12_000 - 0.12 * (rows[2].magi - 75_000), 6); // both rates, Single threshold
+    }
+  });
+
+  it('ACA: below FPL, Medicaid, every band, the P cap and the 4F cliff, single and MFJ', () => {
+    // MAGI = conversion only: no SS, no dividends, no returns (full-basis taxable draws stay gain-free), no inflation.
+    for (const [couple, benchmark, ratios] of [
+      [true, 9_000, [0.5, 1.1, 1.4, 1.7, 2.2, 2.7, 3.5, 4.5, 0.3]],
+      [false, 3_000, [0.5, 1.2, 1.4, 1.6, 1.8, 2.1, 2.4, 4.5, 0.3]], // M* ≈ 2.36F
+    ] as const) {
+      const base = handPlan({ age: 55, years: 9, ss: 0, couple, taxable: 2_000_000, basisPct: 1, divYield: 0, returns: 0, inflation: 0, spend: 60_000 });
+      const hh = couple ? 2 : 1;
+      const plan: Plan = { ...base, assumptions: { ...base.assumptions, modelACA: true, acaBenchmarkPremium: benchmark, acaHouseholdSize: hh, acaNoSubsidy: false } };
+      const F = federalPovertyLevel(hh);
+      const { f, rows } = check(plan, yearlyPolicy(55, ratios.map((r) => Math.round(r * F)), [1, 0, 0]));
+      for (const y of f.years) expect(y.aca[1]).toBeCloseTo(y.aca[0], 2);
+      const P = benchmark * hh;
+      const kinds = rows.map((r) => {
+        const x = r.acaMagi / F;
+        return r.acaPremium === P ? (x < 1 ? 'poor' : 'full') : r.acaPremium === 0 ? 'medicaid' : 'band';
+      });
+      expect(kinds).toContain('poor');
+      expect(kinds).toContain('medicaid');
+      expect(kinds.filter((k) => k === 'band').length).toBeGreaterThanOrEqual(4);
+      expect(kinds).toContain('full'); // MFJ: past 4F; single: capped at P inside the bands
     }
   });
 

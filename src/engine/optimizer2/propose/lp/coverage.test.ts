@@ -48,7 +48,7 @@ describe('frozen-constant residuals', () => {
       const policy = LP_GOLDEN_POLICIES.mixedConv40k(plan.personA.retirementAge);
       const proj = runProjection(plan, { policy });
       const c = extractConstants(plan, proj);
-      const cov = coverage(plan, c, ['aca'], { rows: proj.rows, policy });
+      const cov = coverage(plan, c, [], { rows: proj.rows, policy });
       for (const v of Object.values(cov.residual)) expect(v).toBeLessThanOrEqual(0.01);
       expect(Math.abs(c.scoreOffset)).toBeLessThanOrEqual(0.01);
       expect(c.checks.cash).toBeLessThanOrEqual(0.01);

@@ -77,10 +77,31 @@ describe('LP fidelity — zeroReturnSingle (spec §8)', () => {
     }
   }
 
-  it('records which quantities were frozen from the reference', () => {
+  // P3.5: every full-set plan whose reference pays an ACA premium, whatever else it holds (residuals
+  // are exact at the reference), premium exact per year.
+  const aca = fullScenarios().flatMap((sc) => {
+    const plan = sc.plan();
+    const rows = runProjection(plan, { policy: LP_GOLDEN_POLICIES.crude(plan.personA.retirementAge) }).rows;
+    return rows.some((r) => r.acaPremium > 0) ? [{ id: sc.id, plan }] : [];
+  });
+
+  it('covers the ACA plans', () => expect(aca.length).toBeGreaterThanOrEqual(8));
+
+  for (const { id, plan } of aca) {
+    for (const [qn, pol] of Object.entries(LP_GOLDEN_POLICIES)) {
+      it(`full set ${id} (aca) · ${qn}`, () => {
+        const f = fidelity(highs, plan, pol(plan.personA.retirementAge));
+        expect(f.status).toBe('optimal');
+        expect(f.pass, JSON.stringify(f.worst)).toBe(true);
+        for (const y of f.years) expect(Math.abs(y.aca[1] - y.aca[0])).toBeLessThanOrEqual(0.01);
+      });
+    }
+  }
+
+  it('freezes no quantity from the reference (ACA exact since P3.5)', () => {
     const plan = plans['Z58'];
     const f = fidelity(highs, plan, LP_REFERENCE_POLICIES.crude(58));
-    expect([...f.frozenKinds].sort()).toEqual(['aca']);
+    expect(f.frozenKinds).toEqual([]);
   });
 
   it('is sensitive: a $500 error in one year shows up as a $500 balance mismatch', () => {
