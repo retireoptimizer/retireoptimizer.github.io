@@ -15,6 +15,7 @@ import { optimizerOwnsConversions } from '../../../strategy/optimizerInput';
 import { decisionYears } from '../../core/years';
 import { extractConstants, type PlanConstants } from './constants';
 import { coverage, type Coverage } from './coverage';
+import { bracketFillSizing } from './convSizing';
 import { proposeSolve, type ProposeOptions } from './search';
 import type { LpStatus } from './solve';
 import { drawTargets, realize, type RealizeOptions, type RealizeResult } from './realize';
@@ -86,7 +87,8 @@ export function crudeReference(plan: Plan): BlendPolicy {
 export function linearizationPasses(highs: Highs, plan: Plan, reference: BlendPolicy, opts: PassesOptions = {}): PassesResult {
   const o = { ...PASSES_DEFAULTS, ...opts };
   const owns = optimizerOwnsConversions(plan.conversion);
-  const model = { fixConversions: !owns };
+  // Mode-owned bracket-fill: the plan's sizing, measured at each linearization reference.
+  const modelAt = (x: Candidate, cx: PlanConstants) => ({ fixConversions: !owns, ...(owns ? {} : { convSizing: bracketFillSizing(plan, x.policy, x.proj, cx) }) });
   const t0 = performance.now();
 
   const ref = candidate(reference, runProjection(plan, { policy: reference }));
@@ -95,6 +97,7 @@ export function linearizationPasses(highs: Highs, plan: Plan, reference: BlendPo
   let at: Candidate = ref;
   let c: PlanConstants = extractConstants(plan, at.proj);
   let cov: Coverage = coverage(plan, c, [], { rows: at.proj.rows, policy: at.policy });
+  let model = modelAt(at, c);
   let prevScore = ref.score;
   let start: ReadonlyMap<string, number> | undefined;
   const passes: PassRecord[] = [];
@@ -134,6 +137,7 @@ export function linearizationPasses(highs: Highs, plan: Plan, reference: BlendPo
     if (!gained) { stop = 'noGain'; break; }
     at = cand;
     c = extractConstants(plan, at.proj);
+    model = modelAt(at, c);
     start = r.values;
   }
 

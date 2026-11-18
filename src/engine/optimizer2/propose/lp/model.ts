@@ -19,6 +19,7 @@ import { taxableSocialSecurity } from '../../../tax';
 import { STATE_PROFILES } from '../../../stateTax';
 import { LpBuilder, type Terms } from './lpText';
 import type { FrozenKind, PlanConstants, YearConstants } from './constants';
+import type { ConvSizing } from './convSizing';
 
 export interface ModelOptions {
   /** Fix every decision to the reference's realized draws and conversion (fidelity, spec §8). The
@@ -29,6 +30,10 @@ export interface ModelOptions {
   /** Fix each year's conversion to the reference's (mode-owned conversions: the plan's own mode
    *  sizes them, so they are a frozen constant refreshed by every linearization pass). */
   fixConversions?: boolean;
+  /** Mode-owned bracket-fill (P3.5): per year, the plan's sizing linearized at the reference
+   *  (`bracketFillSizing`). A year with a sizing gets cv = clamp(H(draws, balances)) in place of the
+   *  frozen conversion; `'fixed'` and null years stay frozen under `fixConversions`. */
+  convSizing?: Array<ConvSizing | 'fixed' | null>;
 }
 
 export interface BuiltModel {
@@ -64,6 +69,10 @@ export const V = {
   /** ACA MAGI has passed breakpoint j (cumulative, like `irz`). */
   acaBp: (j: number, t: number) => `acz${j}_${t}`,
   acaBand: (j: number, t: number) => `acp${j}_${t}`,
+  /** Mode-owned bracket-fill: the sizing's headroom H, H > 0, H > the pre-tax cap. */
+  cvH: (t: number) => `cvh_${t}`,
+  cvOn: (t: number) => `cvz0_${t}`,
+  cvCap: (t: number) => `cvz1_${t}`,
   /** 1 = the year draws, 0 = it may sweep a surplus (never both, P:956 vs P:1362). */
   drawOn: (t: number) => `suz0_${t}`,
   /** Tax-from-brokerage pull (P:952): income surplus left after spending, its regime, taxable exhausted. */
@@ -243,7 +252,11 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     const decide = y.eitherRetired && !opts.fixDecisions;
     if (!decide) {
       lp.fix(wT, y.ref.wT); lp.fix(wTr, y.ref.wTr); lp.fix(wR, y.ref.wR); lp.fix(cv, y.ref.cv);
-    } else if (opts.fixConversions) lp.fix(cv, y.ref.cv);
+    } else if (opts.fixConversions) {
+      const sz = opts.convSizing?.[t];
+      if (sz && sz !== 'fixed') addConvSizing(lp, t, y, sz, ub[t]);
+      else lp.fix(cv, y.ref.cv);
+    }
     lp.addVar(V.sur(t));
     lp.addVar(V.drift(t), 0, DRIFT_MAX);
     if (opts.fixDecisions) lp.fix(V.drift(t), y.ref.deficit);
@@ -584,6 +597,47 @@ function addAca(lp: LpBuilder, t: number, y: YearConstants, M: Terms, mConst: nu
     });
   });
   lp.addRow(`acv_${t}`, terms, '=', acaRegimeValue(regs[r0], mLb));
+}
+
+/** Mode-owned bracket-fill conversion (P3.5): cv = max(0, H), or min(cap, H) where the reference
+ *  sat on the pre-tax cap, H linear in the year's draws and start balances around the reference.
+ *  The window split is p_k = w_k / D over the blend draws (`realize`), linearized at the
+ *  reference: Δp_k = (Δw_k − p_k·ΔD) / D with the tax-from-brokerage pull held at the reference.
+ *  Big-Ms from H's range over the variables' bounds. */
+function addConvSizing(lp: LpBuilder, t: number, y: YearConstants, s: ConvSizing, b: YearBounds): void {
+  const cv = V.cv(t);
+  const D = s.D >= 1 ? s.D : Infinity; // no draws at the reference: the split carries no slope
+  const cTr = (s.hTr * (1 - s.pTr) - s.hR * s.pR) / D;
+  const cR = (s.hR * (1 - s.pR) - s.hTr * s.pTr) / D;
+  const cT = (-s.hTr * s.pTr - s.hR * s.pR) / D;
+  const terms: Array<readonly [number, string]> = [[cT, V.wT(t)], [cTr, V.wTr(t)], [cR, V.wR(t)], [s.aT, V.T(t)], [s.aTr, V.Tr(t)]];
+  const k = s.H - cT * y.ref.wT - cTr * y.ref.wTr - cR * y.ref.wR - s.aT * s.T - s.aTr * s.Tr;
+  // Range of H: each term at the end of its variable's range that lowers / raises it.
+  const g = Math.max(y.gT, y.gTr, y.gR, 0);
+  const hi = (v: string) => (v === V.Tr(t) ? b.preTax : v === V.T(t) ? b.wealth : b.wealth * (1 + g) + y.cTax + y.cTrad + y.cRoth);
+  const hLb = k + terms.reduce((a, [c, v]) => a + Math.min(0, c * hi(v)), 0);
+  const hUb = k + terms.reduce((a, [c, v]) => a + Math.max(0, c * hi(v)), 0);
+  const H = lp.addVar(V.cvH(t), hLb, hUb);
+  lp.addRow(`cvh_${t}`, [[1, H], ...terms.map(([c, v]) => [-c, v] as const)], '=', k);
+  if (s.capped) {
+    // cv = min(K, H), K = pre-tax after growth and contributions, less the RMD (P:796).
+    const K: Terms = [[1 + y.gTr - y.rmdK, V.Tr(t)]];
+    const kUb = (1 + Math.max(y.gTr, 0)) * b.preTax + y.cTrad;
+    const M = Math.max(kUb, Math.abs(hLb), hUb);
+    const z = lp.addBinary(V.cvCap(t));
+    lp.addRow(`cvk_${t}`, [[1, cv], ...neg(K)], '<=', y.cTrad);
+    lp.addRow(`cvq_${t}`, [[1, cv], [-1, H]], '<=', 0);
+    lp.addRow(`cvK_${t}`, [[1, cv], ...neg(K), [-M, z]], '>=', y.cTrad - M);
+    lp.addRow(`cvQ_${t}`, [[1, cv], [-1, H], [M, z]], '>=', 0);
+    return;
+  }
+  if (hUb <= 0) { lp.fix(cv, 0); return; }
+  lp.addRow(`cvl_${t}`, [[1, cv], [-1, H]], '>=', 0);
+  if (hLb >= 0) { lp.addRow(`cvu_${t}`, [[1, cv], [-1, H]], '<=', 0); return; }
+  // cv = max(0, H): z = 1 where H > 0.
+  const z = lp.addBinary(V.cvOn(t));
+  lp.addRow(`cvu_${t}`, [[1, cv], [-1, H], [-hLb, z]], '<=', -hLb);
+  lp.addRow(`cvz_${t}`, [[1, cv], [-hUb, z]], '<=', 0);
 }
 
 /** IRMAA as cumulative tier indicators: z_j = 1 iff MAGI ≥ top_j·IF (j = 0..4). The minimizer keeps
