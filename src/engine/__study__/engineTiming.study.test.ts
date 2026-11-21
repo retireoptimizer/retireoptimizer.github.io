@@ -76,7 +76,7 @@ else if (shard != null) {
       `- v1: median ${f1(quant(v1, 0.5))} s, p95 ${f1(quant(v1, 0.95))}, max ${f1(Math.max(...v1))} (recorded in v1-full.json: median ${f1(quant(recV1, 0.5))}, p95 ${f1(quant(recV1, 0.95))}, max ${f1(Math.max(...recV1))}).`,
       `- v2: median ${f1(quant(v2, 0.5))} s, p95 ${f1(quant(v2, 0.95))}, max ${f1(Math.max(...v2))}; seeds stage median ${f1(quant(rows.map((r) => r.v2Seeds), 0.5))} s, LP stage median ${f1(quant(rows.map((r) => r.v2Lp), 0.5))} s.`,
       `- v2 / v1 per run: median ${quant(ratio, 0.5).toFixed(2)}×, p95 ${quant(ratio, 0.95).toFixed(2)}×; v2 faster on ${ratio.filter((x) => x < 1).length}/${rows.length}.`,
-      `- D3 (median ≤ v1: ${quant(v2, 0.5) <= quant(v1, 0.5) ? 'pass' : 'FAIL'}; p95 ≤ v1: ${quant(v2, 0.95) <= quant(v1, 0.95) ? 'pass' : 'FAIL'}; per-case max(1.2× v1, 60 s): ${breaches.length} breach(es)${breaches.length ? ` — ${breaches.map((r) => `${r.id} ${f1(r.v2)} s vs ${f1(cap(r))}`).join('; ')}` : ''}).`,
+      `- D3 (per-run v2 / v1 median ≤ 1.0×: ${quant(ratio, 0.5) <= 1 ? 'pass' : 'FAIL'}; p95 ≤ v1: ${quant(v2, 0.95) <= quant(v1, 0.95) ? 'pass' : 'FAIL'}; per-case max(1.2× v1, 60 s): ${breaches.length} breach(es)${breaches.length ? ` — ${breaches.map((r) => `${r.id} ${f1(r.v2)} s vs ${f1(cap(r))}`).join('; ')}` : ''}).`,
       '',
       '## Every run',
       '',
