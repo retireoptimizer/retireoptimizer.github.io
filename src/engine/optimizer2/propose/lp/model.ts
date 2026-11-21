@@ -34,6 +34,11 @@ export interface ModelOptions {
    *  (`bracketFillSizing`). A year with a sizing gets cv = clamp(H(draws, balances)) in place of the
    *  frozen conversion; `'fixed'` and null years stay frozen under `fixConversions`. */
   convSizing?: Array<ConvSizing | 'fixed' | null>;
+  /** Max Spending (P4.1, spec §5.5): every year's spending times a free multiplier m ∈ [mLb, mUb]
+   *  of the reference's (column `S` = m·SPEND_REF), maximized subject to the end value ≥ `legacy`
+   *  ($ real, the engine's `endTaxAdjustedReal`). Absent: spending is the reference's constant and
+   *  the LP text is unchanged. */
+  spend?: { mLb: number; mUb: number; legacy: number };
 }
 
 export interface BuiltModel {
@@ -91,7 +96,12 @@ export const V = {
   /** Constant column fixed at $1: carries residual constants inside shared expressions. */
   one: 'one',
   bEnd: 'bEnd',
+  /** Max Spending: m·SPEND_REF (a dollar-sized column, so the $K scaling keeps it near 100). */
+  S: 'spS',
 };
+
+/** Max Spending: the multiplier's column is m × this. */
+export const SPEND_REF = 100_000;
 
 /** Engine top-up drift: the top-up loop stops at a residual ≥ −$0.01 (P:1249), which is neither
  *  swept nor a shortfall. Free mode allows it per year, penalized above anything it could buy. */
@@ -236,6 +246,11 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
   }
   lp.fix(V.T(0), c.T0); lp.fix(V.B(0), c.B0); lp.fix(V.Tr(0), c.Tr0); lp.fix(V.R(0), c.R0);
   lp.addVar(V.one, 1, 1);
+  const sp = opts.spend;
+  if (sp) lp.addVar(V.S, sp.mLb * SPEND_REF, sp.mUb * SPEND_REF);
+  /** Spending this year: a constant, or the multiplier's term moved to the left-hand side. */
+  const spendConst = (y: YearConstants) => (sp ? 0 : y.spend);
+  const spendTerm = (y: YearConstants): Terms => (sp && y.spend !== 0 ? [[-y.spend / SPEND_REF, V.S]] : []);
   const constTerm = (v: number): Terms => (v !== 0 ? [[v, V.one]] : []);
   const slack = (name: string, r: number): Terms => (r < -RESID_SLACK_MIN ? [[1, lp.addVar(name, 0, -r)]] : []);
 
@@ -341,14 +356,14 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     lp.addVar(V.st(t));
     addStateTax(lp, t, c, y, sm, k, preTaxOut, gainTerms);
 
-    if (decide) addDrawOrSweep(lp, t, c, y, ub[t].wealth, rs, acaConst);
+    if (decide) addDrawOrSweep(lp, t, c, y, ub[t].wealth, rs, acaConst, sp ? y.spend * sp.mLb : y.spend);
 
     // Cash (P:1243-1246): every inflow and draw pays spending and all taxes; the rest is swept.
     lp.addRow(`cash_${t}`, [
       [1, wT], [1, wTr], [1, wR], [k.dist, T], [y.rmdK, Tr],
-      [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], ...acaTerm, [-1, V.sur(t)], [1, V.drift(t)],
-    ], '=', y.spend + acaConst + rs.st - rs.cash - y.ss - y.otherGross);
-    if (decide && c.payTaxFromBrokerage) addTaxFromBrokerage(lp, t, c, y, ub[t], gTn, acaTerm, acaConst);
+      [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], ...acaTerm, [-1, V.sur(t)], [1, V.drift(t)], ...spendTerm(y),
+    ], '=', spendConst(y) + acaConst + rs.st - rs.cash - y.ss - y.otherGross);
+    if (decide && c.payTaxFromBrokerage) addTaxFromBrokerage(lp, t, c, y, ub[t], gTn, acaTerm, acaConst, sp);
   }
 
   // Objective (spec §5.4, P:1406): R + min(B, T) + (T − min)(1 − ltcgRate) + Tr(1 − ordRate), real.
@@ -356,8 +371,22 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
   lp.addRow('bEndB', [[1, V.bEnd], [-1, V.B(N)]], '<=', 0);
   lp.addRow('bEndT', [[1, V.bEnd], [-1, V.T(N)]], '<=', 0);
   const d = 1 / c.IFlast;
+  const endValue: Terms = [[d, V.R(N)], [d * c.ltcgRate, V.bEnd], [d * (1 - c.ltcgRate), V.T(N)], [d * (1 - c.ordRate), V.Tr(N)]];
+  if (sp) {
+    // End value ≥ legacy; maximize lifetime real spending (m × the reference's), in dollars so the
+    // drift penalty and tie-breaks keep their meaning.
+    lp.addRow('legacy', endValue, '>=', sp.legacy - c.scoreOffset);
+    const real = c.years.reduce((a, y) => a + y.spend / y.IF, 0);
+    lp.setObjective('max', [
+      [real / SPEND_REF, V.S],
+      ...c.years.map((_, t) => [-DRIFT_PENALTY, V.drift(t)] as const),
+      ...c.years.map((_, t) => [-SS_TIE_EPS, V.tSS(t)] as const),
+      ...c.years.map((_, t) => [-SUR_TIE_EPS, V.sur(t)] as const),
+    ]);
+    return { lp, frozenKinds: [...frozen] };
+  }
   lp.setObjective('max', [
-    [d, V.R(N)], [d * c.ltcgRate, V.bEnd], [d * (1 - c.ltcgRate), V.T(N)], [d * (1 - c.ordRate), V.Tr(N)],
+    ...endValue,
     ...c.years.map((_, t) => [-DRIFT_PENALTY, V.drift(t)] as const),
     ...c.years.map((_, t) => [-SS_TIE_EPS, V.tSS(t)] as const),
     ...c.years.map((_, t) => [-SUR_TIE_EPS, V.sur(t)] as const),
@@ -371,12 +400,12 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
  *  sweeps the excess back to taxable (filling a low bracket from pre-tax, a basis step-up) proposes
  *  what no policy can realize. Without draws the sweep is at most the year's non-draw cash less
  *  spending (taxes ≥ 0); where that bound is ≤ 0 the sweep is 0 and no binary is needed. */
-function addDrawOrSweep(lp: LpBuilder, t: number, c: PlanConstants, y: YearConstants, W: number, rs: YearConstants['resid'], acaConst: number): void {
+function addDrawOrSweep(lp: LpBuilder, t: number, c: PlanConstants, y: YearConstants, W: number, rs: YearConstants['resid'], acaConst: number, spendLb: number): void {
   const k = taxableCoefs(c, y);
   const pos = (x: number) => Math.max(0, x);
   const g = Math.max(y.gT, y.gTr, y.gR, 0);
   const preTaxUb = W * (1 + g);
-  const surUb = k.dist * W * (1 + g) + y.rmdK * preTaxUb + DRIFT_MAX + y.ss + y.otherGross + pos(rs.cash) + pos(-rs.st) - y.spend - acaConst;
+  const surUb = k.dist * W * (1 + g) + y.rmdK * preTaxUb + DRIFT_MAX + y.ss + y.otherGross + pos(rs.cash) + pos(-rs.st) - spendLb - acaConst;
   if (surUb <= 0) { lp.fix(V.sur(t), 0); return; }
   const drawUb = W * (1 + g) + y.cTax + y.cTrad + y.cRoth + pos(rs.avT) + pos(rs.avTr) + pos(rs.avR);
   const z = lp.addBinary(V.drawOn(t));
@@ -392,7 +421,7 @@ function addDrawOrSweep(lp: LpBuilder, t: number, c: PlanConstants, y: YearConst
  *  and, only in years where non-draw cash can both exceed and fall short of spending, `taz` (A > 0).
  *  Non-draw cash uses the frozen cash residual (HSA, TIPS, lump sums) as the engine's income-for-tax
  *  terms. */
-function addTaxFromBrokerage(lp: LpBuilder, t: number, c: PlanConstants, y: YearConstants, b: YearBounds, gTn: number, acaTerm: Terms, acaConst: number): void {
+function addTaxFromBrokerage(lp: LpBuilder, t: number, c: PlanConstants, y: YearConstants, b: YearBounds, gTn: number, acaTerm: Terms, acaConst: number, sp?: ModelOptions['spend']): void {
   const k = taxableCoefs(c, y);
   const rs = y.resid;
   const pos = (x: number) => Math.max(0, x);
@@ -401,8 +430,29 @@ function addTaxFromBrokerage(lp: LpBuilder, t: number, c: PlanConstants, y: Year
   // e = non-draw cash − spending = E0 + dist·T + RMD.
   const E0 = y.ss + y.otherGross + rs.cash - y.spend;
   const eUb = E0 + (k.dist + y.rmdK) * W;
-  const A = lp.addVar(V.tfA(t), 0, pos(eUb));
   const eTerms: Terms = [[k.dist, V.T(t)], [y.rmdK, V.Tr(t)]];
+  if (sp) {
+    // E0 = base − m·spend over m ∈ [mLb, mUb]: the rows carry the spend term; bounds and the
+    // big-M take the end of the range that makes them valid.
+    const base = y.ss + y.otherGross + rs.cash;
+    const sT: Terms = y.spend !== 0 ? [[y.spend / SPEND_REF, V.S]] : [];
+    const eMax = base - y.spend * sp.mLb + (k.dist + y.rmdK) * W;
+    const eMin0 = base - y.spend * sp.mUb;
+    const A = lp.addVar(V.tfA(t), 0, pos(eMax));
+    if (eMax > 0) {
+      lp.addRow(`tfae_${t}`, [[1, A], ...neg(eTerms), ...sT], '>=', base);
+      if (eMin0 >= 0) lp.addRow(`tfaE_${t}`, [[1, A], ...neg(eTerms), ...sT], '<=', base);
+      else {
+        const a = lp.addBinary(V.tfSurplus(t));
+        const M = -eMin0;
+        lp.addRow(`tfa1_${t}`, [[1, A], ...neg(eTerms), ...sT, [M, a]], '<=', base + M);
+        lp.addRow(`tfa0_${t}`, [[1, A], [-eMax, a]], '<=', 0);
+      }
+    }
+    addBrokeragePull(lp, t, y, b, gTn, W, acaTerm, acaConst, A);
+    return;
+  }
+  const A = lp.addVar(V.tfA(t), 0, pos(eUb));
   if (eUb > 0) {
     lp.addRow(`tfae_${t}`, [[1, A], ...neg(eTerms)], '>=', E0);
     if (E0 >= 0) lp.addRow(`tfaE_${t}`, [[1, A], ...neg(eTerms)], '<=', E0); // A = e
@@ -413,6 +463,13 @@ function addTaxFromBrokerage(lp: LpBuilder, t: number, c: PlanConstants, y: Year
       lp.addRow(`tfa0_${t}`, [[1, A], [-eUb, a]], '<=', 0);
     }
   }
+  addBrokeragePull(lp, t, y, b, gTn, W, acaTerm, acaConst, A);
+}
+
+/** The pull itself: taxable draws ≥ taxes − A, or all of taxable (`tbz`). */
+function addBrokeragePull(lp: LpBuilder, t: number, y: YearConstants, b: YearBounds, gTn: number, W: number, acaTerm: Terms, acaConst: number, A: string): void {
+  const rs = y.resid;
+  const pos = (x: number) => Math.max(0, x);
   // Taxes: fed + st + irmaa + niit + ACA (a column, or a constant without APTC) + the state residual.
   const taxConst = rs.st + acaConst;
   const taxUb = b.magi + 12 * 2 * y.IF * 1_000 + (acaTerm.length ? y.aca.P : 0) + pos(taxConst);
@@ -698,6 +755,11 @@ function addStateTax(
   });
   lp.addRow(`stg_${t}`, [...segs.map((s) => [1, s] as const), ...neg(income)], '>=', constIncome - deductions);
   lp.addRow(`st_${t}`, [[1, V.st(t)], ...br.map(([, rate], b) => [-rate, segs[b]] as const)], '=', 0);
+}
+
+/** What a solve maximizes, in engine units: the end value, or under `spend` the multiplier m. */
+export function modelObjective(c: PlanConstants, opts: Pick<ModelOptions, 'spend'> | undefined, val: (name: string) => number): number {
+  return opts?.spend ? val(V.S) / SPEND_REF : modelScore(c, val);
 }
 
 /** Engine score of the model's end state, without the drift penalty. */

@@ -7,6 +7,9 @@
  *  constants, bounds and binary coefficients are divided by `scale`; continuous coefficients are
  *  unchanged (rows are homogeneous in money). Read values back with `value()`. */
 
+/** Default units of the emitted model: $1,000. */
+export const LP_SCALE = 1000;
+
 export type Terms = ReadonlyArray<readonly [coef: number, name: string]>;
 export type RowOp = '<=' | '>=' | '=';
 
@@ -40,7 +43,7 @@ export class LpBuilder {
 
   readonly scale: number;
 
-  constructor(scale = 1000) {
+  constructor(scale = LP_SCALE) {
     this.scale = scale;
   }
 

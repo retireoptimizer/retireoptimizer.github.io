@@ -12,7 +12,8 @@
 import type { Highs } from 'highs';
 import type { PlanConstants, FrozenKind } from './constants';
 import type { LpBuilder } from './lpText';
-import { buildModel, modelScore, type ModelOptions } from './model';
+import { buildModel, modelObjective, modelScore, SPEND_REF, V, type ModelOptions } from './model';
+import { LP_SCALE } from './lpText';
 import { solveLp, type LpSolveResult, type LpStatus } from './solve';
 import { applyTrustRegion, edgeHits } from './trustRegion';
 
@@ -45,7 +46,8 @@ export interface ProposePass { score: number; seconds: number; status: LpStatus;
 export interface ProposeResult {
   /** 'none' when no pass produced a solution (e.g. the plan runs out in every policy). */
   status: LpStatus | 'none';
-  /** Model score of the best pass (engine units, `endTaxAdjustedReal`); NaN without a solution. */
+  /** Model objective of the best pass (`modelObjective`: engine units, `endTaxAdjustedReal`, or the
+   *  Max Spending multiplier); NaN without a solution. */
   score: number;
   /** Best pass's model, to read columns with `lp.value(values, name)`. */
   lp: LpBuilder | null;
@@ -77,11 +79,12 @@ export function proposeSolve(highs: Highs, c: PlanConstants, opts: ProposeOption
   if (opts.start) {
     centre = opts.start;
     const { lp } = buildModel(c, opts.model);
-    startScore = modelScore(c, (n) => lp.value(centre, n));
+    startScore = modelObjective(c, opts.model, (n) => lp.value(centre, n));
   } else {
     const ref = referenceStart(highs, c);
-    centre = ref.values;
-    startScore = ref.score;
+    // Max Spending: the reference spends at m = 1.
+    centre = opts.model?.spend ? new Map([...ref.values, [V.S, SPEND_REF / LP_SCALE]]) : ref.values;
+    startScore = opts.model?.spend ? 1 : ref.score;
     seconds += ref.seconds;
   }
 
@@ -107,7 +110,7 @@ export function proposeSolve(highs: Highs, c: PlanConstants, opts: ProposeOption
       passes.push({ score: NaN, seconds: r.seconds, status: r.status, edge: 0, free: region.free });
       break;
     }
-    const score = modelScore(c, (n) => built.lp.value(r.values, n));
+    const score = modelObjective(c, opts.model, (n) => built.lp.value(r.values, n));
     const edge = edgeHits(built.lp, cv, (n) => r.values.get(n) ?? 0, width);
     passes.push({ score, seconds: r.seconds, status: r.status, edge, free: region.free });
     const improved = !best || score > best.score + o.minGain;
