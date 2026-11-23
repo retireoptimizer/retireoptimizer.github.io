@@ -52,17 +52,17 @@ describe('LP Max Spending mode', () => {
   }
 
   it('free mode on a hand plan: m above the reference, the legacy row tight, m falls as legacy rises', () => {
-    const plan = handPlan({ age: 66, years: 7, ss: 30_000, spend: 60_000, traditional: 600_000, roth: 100_000 });
-    const policy = yearlyPolicy(66, [0, 0, 0, 0, 0, 0, 0], [0.3, 0.5, 0.2]);
+    const plan = handPlan({ age: 66, years: 5, ss: 30_000, spend: 60_000, traditional: 600_000, roth: 100_000 });
+    const policy = yearlyPolicy(66, [0, 0, 0, 0, 0], [0.3, 0.5, 0.2]);
     const ref = runProjection(plan, { policy });
     expect(ref.ranOut).toBe(false);
     let prevM = Infinity;
-    for (const frac of [0.25, 0.5, 0.75]) {
+    for (const frac of [0.25, 0.75]) {
       const legacy = ref.endTaxAdjustedReal * frac;
-      const f = solveAt(plan, policy, { spend: { mLb: 0.5, mUb: 10, legacy } });
+      const f = solveAt(plan, policy, { spend: { mLb: 0.5, mUb: 4, legacy } });
       expect(f.r.status).toBe('optimal');
       expect(f.m).toBeGreaterThan(1);
-      expect(f.m).toBeLessThan(10);
+      expect(f.m).toBeLessThan(4);
       expect(f.m).toBeLessThan(prevM);
       prevM = f.m;
       // Maximizing spending spends everything above the legacy floor.

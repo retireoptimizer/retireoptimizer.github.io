@@ -13,6 +13,10 @@ import { loadHighs, setHighsLoader } from './propose/lp/solve';
 import { nodeHighsLoader } from './propose/lp/highsNode';
 import { crudeReference } from './propose/lp/passes';
 import { spendPasses } from './propose/lp/spendPasses';
+import { maxSpend, type MaxSpendOptions } from './goals/maxSpend';
+import { applyResultToPlan } from '../applyOptimizerResult';
+import { v2Optimize, v2Setup, type V2Result } from '../__scorecard__/v2';
+import { verifyResult } from '../__scorecard__/verifier/verify';
 
 /** v2 outer goals (P4.1–P4.2), opt tier. */
 
@@ -22,6 +26,7 @@ let highs: Highs;
 beforeAll(async () => {
   setHighsLoader(nodeHighsLoader);
   highs = await loadHighs();
+  await v2Setup();
 });
 
 const live = (id: string): Plan => fullScenarios().find((s) => s.id === id)!.plan();
@@ -85,3 +90,85 @@ describe('Max Spending', { timeout: 300_000 }, () => {
     expect(Math.abs(last.margin)).toBeLessThan(0.01 * legacy);
   });
 });
+
+/** Small budgets for the tests about structure (headlines, fallbacks, determinism), not quality. */
+const SMALL: MaxSpendOptions = { solve: { seedBudget: 1000, gridBudget: 500, lpBudget: 500 }, probeBudget: 500, finalBudget: 1000 };
+
+describe('Max Spending (goals/maxSpend)', { timeout: 900_000 }, () => {
+  const results = new Map<string, V2Result>();
+  const full = (id: string): V2Result => {
+    if (!results.has(id)) results.set(id, v2Optimize(live(id), 'max-sustainable-spending'));
+    return results.get(id)!;
+  };
+
+  for (const id of ['D', 'O-owned', 'P']) {
+    it(`${id}: G2 vs v1, achieved by the applied plan, s + tol infeasible for the verifier`, () => {
+      const p = live(id);
+      const r = full(id);
+      const v1 = v1Spend(id);
+      const spend = r.recommendedAnnualSpend!;
+      expect(spend).toBeGreaterThanOrEqual(v1 - Math.max(500, 0.0025 * v1));
+      expect(r.ranOut).toBe(false);
+      expect(r.metric).toBeGreaterThanOrEqual(0);
+      expect(r.solvedSpendingMultiplier).toBeCloseTo(spend / p.expenseStreams.reduce((a, e) => a + e.annualAmount, 0), 9);
+      expect(r.headline).toBe(`$${Math.round(spend).toLocaleString()}/yr (today's $)`);
+      expect(r.headlineLabel).toBe(`Max sustainable spending — ${Math.round(r.solvedSpendingMultiplier! * 100)}% of current plan`);
+      // The app's apply step reproduces the scored plan.
+      const applied = runProjection(applyResultToPlan(p, r));
+      expect(applied.ranOut).toBe(false);
+      expect(applied.endTaxAdjustedReal).toBeCloseTo(r.metric, 4);
+      const v = verifyResult(p, r, { perturbations: 0 });
+      expect(v.boundary?.feasible).toBe(false);
+    });
+  }
+
+  it('legacy target: met, with v1\'s headline strings', () => {
+    const p = optimizerInput(live('M-coupleDeath-tradHeavy-r65-ssnone-flat-NONE-qcd-L25pct-owned'));
+    const legacy = p.assumptions.legacyTargetTaxAdjReal!;
+    expect(legacy).toBeGreaterThan(0);
+    const m = maxSpend(p, { ...SMALL, highs });
+    expect(m.feasible).toBe(true);
+    expect(m.proj.ranOut).toBe(false);
+    expect(m.proj.endTaxAdjustedReal).toBeGreaterThanOrEqual(legacy);
+    expect(m.achievedLegacyTaxAdjReal).toBe(m.proj.endTaxAdjustedReal);
+    expect(m.legacyTargetTaxAdjReal).toBe(legacy);
+    const usd = (n: number) => '$' + Math.round(n).toLocaleString();
+    expect(m.headline).toBe(`${usd(m.spend)}/yr (today's $) · leaves ${usd(m.proj.endTaxAdjustedReal)} after tax`);
+    expect(m.headlineLabel).toBe(`Max sustainable spending leaving ${usd(legacy)} after tax (target ${usd(legacy)})`);
+    expect(runProjection(m.evalPlan, { policy: { windows: m.windows, source: 'optimizer' } }).endTaxAdjustedReal).toBe(m.proj.endTaxAdjustedReal);
+  });
+
+  it('zero-expense plan: the proxy stream carries the spend, multiplier NaN', () => {
+    const p = optimizerInput({ ...live('P'), expenseStreams: [] });
+    const m = maxSpend(p, { ...SMALL, highs });
+    expect(m.feasible).toBe(true);
+    expect(m.spend).toBeGreaterThan(10_000);
+    expect(Number.isNaN(m.multiplier)).toBe(true);
+    expect(m.evalPlan.expenseStreams.map((e) => [e.id, e.annualAmount])).toEqual([['__amort_proxy__', m.spend]]);
+    expect(m.headline).toBe(`$${Math.round(m.spend).toLocaleString()}/yr (today's $)`);
+    expect(m.headlineLabel).toBe('Max sustainable spending');
+  });
+
+  it('unreachable legacy: 50% of the amortization level, v1\'s fallback headlines', () => {
+    const base = optimizerInput(live('P'));
+    const p = { ...base, assumptions: { ...base.assumptions, legacyTargetTaxAdjReal: 1e9 } };
+    const m = maxSpend(p, { ...SMALL, highs });
+    expect(m.feasible).toBe(false);
+    expect(m.source).toBe('fallback');
+    expect(m.spend).toBeCloseTo(0.5 * amortizationEstimate(p, 1e9), 9);
+    expect(m.headline).toMatch(/^Cannot leave \$1,000,000,000 after tax — best achievable is \$[\d,]+$/);
+    expect(m.headlineLabel).toBe('Max sustainable spending — legacy target unreachable');
+    expect(m.legacyTargetTaxAdjReal).toBe(1e9);
+    expect(m.lp.stop).toBe('noProposal');
+  });
+
+  it('deterministic: equal inputs, equal output', () => {
+    const p = optimizerInput(live('P'));
+    const a = maxSpend(p, { ...SMALL, highs }), b = maxSpend(p, { ...SMALL, highs });
+    expect(b.spend).toBe(a.spend);
+    expect(b.windows).toEqual(a.windows);
+    expect(b.probes).toEqual(a.probes);
+    expect(b.evaluations).toBe(a.evaluations);
+  });
+});
+

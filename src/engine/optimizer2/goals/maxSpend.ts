@@ -1,0 +1,280 @@
+/** v2 Max Spending (redesign §7.3 as amended 2026-11-21, P4.1).
+ *
+ *  1. Opening level s₀ = `amortizationEstimate` (v1's formula; no `customPolicy` seed).
+ *  2. Seed stage only at s₀: `solve` / `solveParallel` without HiGHS.
+ *  3. LP max-s (`spendPasses`) from the seed stage's best: each pass realizes at its own level.
+ *  4. Engine bracket: every LP pass and the seed stage are real projections, so a level any of
+ *     them funds opens it as lo; hi is the lowest level an improved probe fails at. Missing sides
+ *     are searched outward with probes. Then regula falsi (Illinois, bisection when a step leaves the bracket's
+ *     inner 90% or two steps fail to halve it) on g(s) = end − legacy while funded,
+ *     −lifetimeShortfallReal − legacy when it runs out, to max($500, 0.25% of lo) (v1's tolerance).
+ *     A probe scores every known policy at s (one projection each) and improves the best with
+ *     `probeBudget` projections; the result joins the known policies.
+ *  5. `finalBudget` improve at lo from the best known policy there, then v1's two guard probes
+ *     (hi if known, else lo + tol), each promoted when it meets the goal.
+ *  6. Nothing meets the goal: 50% of s₀, improved, with v1's headlines.
+ *
+ *  Feasible always means a real projection met the goal, so the returned spend is achievable.
+ *  `plan` must already be `optimizerInput(plan)`. */
+import type { Highs } from 'highs';
+import type { Plan } from '../../../schemas/plan';
+import type { BlendWindow } from '../../blendPolicy';
+import { runProjection, type ProjectionResult } from '../../projection';
+import { improve } from '../moves/improve';
+import { solve, solveParallel, type ImproveRunner, type SolveOptions, type SolveResult } from '../core/solve';
+import { spendPasses, type SpendPassesOptions, type SpendPassesResult } from '../propose/lp/spendPasses';
+import { amortizationEstimate, falsiPoint, meetsSpendGoal, policyBoundary, SEARCH_DOWN, SEARCH_UP, spendMargin, spendScale, spendTol } from './spend';
+
+export interface MaxSpendOptions {
+  /** LP proposer; absent: seeds and engine probes only. */
+  highs?: Highs;
+  /** Seed stage at s₀ (`highs` and progress are set here). */
+  solve?: Omit<SolveOptions, 'highs' | 'onProgress' | 'lockAge'>;
+  passes?: SpendPassesOptions;
+  /** Projections per probe improve. */
+  probeBudget?: number;
+  /** Projections for the improve at the boundary. */
+  finalBudget?: number;
+  /** Regula falsi / bisection probes inside the bracket. */
+  maxProbes?: number;
+  onProgress?: (frac: number, message?: string) => void;
+}
+
+export const MAX_SPEND_DEFAULTS = { probeBudget: 8000, finalBudget: 20000, maxProbes: 16 };
+
+/** optimizer.ts SWL_GUARD_STEPS (copied). */
+const GUARD_STEPS = 2;
+
+export type ProbeSource = 'seed' | 'lp' | 'probe' | 'final' | 'guard' | 'fallback';
+
+export interface SpendProbe {
+  spend: number;
+  windows: BlendWindow[];
+  proj: ProjectionResult;
+  /** Not running out and end value ≥ legacy. */
+  feasible: boolean;
+  /** end − legacy while funded; −lifetimeShortfallReal − legacy when it runs out. */
+  g: number;
+  source: ProbeSource;
+}
+
+export interface MaxSpendResult {
+  /** Recommended annual spending, today's $. */
+  spend: number;
+  /** The plan scaled to `spend` (zero-expense plans: v1's proxy stream). */
+  evalPlan: Plan;
+  windows: BlendWindow[];
+  proj: ProjectionResult;
+  feasible: boolean;
+  /** The shipped probe's stage. */
+  source: ProbeSource;
+  /** spend / the plan's annual spending; NaN for a zero-expense plan. */
+  multiplier: number;
+  legacy: number;
+  headline: string;
+  headlineLabel: string;
+  legacyTargetTaxAdjReal?: number;
+  achievedLegacyTaxAdjReal?: number;
+  evaluations: number;
+  /** Every engine probe in order (seed stage, LP passes, bracket, final, guard). */
+  probes: Array<Omit<SpendProbe, 'windows' | 'proj'>>;
+  amortization: number;
+  lp: { ran: boolean; stop?: SpendPassesResult['stop']; passes?: number; seconds: number };
+  seconds: { seeds: number; lp: number; bracket: number; total: number };
+}
+
+const fmtUSD = (n: number) => '$' + Math.round(n).toLocaleString();
+
+type SeedRequest = { plan: Plan; opts: SolveOptions };
+type Steps = Generator<SeedRequest, MaxSpendResult, SolveResult>;
+
+export function maxSpend(plan: Plan, opts: MaxSpendOptions = {}): MaxSpendResult {
+  const steps = maxSpendSteps(plan, opts);
+  const req = steps.next().value as SeedRequest;
+  return steps.next(solve(req.plan, req.opts)).value as MaxSpendResult;
+}
+
+/** `maxSpend` with the seed stage's improves on `runner` (a worker pool); same result. */
+export async function maxSpendParallel(plan: Plan, runner: ImproveRunner, opts: MaxSpendOptions = {}): Promise<MaxSpendResult> {
+  const steps = maxSpendSteps(plan, opts);
+  const req = steps.next().value as SeedRequest;
+  return steps.next(await solveParallel(req.plan, runner, req.opts)).value as MaxSpendResult;
+}
+
+function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
+  const o = { ...MAX_SPEND_DEFAULTS, ...opts };
+  const t0 = performance.now();
+  const legacy = plan.assumptions.legacyTargetTaxAdjReal ?? 0;
+  const { base, scaleTo } = spendScale(plan);
+  const s0 = amortizationEstimate(plan, legacy);
+  const moves = o.solve?.moves ?? {};
+  let evaluations = 0;
+  const probes: SpendProbe[] = [];
+  const progress = (frac: number, message: string) => o.onProgress?.(frac, message);
+
+  const gOf = (p: ProjectionResult) => spendMargin(p, legacy);
+  const meets = (p: ProjectionResult) => meetsSpendGoal(p, legacy);
+  const probeOf = (spend: number, windows: BlendWindow[], proj: ProjectionResult, source: ProbeSource): SpendProbe =>
+    ({ spend, windows, proj, feasible: meets(proj), g: gOf(proj), source });
+  /** Meeting the goal first, then g. */
+  const beats = (a: SpendProbe, b: SpendProbe) => (a.feasible !== b.feasible ? a.feasible : a.g > b.g);
+
+  // Known policies, first seen first (scored in this order, so ties keep the earlier one).
+  const known: BlendWindow[][] = [];
+  const seen = new Set<string>();
+  const learn = (w: BlendWindow[]) => {
+    const k = JSON.stringify(w);
+    if (!seen.has(k)) { seen.add(k); known.push(w); }
+  };
+
+  let lo: SpendProbe | null = null, hi: SpendProbe | null = null;
+  let bestLegacySeen = -Infinity;
+  /** Every point that meets the goal proves its spend; only an improved probe's failure bounds it
+   *  (one fixed policy failing — the seed's or an LP pass's — says nothing about the others). */
+  const BOUNDS: ReadonlySet<ProbeSource> = new Set(['probe', 'final', 'guard']);
+  const record = (c: SpendProbe) => {
+    probes.push(c);
+    learn(c.windows);
+    if (!c.proj.ranOut) bestLegacySeen = Math.max(bestLegacySeen, c.proj.endTaxAdjustedReal);
+    if (c.feasible) { if (!lo || c.spend > lo.spend || (c.spend === lo.spend && c.g > lo.g)) lo = c; }
+    else if (BOUNDS.has(c.source) && (!hi || c.spend < hi.spend)) hi = c;
+    // A failing level below a feasible one is the search's noise, not a bound.
+    if (lo && hi && hi.spend <= lo.spend) hi = null;
+  };
+
+  /** Best known policy at `spend`, improved with `budget` projections (never worse than its start). */
+  const probe = (spend: number, budget: number, source: ProbeSource): SpendProbe => {
+    const p = scaleTo(spend);
+    let start: SpendProbe | null = null;
+    for (const w of known) {
+      const c = probeOf(spend, w, runProjection(p, { policy: { windows: w, source: 'optimizer' } }), source);
+      evaluations++;
+      if (!start || beats(c, start)) start = c;
+    }
+    const r = improve(p, { windows: start!.windows, source: 'optimizer' }, { ...moves, maxEvaluations: budget });
+    evaluations += r.evaluations;
+    const c = probeOf(spend, r.windows, r.proj, source);
+    return beats(start!, c) ? start! : c;
+  };
+
+  // 1–2. Seed stage at s₀.
+  progress(0, `Testing ${fmtUSD(s0)}/yr (amortization seed)…`);
+  const seedPlan = scaleTo(s0);
+  const seedResult = yield { plan: seedPlan, opts: { ...o.solve, onProgress: (f) => progress(0.3 * f, `Testing ${fmtUSD(s0)}/yr (amortization seed)…`) } };
+  evaluations += seedResult.evaluations;
+  const seed = probeOf(s0, seedResult.best.windows, seedResult.best.proj, 'seed');
+  record(seed);
+  // The seed policy's own boundary (projections only): bracket points, and the LP's reference,
+  // so the model linearizes where that policy is funded rather than where it runs out.
+  const sb = policyBoundary(scaleTo, seed.windows, legacy, s0);
+  evaluations += sb.runs;
+  for (const p of [sb.lo, sb.hi]) if (p) record(probeOf(p.spend, seed.windows, p.proj, 'seed'));
+  const tSeeds = performance.now();
+
+  // 3. LP max-s from the seed stage's best, at its boundary.
+  const lp: MaxSpendResult['lp'] = { ran: false, seconds: 0 };
+  if (o.highs) {
+    progress(0.3, 'Solving the tax model…');
+    const r = spendPasses(o.highs, scaleTo, { spend: (sb.lo ?? sb.hi)?.spend ?? s0, policy: { windows: seed.windows, source: 'optimizer' } }, legacy, o.passes);
+    evaluations += r.evaluations;
+    Object.assign(lp, { ran: true, stop: r.stop, passes: r.passes.length, seconds: r.seconds });
+    for (const c of r.candidates) record(probeOf(c.spend, c.policy.windows, c.proj, 'lp'));
+  }
+  const tLp = performance.now();
+
+  // 4. Engine bracket: open the missing side, then regula falsi.
+  if (!lo) {
+    // Nothing met the goal: search down from the lowest failing level seen (any source).
+    const from = Math.min(...probes.map((p) => p.spend));
+    for (const f of SEARCH_DOWN) {
+      const d = from * f;
+      progress(0.6, `Testing ${fmtUSD(d)}/yr…`);
+      record(probe(d, o.probeBudget, 'probe'));
+      if (lo) break;
+    }
+  } else if (!hi) {
+    const from = (lo as SpendProbe).spend;
+    for (const f of SEARCH_UP) {
+      const d = from * f;
+      progress(0.6, `Testing ${fmtUSD(d)}/yr…`);
+      record(probe(d, o.probeBudget, 'probe'));
+      if (hi) break;
+    }
+  }
+
+  if (lo) {
+    let gl = (lo as SpendProbe).g, gh = hi ? (hi as SpendProbe).g : NaN;
+    let last: 'lo' | 'hi' | null = null;
+    const widths: number[] = [];
+    for (let i = 0; i < o.maxProbes && hi; i++) {
+      const L: SpendProbe = lo, H: SpendProbe = hi;
+      const width = H.spend - L.spend;
+      if (width <= spendTol(L.spend)) break;
+      const x = falsiPoint(L.spend, gl, H.spend, gh, widths);
+      widths.push(width);
+      progress(0.6 + 0.3 * (i / o.maxProbes), `Refining ${fmtUSD(x)}/yr…`);
+      const c = probe(x, o.probeBudget, 'probe');
+      record(c);
+      if (c.feasible) { gl = c.g; if (last === 'lo') gh /= 2; last = 'lo'; }
+      else { gh = c.g; if (last === 'hi') gl /= 2; last = 'hi'; }
+    }
+
+    // 5. Full-budget improve at the boundary, then v1's guard probes.
+    const L: SpendProbe = lo;
+    progress(0.95, `Refining ${fmtUSD(L.spend)}/yr…`);
+    const full = probe(L.spend, o.finalBudget, 'final');
+    record(full);
+    for (let i = 0; i < GUARD_STEPS; i++) {
+      const at: SpendProbe = lo;
+      const h = hi as SpendProbe | null;
+      const d = i === 0 && h && h.spend > at.spend ? h.spend : at.spend + spendTol(at.spend);
+      progress(0.98, `Verifying ${fmtUSD(d)}/yr…`);
+      const c = probe(d, o.probeBudget, 'guard');
+      record(c);
+      if (!c.feasible) break;
+    }
+  }
+  progress(1, 'Done');
+  const tEnd = performance.now();
+  const seconds = { seeds: (tSeeds - t0) / 1000, lp: (tLp - tSeeds) / 1000, bracket: (tEnd - tLp) / 1000, total: (tEnd - t0) / 1000 };
+  const trace = () => probes.map(({ spend, feasible, g, source }) => ({ spend, feasible, g, source }));
+  const common = { legacy, evaluations, amortization: s0, lp, seconds };
+
+  // 6. Nothing met the goal.
+  if (!lo) {
+    const spend = s0 * 0.5;
+    const c = probe(spend, o.finalBudget, 'fallback');
+    probes.push(c);
+    const out = {
+      ...common, spend, evalPlan: scaleTo(spend), windows: c.windows, proj: c.proj, feasible: c.feasible, source: c.source,
+      multiplier: base > 0 ? spend / base : NaN, evaluations, probes: trace(),
+    };
+    if (legacy > 0) {
+      return {
+        ...out,
+        headline: `Cannot leave ${fmtUSD(legacy)} after tax — best achievable is ${fmtUSD(bestLegacySeen > -Infinity ? bestLegacySeen : 0)}`,
+        headlineLabel: 'Max sustainable spending — legacy target unreachable',
+        legacyTargetTaxAdjReal: legacy,
+      };
+    }
+    return { ...out, headline: 'Plan depletes even at 50% of estimated sustainable spending', headlineLabel: 'Max sustainable spending' };
+  }
+
+  const best: SpendProbe = lo;
+  const multiplier = base > 0 ? best.spend / base : NaN;
+  const achieved = best.proj.endTaxAdjustedReal;
+  return {
+    ...common, spend: best.spend, evalPlan: scaleTo(best.spend), windows: best.windows, proj: best.proj, feasible: true, source: best.source,
+    multiplier, evaluations, probes: trace(),
+    headline: legacy > 0
+      ? `${fmtUSD(best.spend)}/yr (today's $) · leaves ${fmtUSD(achieved)} after tax`
+      : `${fmtUSD(best.spend)}/yr (today's $)`,
+    headlineLabel: legacy > 0
+      ? `Max sustainable spending leaving ${fmtUSD(legacy)} after tax (target ${fmtUSD(legacy)})`
+      : base > 0
+        ? `Max sustainable spending — ${Math.round(multiplier * 100)}% of current plan`
+        : 'Max sustainable spending',
+    legacyTargetTaxAdjReal: legacy > 0 ? legacy : undefined,
+    achievedLegacyTaxAdjReal: legacy > 0 ? achieved : undefined,
+  };
+}

@@ -70,7 +70,9 @@ export interface SpendPassesResult {
   seconds: number;
 }
 
-export const SPEND_PASSES_DEFAULTS = { maxPasses: 3, range: [0.5, 2] as [number, number] };
+/** One trust-region solve (width 1) per pass: the engine probes refine the boundary afterwards, and
+ *  width 2 tripled the LP stage on the core plans (D 23 s vs 4 s) for +$100 of spending. */
+export const SPEND_PASSES_DEFAULTS = { maxPasses: 3, range: [0.5, 2] as [number, number], propose: { widths: [1], maxPasses: 1 } };
 
 export function spendPasses(
   highs: Highs,
@@ -96,7 +98,7 @@ export function spendPasses(
     const c = extractConstants(plan, proj);
     const model = { ...passModel(plan, { policy, proj }, c), spend: { mLb: o.range[0], mUb: o.range[1], legacy } };
     // An improvement is worth a third trust-region pass from $1/yr of spending.
-    const r = proposeSolve(highs, c, { ...o.propose, model, minGain: 1 / s });
+    const r = proposeSolve(highs, c, { ...SPEND_PASSES_DEFAULTS.propose, ...o.propose, model, minGain: 1 / s });
     if (r.status === 'none' || r.status === 'infeasible' || !r.lp) {
       passes.push({ pass: p, at: s, proposed: NaN, status: r.status, m: NaN, margin: NaN, ranOut: true, residual: NaN, realizeIters: 0, solvePasses: r.passes.length, solveSeconds: r.seconds });
       stop = 'noProposal';

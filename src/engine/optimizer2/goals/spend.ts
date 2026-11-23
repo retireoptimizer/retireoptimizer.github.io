@@ -6,7 +6,8 @@
  *  plan's `customPolicy` (principle 7: output = f(plan, goal, options)), which only matters for a
  *  plan carrying a previous optimizer result. */
 import type { Plan } from '../../../schemas/plan';
-import { runProjection } from '../../projection';
+import type { BlendWindow } from '../../blendPolicy';
+import { runProjection, type ProjectionResult } from '../../projection';
 import { householdPlanThroughAgeA } from '../../planInputKey';
 import { taxAdjustedRates, taxAdjustedValue } from '../../taxAdjusted';
 import { resolveTipsLadder } from '../../tipsLadder';
@@ -117,3 +118,62 @@ export function amortizationEstimate(plan: Plan, legacyTaxAdjReal = 0): number {
   const spendable = Math.max(0, portfolioRealAtRetire - reserveGrossToday);
   return Math.max(1, spendable / annuityFactor + avgExternalReal);
 }
+
+/** Max Spending's root function: end value − legacy while funded, −lifetimeShortfallReal − legacy
+ *  once it runs out (continuous through end value 0 for a fixed policy). */
+export const spendMargin = (p: ProjectionResult, legacy: number): number =>
+  (p.ranOut ? -p.lifetimeShortfallReal : p.endTaxAdjustedReal) - legacy;
+export const meetsSpendGoal = (p: ProjectionResult, legacy: number): boolean => !p.ranOut && p.endTaxAdjustedReal >= legacy;
+
+/** Outward searches for a missing bracket side, as multiples of the known side (the last one
+ *  down reaches v1's lowest probe, s₀/16, from s₀). */
+export const SEARCH_DOWN = [0.98, 0.9, 0.75, 0.5, 0.25, 0.125, 0.0625];
+export const SEARCH_UP = [1.02, 1.08, 1.25, 1.5, 2, 4];
+/** A regula falsi step closer than this fraction of the bracket to either end is bisected. */
+const FALSI_EDGE = 0.05;
+
+/** Regula falsi inside [lo, hi] (g(lo) ≥ 0 > g(hi)), bisection when the step is not finite, lands
+ *  within `FALSI_EDGE` of an end, or the bracket failed to halve over the last two steps (`widths`:
+ *  every earlier bracket width, oldest first). Illinois weighting is the caller's (it owns gl, gh). */
+export function falsiPoint(lo: number, gl: number, hi: number, gh: number, widths: number[]): number {
+  const width = hi - lo;
+  const x = (lo * gh - hi * gl) / (gh - gl);
+  const stalled = widths.length >= 2 && width > 0.5 * widths[widths.length - 2];
+  return !Number.isFinite(x) || stalled || x <= lo + FALSI_EDGE * width || x >= hi - FALSI_EDGE * width ? (lo + hi) / 2 : x;
+}
+
+export interface BoundaryPoint { spend: number; proj: ProjectionResult }
+
+/** Where one fixed policy stops meeting the goal: lo = the highest spend found that meets it, hi =
+ *  the lowest found above that fails, to one spend tolerance, by regula falsi with Illinois
+ *  weighting from `from` (projections only, at most `maxRuns`). lo is null when the policy fails
+ *  down to `from` × the last `SEARCH_DOWN` factor; hi is null when it meets the goal up to the last
+ *  `SEARCH_UP` factor. */
+export function policyBoundary(
+  scaleTo: (dollars: number) => Plan, windows: BlendWindow[], legacy: number, from: number, maxRuns = 24,
+): { lo: BoundaryPoint | null; hi: BoundaryPoint | null; runs: number } {
+  let runs = 0;
+  const at = (spend: number): BoundaryPoint => { runs++; return { spend, proj: runProjection(scaleTo(spend), { policy: { windows, source: 'optimizer' } }) }; };
+  let lo: BoundaryPoint | null = null, hi: BoundaryPoint | null = null;
+  const first = at(from);
+  if (meetsSpendGoal(first.proj, legacy)) {
+    lo = first;
+    for (const f of SEARCH_UP) { const p = at(from * f); if (!meetsSpendGoal(p.proj, legacy)) { hi = p; break; } lo = p; }
+  } else {
+    hi = first;
+    for (const f of SEARCH_DOWN) { const p = at(from * f); if (meetsSpendGoal(p.proj, legacy)) { lo = p; break; } hi = p; }
+  }
+  if (!lo || !hi) return { lo, hi, runs };
+  let gl = spendMargin(lo.proj, legacy), gh = spendMargin(hi.proj, legacy);
+  let last: 'lo' | 'hi' | null = null;
+  const widths: number[] = [];
+  while (runs < maxRuns && hi.spend - lo.spend > spendTol(lo.spend)) {
+    const x = falsiPoint(lo.spend, gl, hi.spend, gh, widths);
+    widths.push(hi.spend - lo.spend);
+    const p = at(x);
+    if (meetsSpendGoal(p.proj, legacy)) { lo = p; gl = spendMargin(p.proj, legacy); if (last === 'lo') gh /= 2; last = 'lo'; }
+    else { hi = p; gh = spendMargin(p.proj, legacy); if (last === 'hi') gl /= 2; last = 'hi'; }
+  }
+  return { lo, hi, runs };
+}
+
