@@ -28,6 +28,7 @@ const OPT_FILES = [
   'src/engine/audit/optimizerAudit.test.ts',
   'src/engine/optimizer2/propose/lp/fidelity.v1.test.ts',
   'src/engine/optimizer2/optimizer2.test.ts',
+  'src/engine/optimizer2/optimizer2.goals.test.ts',
   'src/engine/__scorecard__/improvePool.test.ts',
 ];
 
