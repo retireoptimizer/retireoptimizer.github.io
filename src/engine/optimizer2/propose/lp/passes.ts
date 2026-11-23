@@ -16,6 +16,7 @@ import { decisionYears } from '../../core/years';
 import { extractConstants, type PlanConstants } from './constants';
 import { coverage, type Coverage } from './coverage';
 import { bracketFillSizing } from './convSizing';
+import type { ModelOptions } from './model';
 import { proposeSolve, type ProposeOptions } from './search';
 import type { LpStatus } from './solve';
 import { drawTargets, realize, type RealizeOptions, type RealizeResult } from './realize';
@@ -84,11 +85,17 @@ export function crudeReference(plan: Plan): BlendPolicy {
   return { windows: [{ fromAge: from, toAge: 120, pctTaxable: 0, pctTraditional: 0.75, pctRoth: 0.25, convAmt: owns ? 0 : undefined }], source: 'optimizer' };
 }
 
+/** Model options owned by the plan's conversion mode at a linearization reference: mode-owned
+ *  conversions are fixed, bracket-fill sized by the plan's own rule measured there. */
+export function passModel(plan: Plan, x: { policy: BlendPolicy; proj: ProjectionResult }, c: PlanConstants): Pick<ModelOptions, 'fixConversions' | 'convSizing'> {
+  const owns = optimizerOwnsConversions(plan.conversion);
+  return { fixConversions: !owns, ...(owns ? {} : { convSizing: bracketFillSizing(plan, x.policy, x.proj, c) }) };
+}
+
 export function linearizationPasses(highs: Highs, plan: Plan, reference: BlendPolicy, opts: PassesOptions = {}): PassesResult {
   const o = { ...PASSES_DEFAULTS, ...opts };
   const owns = optimizerOwnsConversions(plan.conversion);
-  // Mode-owned bracket-fill: the plan's sizing, measured at each linearization reference.
-  const modelAt = (x: Candidate, cx: PlanConstants) => ({ fixConversions: !owns, ...(owns ? {} : { convSizing: bracketFillSizing(plan, x.policy, x.proj, cx) }) });
+  const modelAt = (x: Candidate, cx: PlanConstants) => passModel(plan, x, cx);
   const t0 = performance.now();
 
   const ref = candidate(reference, runProjection(plan, { policy: reference }));
