@@ -115,6 +115,10 @@ const SS_TIE_EPS = 1e-6;
  *  place (Roth or a 0%-gain taxable draw → taxable at full basis, or a pre-tax draw vs the same
  *  conversion at equal returns) the realized policy cannot reproduce it, so prefer no sweep. */
 const SUR_TIE_EPS = 1e-6;
+/** Max Spending: weight on the end value. Spending alone leaves every dollar above the legacy floor
+ *  unpriced (a convex tax row could be overpaid there, or at m = mUb anywhere); a cent of
+ *  spending is worth more than this buys in end value. */
+const END_TIE_EPS = 1e-4;
 /** A negative residual larger than this gets a bounded slack: the engine clamps the channel at 0
  *  (e.g. the HSA deduction, P:532-534), so a policy with less income than the reference must not
  *  make the model infeasible. The slack only adds income, so the minimizer uses it only when forced. */
@@ -379,6 +383,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     const real = c.years.reduce((a, y) => a + y.spend / y.IF, 0);
     lp.setObjective('max', [
       [real / SPEND_REF, V.S],
+      ...endValue.map(([k, n]) => [k * END_TIE_EPS, n] as const),
       ...c.years.map((_, t) => [-DRIFT_PENALTY, V.drift(t)] as const),
       ...c.years.map((_, t) => [-SS_TIE_EPS, V.tSS(t)] as const),
       ...c.years.map((_, t) => [-SUR_TIE_EPS, V.sur(t)] as const),
