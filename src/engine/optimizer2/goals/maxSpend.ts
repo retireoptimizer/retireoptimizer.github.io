@@ -14,7 +14,8 @@
  *     (hi if known, else lo + tol), each promoted when it meets the goal.
  *  6. Nothing meets the goal: 50% of s₀, improved, with v1's headlines.
  *  7. The shipped policy is canonicalized at its level (`canonicalize.ts`, P4.3), the legacy floor
- *     and funding held, so the spend stays feasible.
+ *     and funding held, so the spend stays feasible; then its certificate (`certify.ts`: the seed
+ *     stage's candidates, no LP bound).
  *
  *  Feasible always means a real projection met the goal, so the returned spend is achievable.
  *  `plan` must already be `optimizerInput(plan)`. */
@@ -25,6 +26,7 @@ import { runProjection, type ProjectionResult } from '../../projection';
 import { improve } from '../moves/improve';
 import { solve, solveParallel, type ImproveRunner, type SolveOptions, type SolveResult } from '../core/solve';
 import { canonicalize, type CanonicalizeOptions } from '../canonicalize';
+import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { spendPasses, type SpendPassesOptions, type SpendPassesResult } from '../propose/lp/spendPasses';
 import { amortizationEstimate, falsiPoint, meetsSpendGoal, policyBoundary, SEARCH_DOWN, SEARCH_UP, spendMargin, spendScale, spendTol } from './spend';
 
@@ -35,6 +37,7 @@ export interface MaxSpendOptions {
   solve?: Omit<SolveOptions, 'highs' | 'onProgress' | 'lockAge'>;
   passes?: SpendPassesOptions;
   canonicalize?: CanonicalizeOptions;
+  certify?: CertifyOptions;
   /** Projections per probe improve. */
   probeBudget?: number;
   /** Projections for the improve at the boundary. */
@@ -84,6 +87,7 @@ export interface MaxSpendResult {
   probes: Array<Omit<SpendProbe, 'windows' | 'proj'>>;
   amortization: number;
   lp: { ran: boolean; stop?: SpendPassesResult['stop']; passes?: number; seconds: number };
+  certificate: Certificate;
   seconds: { seeds: number; lp: number; bracket: number; canonicalize: number; total: number };
 }
 
@@ -245,10 +249,11 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
   const ship = (spend: number, windows: BlendWindow[]) => {
     const tc = performance.now();
     const k = canonicalize(scaleTo(spend), windows, { legacy }, o.canonicalize);
-    evaluations += k.evaluations;
+    const cert = certify({ plan: scaleTo(spend), windows: k.windows, proj: k.proj, legacy, candidates: seedResult.candidates }, o.certify);
+    evaluations += k.evaluations + cert.evaluations;
     seconds.canonicalize = (performance.now() - tc) / 1000;
     seconds.total += seconds.canonicalize;
-    return k;
+    return { ...k, certificate: cert.certificate };
   };
   const trace = () => probes.map(({ spend, feasible, g, source }) => ({ spend, feasible, g, source }));
   const common = { legacy, evaluations, amortization: s0, lp, seconds };
@@ -260,7 +265,7 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
     probes.push(c);
     const k = ship(spend, c.windows);
     const out = {
-      ...common, spend, evalPlan: scaleTo(spend), windows: k.windows, proj: k.proj, feasible: meets(k.proj), source: c.source,
+      ...common, spend, evalPlan: scaleTo(spend), windows: k.windows, proj: k.proj, feasible: meets(k.proj), source: c.source, certificate: k.certificate,
       multiplier: base > 0 ? spend / base : NaN, evaluations, probes: trace(),
     };
     if (legacy > 0) {
@@ -279,7 +284,7 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
   const multiplier = base > 0 ? best.spend / base : NaN;
   const achieved = k.proj.endTaxAdjustedReal;
   return {
-    ...common, spend: best.spend, evalPlan: scaleTo(best.spend), windows: k.windows, proj: k.proj, feasible: true, source: best.source,
+    ...common, spend: best.spend, evalPlan: scaleTo(best.spend), windows: k.windows, proj: k.proj, feasible: true, source: best.source, certificate: k.certificate,
     multiplier, evaluations, probes: trace(),
     headline: legacy > 0
       ? `${fmtUSD(best.spend)}/yr (today's $) · leaves ${fmtUSD(achieved)} after tax`

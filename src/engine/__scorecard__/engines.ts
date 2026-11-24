@@ -5,7 +5,7 @@ import type { UserGoal } from '../recommender';
 import { optimizeStrategy, type OptimizeOptions, type OptimizeResult } from '../optimizer';
 import { crudeOptimize, type CrudeResult } from './crude/crude';
 import type { ScoreOptions } from './metrics';
-import { v2Optimize, v2Setup, type V2Result } from './v2';
+import { certificateInfo, v2Optimize, v2Setup, type V2Result } from './v2';
 
 /** Engines the scorecard can score (redesign-plan §4.5). Every engine is called with the app's
  *  options (Nelder-Mead + thorough), the setting users get from runOptimizer.
@@ -73,7 +73,7 @@ export const ENGINES: Record<string, ScorecardEngine> = {
     id: 'v2',
     optimize: (plan, goal) => v2Optimize(structuredClone(plan), goal),
     setup: v2Setup,
-    info: (r) => ({ ...(r as V2Result).v2 }),
+    info: (r) => ({ ...(r as V2Result).v2, ...certificateInfo((r as V2Result).certificate) }),
     scoreOptions: { stability: false, verify: false },
   },
 };

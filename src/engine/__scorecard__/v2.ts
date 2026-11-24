@@ -9,6 +9,7 @@ import { maxSpend, maxSpendParallel, type MaxSpendResult, type ProbeSource } fro
 import { earliestRetire, earliestRetireParallel, type EarliestRetireResult } from '../optimizer2/goals/earliestRetire';
 import { maxEnd, maxEndParallel, type MaxEndResult } from '../optimizer2/goals/maxEnd';
 import { compact } from '../optimizer2/canonicalize';
+import type { Certificate } from '../optimizer2/certify';
 import type { BlendWindow } from '../blendPolicy';
 import { resultFromPolicy } from './resultFromPolicy';
 
@@ -30,7 +31,15 @@ export interface V2Info {
   source: number; lpRan: number; lpPasses: number; lpBestPass: number;
   secSeeds: number; secLp: number; secImproveLp: number; candidates: number;
 }
-export type V2Result = OptimizeResult & { v2: V2Info };
+/** `certificate` is §2's diagnostic field (P4.4), carried here until the engine switch (P4.5):
+ *  `OptimizeResult` lives in the frozen optimizer.ts. */
+export type V2Result = OptimizeResult & { v2: V2Info; certificate: Certificate };
+
+/** The certificate as scorecard `info` numbers (`cert*`; `certLpBound` only when defined). */
+export const certificateInfo = (c: Certificate): Record<string, number> => ({
+  ...(c.lpBound != null ? { certLpBound: c.lpBound } : {}),
+  certGap: c.gapBound, certInversions: c.inversions, certFloorMargin: c.floorMargin, certSeedSpread: c.seedSpread,
+});
 
 let highs: Highs | null = null;
 
@@ -73,6 +82,7 @@ function toResult(goal: UserGoal, m: MaxEndResult): V2Result {
   const r = packaged(m.evalPlan, m.windows, goal, { evaluations: m.evaluations });
   return {
     ...r,
+    certificate: m.certificate,
     conversionsDisabled: m.conversionsDisabled,
     conversionBaselineMetric: m.conversionBaselineMetric,
     conversionBaselinePolicy: m.conversionBaselineWindows
@@ -91,6 +101,7 @@ function spendResult(goal: UserGoal, m: MaxSpendResult): V2Result {
     ...r,
     headline: m.headline,
     headlineLabel: m.headlineLabel,
+    certificate: m.certificate,
     legacyTargetTaxAdjReal: m.legacyTargetTaxAdjReal,
     achievedLegacyTaxAdjReal: m.achievedLegacyTaxAdjReal,
     v2: {
@@ -106,6 +117,7 @@ function retireResult(goal: UserGoal, m: EarliestRetireResult): V2Result {
     ...r,
     headline: m.headline,
     headlineLabel: m.headlineLabel,
+    certificate: m.certificate,
     v2: {
       source: RETIRE_SOURCES.indexOf(m.source), lpRan: m.lp.ran ? 1 : 0, lpPasses: m.lp.passes ?? 0, lpBestPass: m.lp.bestPass ?? 0,
       secSeeds: m.seconds.walk, secLp: m.lp.seconds, secImproveLp: m.seconds.solve, candidates: m.ages.length,

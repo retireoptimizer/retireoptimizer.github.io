@@ -71,7 +71,13 @@ export interface SolveResult {
   candidates: CandidateSummary[];
   /** Engine projections (seeds, improves, LP passes and realize). */
   evaluations: number;
-  lp: { ran: boolean; stop?: PassesStop; bestPass?: number; passes?: number; frozen?: string[]; seconds: number };
+  lp: {
+    ran: boolean; stop?: PassesStop; bestPass?: number; passes?: number; frozen?: string[]; seconds: number;
+    /** Model-side bound (engine $): the dual bound of the best pass's MILP, or the first pass's when
+     *  no pass beat the reference. A bound on the model inside that pass's trust region at its
+     *  linearization, only meaningful when `frozen` is empty (`certify.ts`). */
+    bound?: number;
+  };
   /** Wall seconds per stage. */
   seconds: { seeds: number; lp: number; improveLp: number; total: number };
 }
@@ -199,7 +205,11 @@ function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progre
     const passOpts = o.lockAge != null ? { ...o.passes, lockAge: o.lockAge } : o.passes;
     const r = linearizationPasses(o.highs, plan, { windows: reference.windows, source: 'optimizer' }, passOpts);
     evaluations += 1 + r.passes.reduce((s, p) => s + p.realizeIters, 0);
-    Object.assign(lp, { ran: true, stop: r.stop, bestPass: r.best.pass, passes: r.passes.length, frozen: r.coverage.frozen, seconds: r.seconds });
+    const boundPass = r.passes[r.best.pass > 0 ? r.best.pass - 1 : 0];
+    Object.assign(lp, {
+      ran: true, stop: r.stop, bestPass: r.best.pass, passes: r.passes.length, frozen: r.coverage.frozen, seconds: r.seconds,
+      ...(boundPass?.bound != null ? { bound: boundPass.bound } : {}),
+    });
     if (r.best.pass > 0) {
       lpBest = { source: 'lp', windows: r.best.policy.windows, proj: r.best.proj, score: r.best.score, ranOut: r.best.ranOut, valid: lockHolds(r.best.proj, o.lockAge) };
       add(lpBest);

@@ -22,7 +22,8 @@
  *     it; otherwise v1's "earlier ages infeasible" headline with the solve's best.
  *
  *  6. The shipped policy is canonicalized at the answer age (`canonicalize.ts`, P4.3) with the lock
- *     and funding held, so the age stays proven.
+ *     and funding held, so the age stays proven; then its certificate (`certify.ts`: the locked
+ *     solve at the answer age, its candidates and LP bound).
  *
  *  `plan` must already be `optimizerInput(plan)`. */
 import type { Highs } from 'highs';
@@ -35,6 +36,7 @@ import { improve } from '../moves/improve';
 import { applyLock, seeds } from '../propose/seeds';
 import { expandPerYear } from '../core/years';
 import { canonicalize, type CanonicalizeOptions } from '../canonicalize';
+import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { better, lockHolds, solve, solveParallel, type ImproveRunner, type SolveCandidate, type SolveOptions, type SolveResult } from '../core/solve';
 
 export interface EarliestRetireOptions {
@@ -45,6 +47,7 @@ export interface EarliestRetireOptions {
   /** Projections per probe improve (locked at an unproven age, unlocked for the stop reason). */
   probeBudget?: number;
   canonicalize?: CanonicalizeOptions;
+  certify?: CertifyOptions;
   onProgress?: (frac: number, message?: string) => void;
 }
 
@@ -86,6 +89,7 @@ export interface EarliestRetireResult {
   evaluations: number;
   ages: Array<{ age: number; outcome: AgeOutcome }>;
   lp: SolveResult['lp'];
+  certificate: Certificate;
   seconds: { walk: number; solve: number; canonicalize: number; total: number };
 }
 
@@ -229,14 +233,16 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
     [from, warm] = [f - 1, retry.proof.windows];
   }
 
-  const finish = (r: Omit<EarliestRetireResult, 'minAge' | 'ages' | 'evaluations' | 'seconds' | 'lp'>, lp: SolveResult['lp']): EarliestRetireResult => {
+  const finish = (r: Omit<EarliestRetireResult, 'minAge' | 'ages' | 'evaluations' | 'seconds' | 'lp' | 'certificate'>, solved: SolveResult): EarliestRetireResult => {
+    const lp = solved.lp;
     // 6. Canonical form at the answer age.
     const tc = performance.now();
     const k = canonicalize(r.evalPlan, r.windows, { lockAge: LOCK_AGE }, o.canonicalize);
-    evaluations += k.evaluations;
+    const cert = certify({ plan: r.evalPlan, windows: k.windows, proj: k.proj, lockAge: LOCK_AGE, candidates: solved.candidates, lp }, o.certify);
+    evaluations += k.evaluations + cert.evaluations;
     progress(1, 'Done');
     return {
-      ...r, windows: k.windows, proj: k.proj, minAge, ages, evaluations, lp,
+      ...r, windows: k.windows, proj: k.proj, certificate: cert.certificate, minAge, ages, evaluations, lp,
       seconds: { walk: st.walkSeconds, solve: st.solveSeconds, canonicalize: (performance.now() - tc) / 1000, total: (performance.now() - t0) / 1000 },
     };
   };
@@ -247,7 +253,7 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
     return finish({
       age: startAge, feasible: false, evalPlan: plan, windows: s.best.windows, proj: s.best.proj, stop: null, source: 'solve',
       headline: `Age ${startAge} (current — earlier ages infeasible)`, headlineLabel: 'Earliest feasible retirement',
-    }, s.lp);
+    }, s);
   }
 
   // 4. Full locked solve at the earliest proven age (reused when the start-age solve is that age).
@@ -264,5 +270,5 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
     headlineLabel: stop === 'early-trad' ? 'Earliest retirement on penalty-free assets'
       : stop === 'floor' ? `Earliest feasible retirement — age ${minAge} floor reached`
         : 'Earliest feasible retirement',
-  }, s.lp);
+  }, s);
 }

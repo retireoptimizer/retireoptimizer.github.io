@@ -70,6 +70,11 @@ describe('linearizationPasses', () => {
     for (const p of r.passes) {
       expect(Number.isFinite(p.engineScore)).toBe(true);
       expect(Math.abs(p.scoreGap)).toBeLessThan(Math.max(1_000, 0.01 * p.engineScore));
+      // The dual bound in engine units sits at or above the pass's model score, less the drift
+      // penalty and tie-breaks it leaves out (≲ $1 per year), and near it (P4.4).
+      expect(p.bound).not.toBeNull();
+      expect(p.bound!).toBeGreaterThanOrEqual(p.modelScore - plan.personA.planThroughAge);
+      expect(p.bound! - p.modelScore).toBeLessThan(0.01 * p.modelScore);
     }
     expect(r.coverage.frozenKinds).toEqual([]); // ACA exact since P3.5
   }, 60_000);

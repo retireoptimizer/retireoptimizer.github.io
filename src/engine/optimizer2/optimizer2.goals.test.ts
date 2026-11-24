@@ -35,6 +35,17 @@ beforeAll(async () => {
 });
 
 const live = (id: string): Plan => fullScenarios().find((s) => s.id === id)!.plan();
+/** P4.4: every certificate field finite, the gap and spread non-negative, the floor beaten up to the
+ *  canonicalize budget ($250). */
+function saneCertificate(r: V2Result) {
+  const c = r.certificate;
+  for (const v of [c.gapBound, c.inversions, c.floorMargin, c.seedSpread]) expect(Number.isFinite(v)).toBe(true);
+  expect(c.gapBound).toBeGreaterThanOrEqual(0);
+  expect(c.seedSpread).toBeGreaterThanOrEqual(0);
+  expect(Number.isInteger(c.inversions)).toBe(true);
+  if (!r.ranOut) expect(c.floorMargin).toBeLessThanOrEqual(250);
+  if (c.lpBound != null) expect(Number.isFinite(c.lpBound)).toBe(true);
+}
 /** v1's recorded core Max Spending results (P0.10). */
 const V1_CORE: Array<{ scenarioId: string; goal: string; spend: number | null }> =
   JSON.parse(readFileSync('docs/optimizer-confidence/scorecard/v1-core.json', 'utf8'));
@@ -125,6 +136,8 @@ describe('Max Spending (goals/maxSpend)', { timeout: 900_000 }, () => {
       const v = verifyResult(p, r, { perturbations: 0 });
       expect(v.boundary?.feasible).toBe(false);
       expect(contractFailures(p, r)).toEqual([]);
+      saneCertificate(r);
+      expect(r.certificate.lpBound).toBeUndefined();
     });
   }
 
@@ -219,6 +232,7 @@ describe('Earliest Retire (goals/earliestRetire)', { timeout: 900_000 }, () => {
       expect(r.headlineLabel).toBe(label);
       holdsLock(id, r);
       expect(contractFailures(live(id), r)).toEqual([]);
+      saneCertificate(r);
       if (!label.includes('floor')) expect(verifyResult(live(id), r, { perturbations: 0 }).boundary?.feasible).toBe(false);
     });
   }
@@ -283,6 +297,9 @@ describe('Max End (goals/maxEnd: baseline, canonicalize, adoption guard)', { tim
         expect(r.metric - base).toBeGreaterThan(CONVERSION_MIN_GAIN(base));
         expect(r.conversionBaselinePolicy?.windows.every((w) => w.convAmt == null)).toBe(true);
       }
+      saneCertificate(r);
+      // Z58 is in the LP's exact class: the bound is reported.
+      if (id === 'Z58') expect(r.certificate.lpBound).toBeDefined();
       // The compacted policy the app stores reproduces the per-year one.
       expect(runProjection(applyResultToPlan(p, r)).endTaxAdjustedReal).toBeCloseTo(r.metric, 4);
     });

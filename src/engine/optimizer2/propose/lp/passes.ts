@@ -45,6 +45,10 @@ export interface PassRecord {
   ranOut: boolean;
   /** modelScore − engineScore. */
   scoreGap: number;
+  /** The MILP's dual bound in engine units (`endTaxAdjustedReal`): a bound on the model inside this
+   *  pass's trust region at this pass's constants, not on the engine. The drift penalty and the two
+   *  1e-6 tie-breaks are not added back (≲ $1 per year). null without one. */
+  bound: number | null;
   /** Realize: max |Δdraw| ($ nominal), its age, conversion mismatch, engine runs. */
   residual: number;
   residualAge: number;
@@ -137,7 +141,7 @@ export function linearizationPasses(highs: Highs, plan: Plan, reference: BlendPo
     }
     cov = coverage(plan, c, r.frozenKinds, { rows: at.proj.rows, policy: at.policy });
     if (r.status === 'none' || r.status === 'infeasible' || !r.lp) {
-      passes.push({ pass: p, status: r.status, modelScore: NaN, engineScore: NaN, ranOut: true, scoreGap: NaN, residual: NaN,
+      passes.push({ pass: p, status: r.status, modelScore: NaN, engineScore: NaN, ranOut: true, scoreGap: NaN, bound: null, residual: NaN,
         residualAge: -1, convResidual: NaN, realizeIters: 0, solvePasses: r.passes.length, solveSeconds: r.seconds, restarted });
       stop = 'noProposal';
       break;
@@ -147,7 +151,8 @@ export function linearizationPasses(highs: Highs, plan: Plan, reference: BlendPo
     const { runs, ...cand } = lockedCandidate(plan, z.policy, z.proj, o.lockAge);
     passes.push({
       pass: p, status: r.status, modelScore: r.score, engineScore: cand.score, ranOut: cand.ranOut,
-      scoreGap: r.score - cand.score, residual: z.residual, residualAge: z.residualAge, convResidual: z.convResidual,
+      scoreGap: r.score - cand.score, bound: r.solve?.bound != null ? r.solve.bound * r.lp.scale + c.scoreOffset : null,
+      residual: z.residual, residualAge: z.residualAge, convResidual: z.convResidual,
       realizeIters: z.iterations + runs, worst: z.worst, solvePasses: r.passes.length, solveSeconds: r.seconds, restarted,
     });
     const gained = beats(cand, best) && (cand.ranOut !== best.ranOut || cand.score >= best.score + o.tol);

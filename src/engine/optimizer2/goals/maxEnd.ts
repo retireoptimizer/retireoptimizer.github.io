@@ -10,6 +10,8 @@
  *     when they beat the baseline by `CONVERSION_MIN_GAIN` (depletion first); otherwise the baseline
  *     ships with `conversionsDisabled`. A conversion mode the user chose is never overridden; the
  *     baseline then only feeds `conversionBaselineMetric`.
+ *  5. Certificate of the shipped policy (`certify.ts`): candidates of the solve behind it, the main
+ *     solve's LP bound (a bound for the plan with conversions also bounds the baseline).
  *
  *  `plan` must already be `optimizerInput(plan)`. */
 import type { Highs } from 'highs';
@@ -19,6 +21,7 @@ import type { ProjectionResult } from '../../projection';
 import { CONVERSION_MIN_GAIN } from '../../optimizer';
 import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
 import { canonicalize, type CanonicalizeOptions, type CanonicalizeResult } from '../canonicalize';
+import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { improve } from '../moves/improve';
 import { better, solve, solveParallel, type ImproveRunner, type SolveCandidate, type SolveOptions, type SolveResult } from '../core/solve';
 
@@ -30,6 +33,7 @@ export interface MaxEndOptions {
   /** Projections for the warm competitor's improve. */
   warmBudget?: number;
   canonicalize?: CanonicalizeOptions;
+  certify?: CertifyOptions;
   onProgress?: (frac: number, message?: string) => void;
 }
 
@@ -59,8 +63,9 @@ export interface MaxEndResult {
   baseline?: { solve: SolveResult; warm: boolean };
   canon: CanonicalizeResult;
   canonBaseline?: CanonicalizeResult;
+  certificate: Certificate;
   evaluations: number;
-  seconds: { solve: number; baseline: number; canonicalize: number; total: number };
+  seconds: { solve: number; baseline: number; canonicalize: number; certify: number; total: number };
 }
 
 type SolveRequest = { plan: Plan; opts: SolveOptions };
@@ -122,11 +127,19 @@ function* maxEndSteps(plan: Plan, opts: MaxEndOptions): Steps {
   const canonBaseline = baseline ? canonicalize(baselinePlan, baseline.cand.windows, {}, o.canonicalize) : undefined;
   evaluations += canon.evaluations + (canonBaseline?.evaluations ?? 0);
   const tEnd = performance.now();
-  progress(1, 'Done');
 
   // 4. Adoption guard.
   const adopt = canonBaseline != null && optimizerOwnsConversions(plan.conversion) && !conversionsEarnTheirPlace(canon, canonBaseline);
   const shipped = adopt ? { evalPlan: baselinePlan, ...canonBaseline } : { evalPlan: plan, ...canon };
+
+  // 5. Certificate.
+  const cert = certify({
+    plan: shipped.evalPlan, windows: shipped.windows, proj: shipped.proj,
+    candidates: adopt ? baseline!.solve.candidates : s.candidates, lp: s.lp,
+  }, o.certify);
+  evaluations += cert.evaluations;
+  const tCert = performance.now();
+  progress(1, 'Done');
   return {
     evalPlan: shipped.evalPlan, windows: shipped.windows, proj: shipped.proj, score: shipped.score,
     ...(adopt ? { conversionsDisabled: true } : {}),
@@ -134,7 +147,11 @@ function* maxEndSteps(plan: Plan, opts: MaxEndOptions): Steps {
     ...(canonBaseline ? { conversionBaselineMetric: canonBaseline.score } : {}),
     solve: s, ...(baseline ? { baseline: { solve: baseline.solve, warm: baseline.warm } } : {}),
     canon, ...(canonBaseline ? { canonBaseline } : {}),
+    certificate: cert.certificate,
     evaluations,
-    seconds: { solve: (tSolve - t0) / 1000, baseline: (tBaseline - tSolve) / 1000, canonicalize: (tEnd - tBaseline) / 1000, total: (tEnd - t0) / 1000 },
+    seconds: {
+      solve: (tSolve - t0) / 1000, baseline: (tBaseline - tSolve) / 1000, canonicalize: (tEnd - tBaseline) / 1000,
+      certify: (tCert - tEnd) / 1000, total: (tCert - t0) / 1000,
+    },
   };
 }
