@@ -67,7 +67,7 @@ export const ENGINES: Record<string, ScorecardEngine> = {
     info: (r) => ({ ...(r as CrudeResult).crude }),
     scoreOptions: { stability: false, verify: false },
   },
-  // P3.3: v2 = LP proposal + crude+ seeds → moves (core/solve.ts). Max End only until Phase 4. Not
+  // P3.3: v2 = LP proposal + crude+ seeds → moves (core/solve.ts); goals/ for Max Spending and Earliest Retire (P4.1–P4.2). Not
   // cached: the solve spans optimizer2/ and the LP model, too many files to hash reliably.
   v2: {
     id: 'v2',

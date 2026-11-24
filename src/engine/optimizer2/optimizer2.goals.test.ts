@@ -17,6 +17,9 @@ import { maxSpend, type MaxSpendOptions } from './goals/maxSpend';
 import { applyResultToPlan } from '../applyOptimizerResult';
 import { v2Optimize, v2Setup, type V2Result } from '../__scorecard__/v2';
 import { verifyResult } from '../__scorecard__/verifier/verify';
+import { contractFailures } from '../__scorecard__/metrics';
+import { lockHolds } from './core/solve';
+import { earliestRetire, LOCK_AGE } from './goals/earliestRetire';
 
 /** v2 outer goals (P4.1–P4.2), opt tier. */
 
@@ -168,6 +171,75 @@ describe('Max Spending (goals/maxSpend)', { timeout: 900_000 }, () => {
     expect(b.spend).toBe(a.spend);
     expect(b.windows).toEqual(a.windows);
     expect(b.probes).toEqual(a.probes);
+    expect(b.evaluations).toBe(a.evaluations);
+  });
+});
+
+describe('Earliest Retire (goals/earliestRetire)', { timeout: 900_000 }, () => {
+  /** v1's recorded full-set Earliest Retire results (P0.10). */
+  const V1_FULL: Array<{ scenarioId: string; goal: string; age: number; metric: number; contractFailures: string[] }> =
+    JSON.parse(readFileSync('docs/optimizer-confidence/scorecard/v1-full.json', 'utf8'));
+  const v1Row = (id: string) => V1_FULL.find((r) => r.scenarioId === id && r.goal === 'min-retirement-age')!;
+  const results = new Map<string, V2Result>();
+  const run = (id: string): V2Result => {
+    if (!results.has(id)) results.set(id, v2Optimize(live(id), 'min-retirement-age'));
+    return results.get(id)!;
+  };
+  /** No pre-59 pre-tax draw in any row, none in the policy, and the applied plan reproduces it. */
+  const holdsLock = (id: string, r: V2Result) => {
+    const p = live(id);
+    expect(r.ranOut).toBe(false);
+    expect(lockHolds(r.projection, LOCK_AGE)).toBe(true);
+    expect(r.policy.windows.filter((w) => w.fromAge < LOCK_AGE).every((w) => w.pctTraditional === 0)).toBe(true);
+    expect(contractFailures(p, r)).not.toContain('pre-59-pre-tax');
+    const applied = applyResultToPlan(p, r);
+    expect(applied.personA.retirementAge).toBe(r.solvedRetirementAge);
+    expect(runProjection(applied).endTaxAdjustedReal).toBeCloseTo(r.metric, 4);
+  };
+
+  const cases: Array<[string, string]> = [
+    ['H', 'Earliest feasible retirement'],
+    ['D', 'Earliest feasible retirement — age 41 floor reached'],
+  ];
+  for (const [id, label] of cases) {
+    it(`${id}: G3 vs v1, the lock in every row, v1's label, age − 1 infeasible for the verifier`, () => {
+      const r = run(id);
+      const v1 = v1Row(id);
+      expect(v1.contractFailures).not.toContain('pre-59-pre-tax');
+      expect(r.solvedRetirementAge).toBeLessThanOrEqual(v1.age);
+      if (r.solvedRetirementAge === v1.age) expect(r.metric).toBeGreaterThanOrEqual(v1.metric - 1);
+      expect(r.headline).toBe(`Age ${r.solvedRetirementAge}`);
+      expect(r.headlineLabel).toBe(label);
+      holdsLock(id, r);
+      if (!label.includes('floor')) expect(verifyResult(live(id), r, { perturbations: 0 }).boundary?.feasible).toBe(false);
+    });
+  }
+
+  it('B: penalty-free label where v1\'s earlier age needs pre-59 pre-tax draws (G3 triage, §0.7)', () => {
+    const r = run('B');
+    const v1 = v1Row('B');
+    expect(v1.contractFailures).toContain('pre-59-pre-tax');
+    expect(r.solvedRetirementAge).toBeGreaterThan(v1.age);
+    expect(r.headlineLabel).toBe('Earliest retirement on penalty-free assets');
+    holdsLock('B', r);
+  });
+
+  it('start age infeasible: v1\'s fallback headline at the start age', () => {
+    const r = run('L');
+    expect(r.solvedRetirementAge).toBe(live('L').personA.retirementAge);
+    expect(r.ranOut).toBe(true);
+    expect(r.headline).toBe(`Age ${r.solvedRetirementAge} (current — earlier ages infeasible)`);
+    expect(r.headlineLabel).toBe('Earliest feasible retirement');
+    expect(contractFailures(live('L'), r)).not.toContain('pre-59-pre-tax');
+  });
+
+  it('deterministic: equal inputs, equal output', () => {
+    const p = optimizerInput(live('H'));
+    const o = { highs, solve: { seedBudget: 1000, gridBudget: 500, lpBudget: 500 }, probeBudget: 500 };
+    const a = earliestRetire(p, o), b = earliestRetire(p, o);
+    expect(b.age).toBe(a.age);
+    expect(b.windows).toEqual(a.windows);
+    expect(b.ages).toEqual(a.ages);
     expect(b.evaluations).toBe(a.evaluations);
   });
 });

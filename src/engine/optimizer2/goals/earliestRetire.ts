@@ -1,0 +1,256 @@
+/** v2 Earliest Retire (redesign §7.3 as amended 2026-11-23, P4.2).
+ *
+ *  An age is feasible when some policy with no pre-59 pre-tax draw funds the plan retired then
+ *  (`!ranOut` and `lockHolds` at 59, v1's row test). Walk down from Person A's retirement age to the
+ *  floor max(current age, 40):
+ *  1. Proof by projection: the next-older age's policy (v1's warm start: the new first year
+ *     taxable-first), then every locked seed; the first that funds the plan proves the age.
+ *  2. No proof: one locked improve (`probeBudget`) from the known policy closest to funded. If it
+ *     funds the plan the age is proven; if not, this is the failing age (an improved failure is the
+ *     bound; one fixed policy failing says nothing about the others).
+ *  3. Stop reason at the failing age: every unlocked seed and known policy, then one unlocked
+ *     improve only if none funds the plan: funded → `early-trad`, else `ran-out`; the walk reaching
+ *     the floor → `floor`. An unlocked policy that funds it without a pre-59 pre-tax draw proves the
+ *     age after all, and the walk continues.
+ *  4. At the failing age, one full locked solve (`solve` / `solveParallel`, the lock inside the LP)
+ *     at the earliest proven age, then a retry of the failing age from the solve's policy (v1's
+ *     warm start comes from an optimized policy too): its projection, else one locked improve. A
+ *     retry that funds the plan proves the age and the walk resumes below it. The shipped policy
+ *     is the better of the last solve's best and the walk's proof at the earliest proven age (a
+ *     walk that reaches the floor gets its solve there).
+ *  5. Start age unproven: the locked solve runs there. If it funds the plan the walk resumes below
+ *     it; otherwise v1's "earlier ages infeasible" headline with the solve's best.
+ *
+ *  `plan` must already be `optimizerInput(plan)`. */
+import type { Highs } from 'highs';
+import type { Plan } from '../../../schemas/plan';
+import type { BlendWindow } from '../../blendPolicy';
+import { runProjection, type ProjectionResult } from '../../projection';
+import { shiftRetirementAge } from '../../retirementAgeShift';
+import { calendarYearAge } from '../../../lib/ageUtils';
+import { improve } from '../moves/improve';
+import { applyLock, seeds } from '../propose/seeds';
+import { expandPerYear } from '../core/years';
+import { better, lockHolds, solve, solveParallel, type ImproveRunner, type SolveCandidate, type SolveOptions, type SolveResult } from '../core/solve';
+
+export interface EarliestRetireOptions {
+  /** LP proposer for the final solve; absent: seeds and moves only. */
+  highs?: Highs;
+  /** The final solve, over `RETIRE_SOLVE` (`highs`, the lock and progress are set here). */
+  solve?: Omit<SolveOptions, 'highs' | 'onProgress' | 'lockAge'>;
+  /** Projections per probe improve (locked at an unproven age, unlocked for the stop reason). */
+  probeBudget?: number;
+  onProgress?: (frac: number, message?: string) => void;
+}
+
+/** The final solve's budgets: v1 spends one ~8K-projection inner optimize per age, so the full Max
+ *  End budgets (`SOLVE_DEFAULTS`, one 60K improve per crude+ seed, up to 4 LP passes) cost 1.87× v1
+ *  per run (paired median, 18 full-set plans) for at most $4.3K more end value at the same age. */
+export const RETIRE_SOLVE: Omit<SolveOptions, 'highs' | 'onProgress' | 'lockAge'> = {
+  seedBudget: 8000, gridSeeds: 1, gridBudget: 4000, lpBudget: 8000, passes: { maxPasses: 1, propose: { widths: [1], maxPasses: 1 } },
+};
+
+export const EARLIEST_RETIRE_DEFAULTS = { probeBudget: 8000 };
+
+/** optimizer.ts: pre-tax draws before 59 are the 10% penalty the projection does not model. */
+export const LOCK_AGE = 59;
+/** optimizer.ts min-retirement-age floor (copied). */
+export const MIN_AGE_FLOOR = 40;
+
+export type StopReason = 'early-trad' | 'ran-out' | 'floor';
+/** How an age was settled: proven by the walk's projections, a locked probe, an unlocked policy
+ *  that happened to hold the lock, the start-age solve, or a retry from the solve one year older;
+ *  `failed` = the failing age. */
+export type AgeOutcome = 'walk' | 'probe' | 'unlocked' | 'solve' | 'retry' | 'failed';
+
+export interface EarliestRetireResult {
+  /** Earliest proven age; the start age when none is. */
+  age: number;
+  feasible: boolean;
+  /** The plan retired at `age`. */
+  evalPlan: Plan;
+  windows: BlendWindow[];
+  proj: ProjectionResult;
+  /** null when no age is feasible. */
+  stop: StopReason | null;
+  /** The shipped policy came from the walk (projection or probe) or the final solve. */
+  source: 'walk' | 'solve';
+  headline: string;
+  headlineLabel: string;
+  minAge: number;
+  evaluations: number;
+  ages: Array<{ age: number; outcome: AgeOutcome }>;
+  lp: SolveResult['lp'];
+  seconds: { walk: number; solve: number; total: number };
+}
+
+interface Proof { windows: BlendWindow[]; proj: ProjectionResult }
+
+type SolveRequest = { plan: Plan; opts: SolveOptions };
+type Steps = Generator<SolveRequest, EarliestRetireResult, SolveResult>;
+
+export function earliestRetire(plan: Plan, opts: EarliestRetireOptions = {}): EarliestRetireResult {
+  const steps = earliestRetireSteps(plan, opts);
+  let next = steps.next();
+  while (!next.done) next = steps.next(solve(next.value.plan, next.value.opts));
+  return next.value;
+}
+
+/** `earliestRetire` with the final solve's seed improves on `runner` (a worker pool); same result. */
+export async function earliestRetireParallel(plan: Plan, runner: ImproveRunner, opts: EarliestRetireOptions = {}): Promise<EarliestRetireResult> {
+  const steps = earliestRetireSteps(plan, opts);
+  let next = steps.next();
+  while (!next.done) next = steps.next(await solveParallel(next.value.plan, runner, next.value.opts));
+  return next.value;
+}
+
+/** Closer to funding the plan: not running out first, then less shortfall or more end value. */
+const reach = (p: ProjectionResult) => (p.ranOut ? -p.lifetimeShortfallReal : p.endTaxAdjustedReal);
+const closer = (a: ProjectionResult, b: ProjectionResult) => (a.ranOut !== b.ranOut ? !a.ranOut : reach(a) > reach(b));
+
+function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
+  const o = { ...EARLIEST_RETIRE_DEFAULTS, ...opts };
+  const t0 = performance.now();
+  const startAge = plan.personA.retirementAge;
+  const minAge = Math.max(calendarYearAge(plan.personA.dob), MIN_AGE_FLOOR);
+  const total = Math.max(1, startAge - minAge + 1);
+  const moves = o.solve?.moves ?? {};
+  const progress = (frac: number, message: string) => o.onProgress?.(frac, message);
+  const meets = (p: ProjectionResult) => !p.ranOut && lockHolds(p, LOCK_AGE);
+  let evaluations = 0;
+  const ages: EarliestRetireResult['ages'] = [];
+  const project = (p: Plan, windows: BlendWindow[]) => {
+    evaluations++;
+    return runProjection(p, { policy: { windows, source: 'optimizer' } });
+  };
+
+  /** Policies to try at `p`: the next-older proof extended to the new first year(s), then seeds. */
+  const candidates = (p: Plan, warm: BlendWindow[] | null, lock: boolean): BlendWindow[][] => {
+    const lockAge = lock ? LOCK_AGE : undefined;
+    const out = warm ? [applyLock(expandPerYear(p, { windows: warm, source: 'optimizer' }), lockAge)] : [];
+    const seen = new Set(out.map((w) => JSON.stringify(w)));
+    for (const s of seeds(p, lockAge)) { const k = JSON.stringify(s.windows); if (!seen.has(k)) { seen.add(k); out.push(s.windows); } }
+    return out;
+  };
+
+  /** First candidate meeting `ok`, else the best improved from the closest one. */
+  const settle = (p: Plan, list: BlendWindow[][], ok: (q: ProjectionResult) => boolean, lock: boolean): { proof: Proof | null; probed: boolean; closest: Proof } => {
+    let closest: Proof | null = null;
+    for (const windows of list) {
+      const proj = project(p, windows);
+      if (ok(proj)) return { proof: { windows, proj }, probed: false, closest: { windows, proj } };
+      if (!closest || closer(proj, closest.proj)) closest = { windows, proj };
+    }
+    const r = improve(p, { windows: closest!.windows, source: 'optimizer' }, { ...moves, maxEvaluations: o.probeBudget, ...(lock ? { lockPreTaxBeforeAge: LOCK_AGE } : {}) });
+    evaluations += r.evaluations;
+    const c = { windows: r.windows, proj: r.proj };
+    return { proof: ok(r.proj) ? c : null, probed: true, closest: closer(r.proj, closest!.proj) ? c : closest! };
+  };
+
+  // Walk state, mutated by `walk` and `solveAt` (an object, so narrowing never goes stale).
+  const st: { best: (Proof & { age: number }) | null; stop: StopReason; solved: { age: number; result: SolveResult } | null; walkSeconds: number; solveSeconds: number } =
+    { best: null, stop: 'floor', solved: null, walkSeconds: 0, solveSeconds: 0 };
+
+  /** Walk down from `from` (warm-started from `warm`) to the first failing age (returned), or
+   *  null at the floor. */
+  const walk = (from: number, warm: BlendWindow[] | null): number | null => {
+    const tw = performance.now();
+    for (let age = from; age >= minAge; age--) {
+      progress(0.6 * ((startAge - age) / total), `Testing retirement at age ${age}…`);
+      const p = shiftRetirementAge(plan, age);
+      const locked = settle(p, candidates(p, warm, true), meets, true);
+      if (locked.proof) {
+        ages.push({ age, outcome: locked.probed ? 'probe' : 'walk' });
+        st.best = { age, ...locked.proof };
+        warm = locked.proof.windows;
+        continue;
+      }
+      // The failing age: why (an unlocked policy funding it without a pre-59 draw proves it after all).
+      const unlocked = settle(p, [...candidates(p, warm, false), locked.closest.windows], (q) => !q.ranOut, false);
+      if (unlocked.proof && lockHolds(unlocked.proof.proj, LOCK_AGE)) {
+        ages.push({ age, outcome: 'unlocked' });
+        st.best = { age, ...unlocked.proof };
+        warm = unlocked.proof.windows;
+        continue;
+      }
+      ages.push({ age, outcome: 'failed' });
+      st.stop = unlocked.proof ? 'early-trad' : 'ran-out';
+      st.walkSeconds += (performance.now() - tw) / 1000;
+      return age;
+    }
+    st.stop = 'floor';
+    st.walkSeconds += (performance.now() - tw) / 1000;
+    return null;
+  };
+  /** The failing age's record, re-settled. */
+  const resettle = (outcome: AgeOutcome) => { ages[ages.length - 1] = { ...ages[ages.length - 1], outcome }; };
+
+  const solveAt = function* (age: number): Generator<SolveRequest, SolveResult, SolveResult> {
+    progress(0.6, `Optimizing retirement at age ${age}…`);
+    const ts = performance.now();
+    const result = yield {
+      plan: shiftRetirementAge(plan, age),
+      opts: { ...RETIRE_SOLVE, ...o.solve, ...(o.highs ? { highs: o.highs } : {}), lockAge: LOCK_AGE, onProgress: (f) => progress(0.6 + 0.4 * f, `Optimizing retirement at age ${age}…`) },
+    };
+    st.solveSeconds += (performance.now() - ts) / 1000;
+    evaluations += result.evaluations;
+    st.solved = { age, result };
+    return result;
+  };
+
+  // Walk; at each failing age, the full locked solve one year older (the answer so far, or the
+  // start age when nothing is proven) and a retry from its policy, v1's warm start from an
+  // optimized policy. The walk resumes below an age the retry proves.
+  let from = startAge;
+  let warm: BlendWindow[] | null = null;
+  for (let f = walk(from, warm); f != null; f = walk(from, warm)) {
+    const solveAge = st.best ? st.best.age : startAge;
+    const r = yield* solveAt(solveAge);
+    if (!st.best) {
+      // 5. Nothing proven at the start age: the solve there decides.
+      if (!meets(r.best.proj)) break;
+      resettle('solve');
+      st.best = { age: startAge, windows: r.best.windows, proj: r.best.proj };
+      [from, warm] = [startAge - 1, r.best.windows];
+      continue;
+    }
+    const tw = performance.now();
+    const p = shiftRetirementAge(plan, f);
+    const retry = settle(p, [applyLock(expandPerYear(p, { windows: r.best.windows, source: 'optimizer' }), LOCK_AGE)], meets, true);
+    st.walkSeconds += (performance.now() - tw) / 1000;
+    if (!retry.proof) break;
+    resettle('retry');
+    st.best = { age: f, ...retry.proof };
+    [from, warm] = [f - 1, retry.proof.windows];
+  }
+
+  const finish = (r: Omit<EarliestRetireResult, 'minAge' | 'ages' | 'evaluations' | 'seconds' | 'lp'>, lp: SolveResult['lp']): EarliestRetireResult => {
+    progress(1, 'Done');
+    return { ...r, minAge, ages, evaluations, lp, seconds: { walk: st.walkSeconds, solve: st.solveSeconds, total: (performance.now() - t0) / 1000 } };
+  };
+
+  const b = st.best;
+  if (!b) {
+    const s = st.solved!.result;
+    return finish({
+      age: startAge, feasible: false, evalPlan: plan, windows: s.best.windows, proj: s.best.proj, stop: null, source: 'solve',
+      headline: `Age ${startAge} (current — earlier ages infeasible)`, headlineLabel: 'Earliest feasible retirement',
+    }, s.lp);
+  }
+
+  // 4. Full locked solve at the earliest proven age (reused when the start-age solve is that age).
+  const s = st.solved?.age === b.age ? st.solved.result : yield* solveAt(b.age);
+  const walkCand: SolveCandidate = { source: 'seed:walk', windows: b.windows, proj: b.proj, score: b.proj.endTaxAdjustedReal, ranOut: false, valid: true };
+  const solveCand: SolveCandidate = { ...s.best, valid: s.best.valid && meets(s.best.proj) };
+  const useSolve = solveCand.valid && better(solveCand, walkCand);
+  const shipped = useSolve ? solveCand : walkCand;
+  const stop = st.stop;
+  return finish({
+    age: b.age, feasible: true, evalPlan: shiftRetirementAge(plan, b.age), windows: shipped.windows, proj: shipped.proj, stop,
+    source: useSolve ? 'solve' : 'walk',
+    headline: `Age ${b.age}`,
+    headlineLabel: stop === 'early-trad' ? 'Earliest retirement on penalty-free assets'
+      : stop === 'floor' ? `Earliest feasible retirement — age ${minAge} floor reached`
+        : 'Earliest feasible retirement',
+  }, s.lp);
+}
