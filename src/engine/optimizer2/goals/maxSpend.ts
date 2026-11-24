@@ -11,7 +11,9 @@
  *     A probe scores every known policy at s (one projection each) and improves the best with
  *     `probeBudget` projections; the result joins the known policies.
  *  5. `finalBudget` improve at lo from the best known policy there, then v1's two guard probes
- *     (hi if known, else lo + tol), each promoted when it meets the goal.
+ *     (hi if known, else lo + tol), each promoted when it meets the goal. Boundary push (P4.6):
+ *     when the last guard still meets the goal, hi was set by weaker policies than those known
+ *     now, so hi is dropped and steps 4–5 repeat (at most `PUSH_ROUNDS` rounds in all).
  *  6. Nothing meets the goal: 50% of s₀, improved, with v1's headlines.
  *  7. The shipped policy is canonicalized at its level (`canonicalize.ts`, P4.3), the legacy floor
  *     and funding held, so the spend stays feasible; then its certificate (`certify.ts`: the seed
@@ -51,6 +53,8 @@ export const MAX_SPEND_DEFAULTS = { probeBudget: 8000, finalBudget: 20000, maxPr
 
 /** optimizer.ts SWL_GUARD_STEPS (copied). */
 const GUARD_STEPS = 2;
+/** Bracket rounds: a round repeats only while its last guard probe meets the goal (P4.6). */
+const PUSH_ROUNDS = 3;
 
 export type ProbeSource = 'seed' | 'lp' | 'probe' | 'final' | 'guard' | 'fallback';
 
@@ -190,27 +194,30 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
   }
   const tLp = performance.now();
 
-  // 4. Engine bracket: open the missing side, then regula falsi.
-  if (!lo) {
-    // Nothing met the goal: search down from the lowest failing level seen (any source).
-    const from = Math.min(...probes.map((p) => p.spend));
-    for (const f of SEARCH_DOWN) {
-      const d = from * f;
-      progress(0.6, `Testing ${fmtUSD(d)}/yr…`);
-      record(probe(d, o.probeBudget, 'probe'));
-      if (lo) break;
+  // 4–5, repeated (boundary push, P4.6): when v1's last guard probe still meets the goal, the bracket
+  // was closed by failures of weaker policies than the ones known now, so it re-opens above the answer.
+  for (let round = 0; round < PUSH_ROUNDS; round++) {
+    // 4. Engine bracket: open the missing side, then regula falsi.
+    if (!lo) {
+      // Nothing met the goal: search down from the lowest failing level seen (any source).
+      const from = Math.min(...probes.map((p) => p.spend));
+      for (const f of SEARCH_DOWN) {
+        const d = from * f;
+        progress(0.6, `Testing ${fmtUSD(d)}/yr…`);
+        record(probe(d, o.probeBudget, 'probe'));
+        if (lo) break;
+      }
+    } else if (!hi) {
+      const from = (lo as SpendProbe).spend;
+      for (const f of SEARCH_UP) {
+        const d = from * f;
+        progress(0.6, `Testing ${fmtUSD(d)}/yr…`);
+        record(probe(d, o.probeBudget, 'probe'));
+        if (hi) break;
+      }
     }
-  } else if (!hi) {
-    const from = (lo as SpendProbe).spend;
-    for (const f of SEARCH_UP) {
-      const d = from * f;
-      progress(0.6, `Testing ${fmtUSD(d)}/yr…`);
-      record(probe(d, o.probeBudget, 'probe'));
-      if (hi) break;
-    }
-  }
+    if (!lo) break;
 
-  if (lo) {
     let gl = (lo as SpendProbe).g, gh = hi ? (hi as SpendProbe).g : NaN;
     let last: 'lo' | 'hi' | null = null;
     const widths: number[] = [];
@@ -232,6 +239,7 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
     progress(0.95, `Refining ${fmtUSD(L.spend)}/yr…`);
     const full = probe(L.spend, o.finalBudget, 'final');
     record(full);
+    let guardMet = false;
     for (let i = 0; i < GUARD_STEPS; i++) {
       const at: SpendProbe = lo;
       const h = hi as SpendProbe | null;
@@ -239,8 +247,11 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
       progress(0.98, `Verifying ${fmtUSD(d)}/yr…`);
       const c = probe(d, o.probeBudget, 'guard');
       record(c);
+      guardMet = c.feasible;
       if (!c.feasible) break;
     }
+    if (!guardMet) break;
+    hi = null;
   }
   progress(1, 'Done');
   const tEnd = performance.now();
