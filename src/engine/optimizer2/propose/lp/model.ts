@@ -39,6 +39,9 @@ export interface ModelOptions {
    *  ($ real, the engine's `endTaxAdjustedReal`). Absent: spending is the reference's constant and
    *  the LP text is unchanged. */
   spend?: { mLb: number; mUb: number; legacy: number };
+  /** Earliest Retire (P4.2): no pre-tax draw (wTr = 0) in decision years before this Person A age.
+   *  RMDs and conversions are unaffected. Absent: the LP text is unchanged. */
+  lockAge?: number;
 }
 
 export interface BuiltModel {
@@ -276,6 +279,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
       if (sz && sz !== 'fixed') addConvSizing(lp, t, y, sz, ub[t]);
       else lp.fix(cv, y.ref.cv);
     }
+    if (decide && opts.lockAge != null && y.ageA < opts.lockAge) lp.fix(wTr, 0);
     lp.addVar(V.sur(t));
     lp.addVar(V.drift(t), 0, DRIFT_MAX);
     if (opts.fixDecisions) lp.fix(V.drift(t), y.ref.deficit);

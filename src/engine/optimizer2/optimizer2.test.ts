@@ -58,12 +58,14 @@ describe('core/solve', { timeout: 120_000 }, () => {
     expect(r.best.windows.every((w) => w.convAmt === undefined)).toBe(true);
   });
 
-  it('pre-tax lock: no LP (until P4.2), no pre-lock pre-tax draw', () => {
+  it('pre-tax lock: the LP runs under it, every candidate holds it, no pre-lock pre-tax draw', () => {
     const p = plan('Z58');
     const r = solve(p, { ...SMALL, highs, lockAge: 59 });
-    expect(r.lp.ran).toBe(false);
+    expect(r.lp.ran).toBe(true);
+    for (const c of r.candidates.filter((x) => x.source === 'lp' || x.source === 'improved:lp')) expect(c.valid).toBe(true);
     expect(r.best.valid).toBe(true);
     expect(lockHolds(r.best.proj, 59)).toBe(true);
+    expect(r.best.windows.filter((w) => w.fromAge < 59).every((w) => w.pctTraditional === 0)).toBe(true);
   });
 
   it('reports progress from 0 to 1, never backwards', () => {

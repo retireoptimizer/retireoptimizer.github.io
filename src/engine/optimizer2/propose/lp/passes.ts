@@ -19,6 +19,7 @@ import { bracketFillSizing } from './convSizing';
 import type { ModelOptions } from './model';
 import { proposeSolve, type ProposeOptions } from './search';
 import type { LpStatus } from './solve';
+import { applyLock } from '../seeds';
 import { drawTargets, realize, type RealizeOptions, type RealizeResult } from './realize';
 
 export interface PassesOptions {
@@ -29,6 +30,9 @@ export interface PassesOptions {
   tol?: number;
   propose?: Omit<ProposeOptions, 'start' | 'model'>;
   realize?: Omit<RealizeOptions, 'owns'>;
+  /** Earliest Retire (P4.2): the model's pre-tax lock, and every realized policy's pre-lock
+   *  pre-tax share moved to Roth (`applyLock`) before the engine scores it. */
+  lockAge?: number;
 }
 
 export interface PassRecord {
@@ -74,6 +78,15 @@ export const PASSES_DEFAULTS = { maxPasses: 4, tol: 10 };
 const candidate = (policy: BlendPolicy, proj: ProjectionResult): Candidate =>
   ({ policy, proj, score: proj.endTaxAdjustedReal, ranOut: proj.ranOut });
 
+/** `policy` with the pre-lock pre-tax share moved to Roth, re-projected (`runs` = 1) only when
+ *  that changed it. */
+function lockedCandidate(plan: Plan, policy: BlendPolicy, proj: ProjectionResult, lockAge?: number): Candidate & { runs: number } {
+  const windows = lockAge == null ? policy.windows : applyLock(policy.windows, lockAge);
+  if (windows.every((w, i) => w === policy.windows[i])) return { ...candidate(policy, proj), runs: 0 };
+  const locked = { ...policy, windows };
+  return { ...candidate(locked, runProjection(plan, { policy: locked })), runs: 1 };
+}
+
 /** Not running out first, then a strictly higher score. */
 export const beats = (a: Candidate, b: Candidate): boolean => (a.ranOut !== b.ranOut ? !a.ranOut : a.score > b.score);
 
@@ -95,7 +108,8 @@ export function passModel(plan: Plan, x: { policy: BlendPolicy; proj: Projection
 export function linearizationPasses(highs: Highs, plan: Plan, reference: BlendPolicy, opts: PassesOptions = {}): PassesResult {
   const o = { ...PASSES_DEFAULTS, ...opts };
   const owns = optimizerOwnsConversions(plan.conversion);
-  const modelAt = (x: Candidate, cx: PlanConstants) => passModel(plan, x, cx);
+  const lock = o.lockAge != null ? { lockAge: o.lockAge } : {};
+  const modelAt = (x: Candidate, cx: PlanConstants): ModelOptions => ({ ...passModel(plan, x, cx), ...lock });
   const t0 = performance.now();
 
   const ref = candidate(reference, runProjection(plan, { policy: reference }));
@@ -130,11 +144,11 @@ export function linearizationPasses(highs: Highs, plan: Plan, reference: BlendPo
     }
     const targets = drawTargets(c, r.lp, r.values);
     const z = realize(plan, c, targets, { ...o.realize, owns });
-    const cand = candidate(z.policy, z.proj);
+    const { runs, ...cand } = lockedCandidate(plan, z.policy, z.proj, o.lockAge);
     passes.push({
       pass: p, status: r.status, modelScore: r.score, engineScore: cand.score, ranOut: cand.ranOut,
       scoreGap: r.score - cand.score, residual: z.residual, residualAge: z.residualAge, convResidual: z.convResidual,
-      realizeIters: z.iterations, worst: z.worst, solvePasses: r.passes.length, solveSeconds: r.seconds, restarted,
+      realizeIters: z.iterations + runs, worst: z.worst, solvePasses: r.passes.length, solveSeconds: r.seconds, restarted,
     });
     const gained = beats(cand, best) && (cand.ranOut !== best.ranOut || cand.score >= best.score + o.tol);
     if (beats(cand, best)) best = { ...cand, pass: p };

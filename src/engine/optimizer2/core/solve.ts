@@ -6,8 +6,8 @@
  *     The improves are independent jobs: in process (`solve`) or on a worker pool (`solveParallel`),
  *     results taken in job order either way.
  *  3. LP proposal (§12): linearization passes with pass 0 = the best seed after improvement, so the
- *     output stays f(plan, goal). Skipped without HiGHS, when every seed runs out (the model is
- *     infeasible there too), or under a pre-tax lock (the model has no lock until P4.2).
+ *     output stays f(plan, goal). Under a pre-tax lock the model holds it too (`lockAge`, P4.2).
+ *     Skipped without HiGHS, or when every seed runs out (the model is infeasible there too).
  *  4. The LP's best realized pass is improved with `lpBudget` projections.
  *  5. Best candidate: lock-respecting first, then not running out, then a strict gain > $1, in the
  *     fixed order above (raw seeds, improved seeds, LP, improved LP), so ties keep the earlier one.
@@ -194,9 +194,10 @@ function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progre
   const reference = pick(improvedSeeds.length ? improvedSeeds : raw);
   const lp: SolveResult['lp'] = { ran: false, seconds: 0 };
   let lpBest: SolveCandidate | null = null;
-  if (o.highs && o.lockAge == null && !reference.ranOut) {
+  if (o.highs && !reference.ranOut) {
     progress(STAGES[0], 'Solving the tax model…');
-    const r = linearizationPasses(o.highs, plan, { windows: reference.windows, source: 'optimizer' }, o.passes);
+    const passOpts = o.lockAge != null ? { ...o.passes, lockAge: o.lockAge } : o.passes;
+    const r = linearizationPasses(o.highs, plan, { windows: reference.windows, source: 'optimizer' }, passOpts);
     evaluations += 1 + r.passes.reduce((s, p) => s + p.realizeIters, 0);
     Object.assign(lp, { ran: true, stop: r.stop, bestPass: r.best.pass, passes: r.passes.length, frozen: r.coverage.frozen, seconds: r.seconds });
     if (r.best.pass > 0) {
