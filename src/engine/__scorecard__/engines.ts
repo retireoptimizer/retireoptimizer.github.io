@@ -45,7 +45,7 @@ export const ENGINES: Record<string, ScorecardEngine> = {
     optimize: (plan, goal) => crudeOptimize(structuredClone(plan), goal),
     codeHash: () => fileHash(
       'src/engine/__scorecard__/crude/crude.ts', 'src/engine/__scorecard__/crude/solve.ts',
-      'src/engine/__scorecard__/resultFromPolicy.ts', 'src/engine/audit/optimalityAudit.ts',
+      'src/engine/__scorecard__/resultFromPolicy.ts', 'src/engine/optimizer2/result.ts', 'src/engine/audit/optimalityAudit.ts',
       'src/engine/__regression__/bitExact.snap.json',
     ),
     info: (r) => ({ ...(r as CrudeResult).crude }),
@@ -61,7 +61,7 @@ export const ENGINES: Record<string, ScorecardEngine> = {
     codeHash: () => fileHash(
       'src/engine/__scorecard__/crude/crude.ts', 'src/engine/__scorecard__/crude/solve.ts',
       'src/engine/__scorecard__/crude/plusSeeds.ts',
-      'src/engine/__scorecard__/resultFromPolicy.ts', 'src/engine/audit/optimalityAudit.ts',
+      'src/engine/__scorecard__/resultFromPolicy.ts', 'src/engine/optimizer2/result.ts', 'src/engine/audit/optimalityAudit.ts',
       'src/engine/__regression__/bitExact.snap.json',
     ),
     info: (r) => ({ ...(r as CrudeResult).crude }),

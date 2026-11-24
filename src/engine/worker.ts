@@ -2,7 +2,7 @@
 import * as Comlink from 'comlink';
 import type { Plan } from '../schemas/plan';
 import { runMonteCarlo, runHistoricalSweep, type MonteCarloOptions, type MonteCarloResult, type HistoricalSweepResult } from './monteCarlo';
-import { optimizeStrategy, type OptimizeResult } from './optimizer';
+import { optimizeWith, prepareEngine, type Engine, type EngineResult } from './optimizeEngine';
 import { previewAllPresets, type PresetPreviewResult } from './presetPreview';
 import type { UserGoal } from './recommender';
 import { loadHighs, setHighsLoader, solveLp } from './optimizer2/propose/lp/solve';
@@ -20,6 +20,8 @@ export interface OptimizeWorkerOptions {
   /** Fixed seed for the optimizer's bootstrap paths. Pass the same value across posture runs so
    *  all three are searched against identical market histories. */
   mcSeed?: number;
+  /** Optimizer engine (P4.5, internal). Absent = `DEFAULT_ENGINE`. */
+  engine?: Engine;
 }
 
 export interface EngineWorkerAPI {
@@ -30,7 +32,7 @@ export interface EngineWorkerAPI {
     goal: UserGoal,
     options?: OptimizeWorkerOptions,
     onProgress?: (frac: number, message?: string) => void,
-  ): OptimizeResult;
+  ): Promise<EngineResult>;
   previewPresets(plan: Plan): PresetPreviewResult;
   /** Page base URL for worker-loaded assets (a blob-URL worker can't resolve relative URLs). */
   configureAssets(baseUrl: string): void;
@@ -48,8 +50,10 @@ const api: EngineWorkerAPI = {
   historicalSweep(plan, opts) {
     return runHistoricalSweep(plan, opts);
   },
-  optimize(plan, goal, options, onProgress) {
-    return optimizeStrategy(plan, goal, {
+  async optimize(plan, goal, options, onProgress) {
+    await prepareEngine(options ?? {});
+    return optimizeWith(plan, goal, {
+      engine: options?.engine,
       useNelderMead: options?.useNelderMead,
       thorough: options?.thorough,
       mcAware: options?.mcAware,

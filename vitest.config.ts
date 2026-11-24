@@ -30,6 +30,7 @@ const OPT_FILES = [
   'src/engine/optimizer2/optimizer2.test.ts',
   'src/engine/optimizer2/optimizer2.goals.test.ts',
   'src/engine/__scorecard__/improvePool.test.ts',
+  'src/engine/optimizeEngine.test.ts',
 ];
 
 const HEAVY_EXCLUDE = HEAVY ? [] : ['src/engine/__study__/**'];
