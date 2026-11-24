@@ -4,7 +4,7 @@ import type { Highs } from 'highs';
 import type { Plan } from '../../schemas/plan';
 import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
 import { fullScenarios } from '../__scorecard__/scenarios';
-import { optimizeStrategy } from '../optimizer';
+import { CONVERSION_MIN_GAIN, optimizeStrategy } from '../optimizer';
 import { optimizerInput } from '../strategy/optimizerInput';
 import { runProjection } from '../projection';
 import { handPlan, yearlyPolicy } from '../__golden/lpFidelityCases';
@@ -20,8 +20,10 @@ import { verifyResult } from '../__scorecard__/verifier/verify';
 import { contractFailures } from '../__scorecard__/metrics';
 import { lockHolds } from './core/solve';
 import { earliestRetire, LOCK_AGE } from './goals/earliestRetire';
+import { canonicalize } from './canonicalize';
+import { maxEnd } from './goals/maxEnd';
 
-/** v2 outer goals (P4.1–P4.2), opt tier. */
+/** v2 goals (P4.1–P4.3), opt tier. */
 
 pinDate();
 afterAll(unpinDate);
@@ -122,6 +124,7 @@ describe('Max Spending (goals/maxSpend)', { timeout: 900_000 }, () => {
       expect(applied.endTaxAdjustedReal).toBeCloseTo(r.metric, 4);
       const v = verifyResult(p, r, { perturbations: 0 });
       expect(v.boundary?.feasible).toBe(false);
+      expect(contractFailures(p, r)).toEqual([]);
     });
   }
 
@@ -139,6 +142,10 @@ describe('Max Spending (goals/maxSpend)', { timeout: 900_000 }, () => {
     expect(m.headline).toBe(`${usd(m.spend)}/yr (today's $) · leaves ${usd(m.proj.endTaxAdjustedReal)} after tax`);
     expect(m.headlineLabel).toBe(`Max sustainable spending leaving ${usd(legacy)} after tax (target ${usd(legacy)})`);
     expect(runProjection(m.evalPlan, { policy: { windows: m.windows, source: 'optimizer' } }).endTaxAdjustedReal).toBe(m.proj.endTaxAdjustedReal);
+    // Canonical (P4.3): a second pass changes nothing and the spend stays feasible.
+    const again = canonicalize(m.evalPlan, m.windows, { legacy });
+    expect(again.windows).toEqual(m.windows);
+    expect(again.loss).toBe(0);
   });
 
   it('zero-expense plan: the proxy stream carries the spend, multiplier NaN', () => {
@@ -211,6 +218,7 @@ describe('Earliest Retire (goals/earliestRetire)', { timeout: 900_000 }, () => {
       expect(r.headline).toBe(`Age ${r.solvedRetirementAge}`);
       expect(r.headlineLabel).toBe(label);
       holdsLock(id, r);
+      expect(contractFailures(live(id), r)).toEqual([]);
       if (!label.includes('floor')) expect(verifyResult(live(id), r, { perturbations: 0 }).boundary?.feasible).toBe(false);
     });
   }
@@ -241,6 +249,59 @@ describe('Earliest Retire (goals/earliestRetire)', { timeout: 900_000 }, () => {
     expect(b.windows).toEqual(a.windows);
     expect(b.ages).toEqual(a.ages);
     expect(b.evaluations).toBe(a.evaluations);
+    // Canonical at the answer age (P4.3): the lock holds and a second pass changes nothing.
+    expect(lockHolds(a.proj, LOCK_AGE)).toBe(true);
+    const again = canonicalize(a.evalPlan, a.windows, { lockAge: LOCK_AGE });
+    expect(again.windows).toEqual(a.windows);
+    expect(again.loss).toBe(0);
   });
 });
 
+describe('Max End (goals/maxEnd: baseline, canonicalize, adoption guard)', { timeout: 900_000 }, () => {
+  const results = new Map<string, V2Result>();
+  const run = (id: string): V2Result => {
+    if (!results.has(id)) results.set(id, v2Optimize(live(id), 'max-end-balance'));
+    return results.get(id)!;
+  };
+  const roundTrips = (r: V2Result) => r.projection.rows.filter((x) => x.rothConv > 1 && x.wdRth > 1).length;
+
+  // Z58: v2's conversions beat its baseline by less than CONVERSION_MIN_GAIN; T-owned: by more.
+  for (const [id, disabled] of [['Z58', true], ['T-owned', false]] as const) {
+    it(`${id}: contracts clean, v1's guard on the canonical forms (conversionsDisabled ${disabled})`, () => {
+      const p = live(id);
+      const r = run(id);
+      expect(contractFailures(p, r)).toEqual([]);
+      expect(roundTrips(r)).toBe(0);
+      expect(r.conversionsDisabled === true).toBe(disabled);
+      const base = r.conversionBaselineMetric!;
+      expect(base).toBeDefined();
+      if (disabled) {
+        expect(r.projection.lifetimeConversion).toBeLessThanOrEqual(1);
+        expect(r.conversionBaselinePolicy).toBeUndefined();
+        expect(r.metric).toBe(base);
+      } else {
+        expect(r.metric - base).toBeGreaterThan(CONVERSION_MIN_GAIN(base));
+        expect(r.conversionBaselinePolicy?.windows.every((w) => w.convAmt == null)).toBe(true);
+      }
+      // The compacted policy the app stores reproduces the per-year one.
+      expect(runProjection(applyResultToPlan(p, r)).endTaxAdjustedReal).toBeCloseTo(r.metric, 4);
+    });
+  }
+
+  it('canonical: loss within the budget (net of forced round-trip removal), fixed point, deterministic', () => {
+    const p = optimizerInput(live('Z58'));
+    const small = { seedBudget: 1000, gridBudget: 500, lpBudget: 500 };
+    const o = { highs, solve: small, baseline: small, warmBudget: 500 };
+    const a = maxEnd(p, o), b = maxEnd(p, o);
+    expect(b.windows).toEqual(a.windows);
+    expect(b.score).toBe(a.score);
+    expect(b.evaluations).toBe(a.evaluations);
+    for (const c of [a.canon, a.canonBaseline!]) {
+      expect(c.loss - c.roundTripCost).toBeLessThanOrEqual(c.budget);
+      expect(c.capBound).toBe(false);
+    }
+    const again = canonicalize(a.evalPlan, a.windows);
+    expect(again.windows).toEqual(a.windows);
+    expect(again.loss).toBe(0);
+  });
+});

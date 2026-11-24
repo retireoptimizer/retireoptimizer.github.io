@@ -21,6 +21,9 @@
  *  5. Start age unproven: the locked solve runs there. If it funds the plan the walk resumes below
  *     it; otherwise v1's "earlier ages infeasible" headline with the solve's best.
  *
+ *  6. The shipped policy is canonicalized at the answer age (`canonicalize.ts`, P4.3) with the lock
+ *     and funding held, so the age stays proven.
+ *
  *  `plan` must already be `optimizerInput(plan)`. */
 import type { Highs } from 'highs';
 import type { Plan } from '../../../schemas/plan';
@@ -31,6 +34,7 @@ import { calendarYearAge } from '../../../lib/ageUtils';
 import { improve } from '../moves/improve';
 import { applyLock, seeds } from '../propose/seeds';
 import { expandPerYear } from '../core/years';
+import { canonicalize, type CanonicalizeOptions } from '../canonicalize';
 import { better, lockHolds, solve, solveParallel, type ImproveRunner, type SolveCandidate, type SolveOptions, type SolveResult } from '../core/solve';
 
 export interface EarliestRetireOptions {
@@ -40,6 +44,7 @@ export interface EarliestRetireOptions {
   solve?: Omit<SolveOptions, 'highs' | 'onProgress' | 'lockAge'>;
   /** Projections per probe improve (locked at an unproven age, unlocked for the stop reason). */
   probeBudget?: number;
+  canonicalize?: CanonicalizeOptions;
   onProgress?: (frac: number, message?: string) => void;
 }
 
@@ -81,7 +86,7 @@ export interface EarliestRetireResult {
   evaluations: number;
   ages: Array<{ age: number; outcome: AgeOutcome }>;
   lp: SolveResult['lp'];
-  seconds: { walk: number; solve: number; total: number };
+  seconds: { walk: number; solve: number; canonicalize: number; total: number };
 }
 
 interface Proof { windows: BlendWindow[]; proj: ProjectionResult }
@@ -225,8 +230,15 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
   }
 
   const finish = (r: Omit<EarliestRetireResult, 'minAge' | 'ages' | 'evaluations' | 'seconds' | 'lp'>, lp: SolveResult['lp']): EarliestRetireResult => {
+    // 6. Canonical form at the answer age.
+    const tc = performance.now();
+    const k = canonicalize(r.evalPlan, r.windows, { lockAge: LOCK_AGE }, o.canonicalize);
+    evaluations += k.evaluations;
     progress(1, 'Done');
-    return { ...r, minAge, ages, evaluations, lp, seconds: { walk: st.walkSeconds, solve: st.solveSeconds, total: (performance.now() - t0) / 1000 } };
+    return {
+      ...r, windows: k.windows, proj: k.proj, minAge, ages, evaluations, lp,
+      seconds: { walk: st.walkSeconds, solve: st.solveSeconds, canonicalize: (performance.now() - tc) / 1000, total: (performance.now() - t0) / 1000 },
+    };
   };
 
   const b = st.best;

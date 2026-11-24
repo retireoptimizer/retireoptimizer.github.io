@@ -1,0 +1,140 @@
+/** v2 Max End Balance (redesign §7.3, P4.3): solve → no-conversion baseline → canonicalize →
+ *  adoption guard.
+ *
+ *  1. `solve` / `solveParallel` on the plan.
+ *  2. Lifetime conversion > $1,000 (v1's skip rule, optimizer.ts:1322): the no-conversion baseline,
+ *     a solve on the plan with conversions off (light budgets, `BASELINE_SOLVE`) plus an improve of the
+ *     with-conversion ordering stripped of conversions (v1's warm competitor); the better one.
+ *  3. Both canonicalized (`canonicalize.ts`).
+ *  4. When the optimizer owns conversions, v1's guard on the canonical forms: conversions ship only
+ *     when they beat the baseline by `CONVERSION_MIN_GAIN` (depletion first); otherwise the baseline
+ *     ships with `conversionsDisabled`. A conversion mode the user chose is never overridden; the
+ *     baseline then only feeds `conversionBaselineMetric`.
+ *
+ *  `plan` must already be `optimizerInput(plan)`. */
+import type { Highs } from 'highs';
+import type { Plan } from '../../../schemas/plan';
+import type { BlendWindow } from '../../blendPolicy';
+import type { ProjectionResult } from '../../projection';
+import { CONVERSION_MIN_GAIN } from '../../optimizer';
+import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
+import { canonicalize, type CanonicalizeOptions, type CanonicalizeResult } from '../canonicalize';
+import { improve } from '../moves/improve';
+import { better, solve, solveParallel, type ImproveRunner, type SolveCandidate, type SolveOptions, type SolveResult } from '../core/solve';
+
+export interface MaxEndOptions {
+  highs?: Highs;
+  solve?: Omit<SolveOptions, 'highs' | 'onProgress' | 'lockAge'>;
+  /** The baseline solve's budgets (merged over `solve`; default `BASELINE_SOLVE`). */
+  baseline?: Omit<SolveOptions, 'highs' | 'onProgress' | 'lockAge'>;
+  /** Projections for the warm competitor's improve. */
+  warmBudget?: number;
+  canonicalize?: CanonicalizeOptions;
+  onProgress?: (frac: number, message?: string) => void;
+}
+
+/** v1 computes no baseline at or below this lifetime conversion (today's $). */
+export const BASELINE_MIN_CONVERSION = 1000;
+
+/** The baseline solve's budgets (Earliest Retire's light final solve). Paired sample, 16 full-set
+ *  plans, v1 on the scorecard's app options: v2 / v1 median 0.88× with these, 1.04× and one
+ *  per-case breach with the full Max End budgets, for the same baseline within $53 on every plan
+ *  (`phase4-canonicalize.md`). */
+export const BASELINE_SOLVE: Omit<SolveOptions, 'highs' | 'onProgress' | 'lockAge'> = {
+  seedBudget: 8000, gridSeeds: 1, gridBudget: 4000, lpBudget: 8000, passes: { maxPasses: 1, propose: { widths: [1], maxPasses: 1 } },
+};
+export const MAX_END_DEFAULTS = { baseline: BASELINE_SOLVE, warmBudget: 8000 };
+
+export interface MaxEndResult {
+  /** The plan the shipped policy is scored on (the baseline plan when conversions were disabled). */
+  evalPlan: Plan;
+  windows: BlendWindow[];
+  proj: ProjectionResult;
+  score: number;
+  conversionsDisabled?: boolean;
+  /** Canonical baseline, shipped beside conversions (absent when adopted or not computed). */
+  conversionBaselineWindows?: BlendWindow[];
+  conversionBaselineMetric?: number;
+  solve: SolveResult;
+  baseline?: { solve: SolveResult; warm: boolean };
+  canon: CanonicalizeResult;
+  canonBaseline?: CanonicalizeResult;
+  evaluations: number;
+  seconds: { solve: number; baseline: number; canonicalize: number; total: number };
+}
+
+type SolveRequest = { plan: Plan; opts: SolveOptions };
+type Steps = Generator<SolveRequest, MaxEndResult, SolveResult>;
+
+export function maxEnd(plan: Plan, opts: MaxEndOptions = {}): MaxEndResult {
+  const steps = maxEndSteps(plan, opts);
+  let r = steps.next();
+  while (!r.done) r = steps.next(solve(r.value.plan, r.value.opts));
+  return r.value;
+}
+
+/** `maxEnd` with the seed improves on `runner` (a worker pool); same result. */
+export async function maxEndParallel(plan: Plan, runner: ImproveRunner, opts: MaxEndOptions = {}): Promise<MaxEndResult> {
+  const steps = maxEndSteps(plan, opts);
+  let r = steps.next();
+  while (!r.done) r = steps.next(await solveParallel(r.value.plan, runner, r.value.opts));
+  return r.value;
+}
+
+/** v1's `conversionsEarnTheirPlace` (optimizer.ts:1299): depletion first, then a strict gain
+ *  beyond `CONVERSION_MIN_GAIN`. */
+function conversionsEarnTheirPlace(withConv: { proj: ProjectionResult; score: number }, base: { proj: ProjectionResult; score: number }): boolean {
+  if (withConv.proj.ranOut && !base.proj.ranOut) return false;
+  if (!withConv.proj.ranOut && base.proj.ranOut) return true;
+  return withConv.score - base.score > CONVERSION_MIN_GAIN(base.score);
+}
+
+function* maxEndSteps(plan: Plan, opts: MaxEndOptions): Steps {
+  const o = { ...MAX_END_DEFAULTS, ...opts };
+  const t0 = performance.now();
+  const progress = (frac: number, message: string) => o.onProgress?.(frac, message);
+  const highs = o.highs ? { highs: o.highs } : {};
+
+  // 1. Solve.
+  const s = yield { plan, opts: { ...o.solve, ...highs, onProgress: (f) => progress(0.75 * f, 'Optimizing withdrawals and conversions…') } };
+  let evaluations = s.evaluations;
+  const tSolve = performance.now();
+
+  // 2. No-conversion baseline.
+  let baseline: { cand: SolveCandidate; solve: SolveResult; warm: boolean } | undefined;
+  const baselinePlan: Plan = { ...plan, customPolicy: undefined, conversion: { ...plan.conversion, mode: 'off', optimize: false } };
+  if (s.best.proj.lifetimeConversion > BASELINE_MIN_CONVERSION) {
+    progress(0.75, 'Measuring conversion benefit…');
+    const b = yield { plan: baselinePlan, opts: { ...o.solve, ...o.baseline, ...highs, onProgress: (f) => progress(0.75 + 0.2 * f, 'Measuring conversion benefit…') } };
+    evaluations += b.evaluations;
+    const warmSeed = s.best.windows.map((w) => ({ ...w, convAmt: undefined }));
+    const r = improve(baselinePlan, { windows: warmSeed, source: 'optimizer' }, { ...o.solve?.moves, maxEvaluations: o.warmBudget });
+    evaluations += r.evaluations;
+    const warm: SolveCandidate = { source: 'improved:warm', windows: r.windows, proj: r.proj, score: r.score, ranOut: r.ranOut, valid: true };
+    const useWarm = better(warm, b.best);
+    baseline = { cand: useWarm ? warm : b.best, solve: b, warm: useWarm };
+  }
+  const tBaseline = performance.now();
+
+  // 3. Canonicalize.
+  progress(0.95, 'Finishing…');
+  const canon = canonicalize(plan, s.best.windows, {}, o.canonicalize);
+  const canonBaseline = baseline ? canonicalize(baselinePlan, baseline.cand.windows, {}, o.canonicalize) : undefined;
+  evaluations += canon.evaluations + (canonBaseline?.evaluations ?? 0);
+  const tEnd = performance.now();
+  progress(1, 'Done');
+
+  // 4. Adoption guard.
+  const adopt = canonBaseline != null && optimizerOwnsConversions(plan.conversion) && !conversionsEarnTheirPlace(canon, canonBaseline);
+  const shipped = adopt ? { evalPlan: baselinePlan, ...canonBaseline } : { evalPlan: plan, ...canon };
+  return {
+    evalPlan: shipped.evalPlan, windows: shipped.windows, proj: shipped.proj, score: shipped.score,
+    ...(adopt ? { conversionsDisabled: true } : {}),
+    ...(canonBaseline && !adopt ? { conversionBaselineWindows: canonBaseline.windows } : {}),
+    ...(canonBaseline ? { conversionBaselineMetric: canonBaseline.score } : {}),
+    solve: s, ...(baseline ? { baseline: { solve: baseline.solve, warm: baseline.warm } } : {}),
+    canon, ...(canonBaseline ? { canonBaseline } : {}),
+    evaluations,
+    seconds: { solve: (tSolve - t0) / 1000, baseline: (tBaseline - tSolve) / 1000, canonicalize: (tEnd - tBaseline) / 1000, total: (tEnd - t0) / 1000 },
+  };
+}

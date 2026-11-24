@@ -2,17 +2,20 @@ import type { Plan } from '../../schemas/plan';
 import type { UserGoal } from '../recommender';
 import type { OptimizeResult } from '../optimizer';
 import { optimizerInput } from '../strategy/optimizerInput';
-import { solve, solveParallel, type ImproveRunner, type SolveOptions, type SolveResult } from '../optimizer2/core/solve';
+import type { ImproveRunner, SolveOptions } from '../optimizer2/core/solve';
 import { loadHighs, setHighsLoader, type Highs } from '../optimizer2/propose/lp/solve';
 import { nodeHighsLoader } from '../optimizer2/propose/lp/highsNode';
 import { maxSpend, maxSpendParallel, type MaxSpendResult, type ProbeSource } from '../optimizer2/goals/maxSpend';
 import { earliestRetire, earliestRetireParallel, type EarliestRetireResult } from '../optimizer2/goals/earliestRetire';
+import { maxEnd, maxEndParallel, type MaxEndResult } from '../optimizer2/goals/maxEnd';
+import { compact } from '../optimizer2/canonicalize';
+import type { BlendWindow } from '../blendPolicy';
 import { resultFromPolicy } from './resultFromPolicy';
 
-/** Scorecard adapter for v2 (P3.3): `core/solve` on `optimizerInput(plan)` for Max End,
- *  `goals/maxSpend` for Max Spending (P4.1), `goals/earliestRetire` for Earliest Retire (P4.2). No canonicalize yet
- *  (P4.3), so the shipped policy is the best candidate as found. HiGHS is loaded once per worker
- *  by `v2Setup`. */
+/** Scorecard adapter for v2: `goals/maxEnd` on `optimizerInput(plan)` for Max End (P4.3),
+ *  `goals/maxSpend` for Max Spending (P4.1), `goals/earliestRetire` for Earliest Retire (P4.2). Each
+ *  goal ships its canonical policy (P4.3): `policy` compacted, `perYearPolicy` one window per year.
+ *  HiGHS is loaded once per worker by `v2Setup`. */
 
 /** Where the best candidate came from (`V2Info.source`): Max End, then Max Spending's probe sources. */
 export const SOURCES = ['seed', 'improved-seed', 'lp', 'improved-lp'] as const;
@@ -46,7 +49,7 @@ export function v2Optimize(livePlan: Plan, goal: UserGoal, opts: Omit<SolveOptio
   const { plan, highs: h } = prepare(livePlan);
   if (goal === 'max-sustainable-spending') return spendResult(goal, maxSpend(plan, { highs: h, solve: opts }));
   if (goal === 'min-retirement-age') return retireResult(goal, earliestRetire(plan, { highs: h, solve: opts }));
-  return toResult(plan, goal, solve(plan, { ...opts, highs: h }));
+  return toResult(goal, maxEnd(plan, { highs: h, solve: opts }));
 }
 
 /** `v2Optimize` with the seed improves on a worker pool (`improvePool.ts`); same result. */
@@ -54,15 +57,27 @@ export async function v2OptimizeParallel(livePlan: Plan, goal: UserGoal, runner:
   const { plan, highs: h } = prepare(livePlan);
   if (goal === 'max-sustainable-spending') return spendResult(goal, await maxSpendParallel(plan, runner, { highs: h, solve: opts }));
   if (goal === 'min-retirement-age') return retireResult(goal, await earliestRetireParallel(plan, runner, { highs: h, solve: opts }));
-  return toResult(plan, goal, await solveParallel(plan, runner, { ...opts, highs: h }));
+  return toResult(goal, await maxEndParallel(plan, runner, { highs: h, solve: opts }));
 }
 
-function toResult(plan: Plan, goal: UserGoal, s: SolveResult): V2Result {
+/** `resultFromPolicy` with the shipped policy compacted (v1's `packageResult`). */
+function packaged(evalPlan: Plan, windows: BlendWindow[], goal: UserGoal, extras: Parameters<typeof resultFromPolicy>[3]): OptimizeResult {
+  const r = resultFromPolicy(evalPlan, windows, goal, extras);
+  return { ...r, policy: { ...r.policy, windows: compact(windows) } };
+}
+
+function toResult(goal: UserGoal, m: MaxEndResult): V2Result {
+  const s = m.solve;
   const src = s.best.source;
   const source = src === 'improved:lp' ? 3 : src === 'lp' ? 2 : src.startsWith('improved:') ? 1 : 0;
-  const r = resultFromPolicy(plan, s.best.windows, goal, { evaluations: s.evaluations });
+  const r = packaged(m.evalPlan, m.windows, goal, { evaluations: m.evaluations });
   return {
     ...r,
+    conversionsDisabled: m.conversionsDisabled,
+    conversionBaselineMetric: m.conversionBaselineMetric,
+    conversionBaselinePolicy: m.conversionBaselineWindows
+      ? { windows: compact(m.conversionBaselineWindows), source: 'optimizer', goal: 'max-end-balance' }
+      : undefined,
     v2: {
       source, lpRan: s.lp.ran ? 1 : 0, lpPasses: s.lp.passes ?? 0, lpBestPass: s.lp.bestPass ?? 0,
       secSeeds: s.seconds.seeds, secLp: s.seconds.lp, secImproveLp: s.seconds.improveLp, candidates: s.candidates.length,
@@ -71,7 +86,7 @@ function toResult(plan: Plan, goal: UserGoal, s: SolveResult): V2Result {
 }
 
 function spendResult(goal: UserGoal, m: MaxSpendResult): V2Result {
-  const r = resultFromPolicy(m.evalPlan, m.windows, goal, { evaluations: m.evaluations, recommendedAnnualSpend: m.spend, solvedSpendingMultiplier: m.multiplier });
+  const r = packaged(m.evalPlan, m.windows, goal, { evaluations: m.evaluations, recommendedAnnualSpend: m.spend, solvedSpendingMultiplier: m.multiplier });
   return {
     ...r,
     headline: m.headline,
@@ -86,7 +101,7 @@ function spendResult(goal: UserGoal, m: MaxSpendResult): V2Result {
 }
 
 function retireResult(goal: UserGoal, m: EarliestRetireResult): V2Result {
-  const r = resultFromPolicy(m.evalPlan, m.windows, goal, { evaluations: m.evaluations, solvedRetirementAge: m.age });
+  const r = packaged(m.evalPlan, m.windows, goal, { evaluations: m.evaluations, solvedRetirementAge: m.age });
   return {
     ...r,
     headline: m.headline,
