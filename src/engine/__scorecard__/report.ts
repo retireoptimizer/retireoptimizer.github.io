@@ -63,8 +63,11 @@ export function summaryMarkdown(engine: string, set: string, recs: RunRecord[], 
 /** Baseline vs candidate: win/tie/loss per goal, every loss, gates and runtime. */
 export function diffMarkdown(baseId: string, candId: string, set: string, base: RunRecord[], cand: RunRecord[], generated: string): string {
   const pairs = pairRecords(base, cand);
-  const delta = (p: Pair) => headline(p.cand) - headline(p.base);
-  const tieTol = (p: Pair) => (p.cand.goal === 'max-end-balance' ? 1 : 0);
+  // Records carry `spend` / `age`, not the result's field names.
+  const value = (r: RunRecord) => headline({ goal: r.goal, metric: r.metric, recommendedAnnualSpend: r.spend ?? undefined, solvedRetirementAge: r.age ?? undefined });
+  const delta = (p: Pair) => value(p.cand) - value(p.base);
+  // Ties: Max End within $1 (G1), Max Spending within G2's max($500, 0.25%), Earliest Retire the same age.
+  const tieTol = (p: Pair) => (p.cand.goal === 'max-end-balance' ? 1 : p.cand.goal === 'max-sustainable-spending' ? Math.max(500, 0.0025 * (p.base.spend ?? 0)) : 0);
   const lines = [`# Scorecard diff — ${candId} vs ${baseId}, ${set} set`, '', `Generated ${generated}. ${pairs.length} paired runs.`, '', '## Win / tie / loss (goal headline)', '',
     '| goal | wins | ties | losses | median Δ | worst Δ |', '|---|---|---|---|---|---|'];
   for (const goal of ['max-end-balance', 'max-sustainable-spending', 'min-retirement-age'] as const) {

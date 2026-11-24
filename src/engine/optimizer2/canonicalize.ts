@@ -101,7 +101,7 @@ const ROUND_TRIP_EPS = 1;
 const rowsByAge = (proj: ProjectionResult) => new Map(proj.rows.map((r) => [r.ageA, r]));
 
 const roundTripRows = (proj: ProjectionResult) => proj.rows.filter((r) => r.rothConv > ROUND_TRIP_EPS && r.wdRth > ROUND_TRIP_EPS).length;
-const hasRoundTrip = (proj: ProjectionResult) => roundTripRows(proj) > 0;
+export const hasRoundTrip = (proj: ProjectionResult) => roundTripRows(proj) > 0;
 
 /** v1's unreachable rewrite for one year: a dead bucket's share moves to pre-tax. */
 function unreachableFix(w: BlendWindow, row: ProjectionResult['rows'][number] | undefined): BlendWindow {

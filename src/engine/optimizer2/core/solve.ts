@@ -69,6 +69,9 @@ export interface CandidateSummary {
 export interface SolveResult {
   best: SolveCandidate;
   candidates: CandidateSummary[];
+  /** Every candidate with its policy, in `candidates` order (Earliest Retire falls back to the next
+   *  best when the best does not prove the age, P4.6). */
+  pool: SolveCandidate[];
   /** Engine projections (seeds, improves, LP passes and realize). */
   evaluations: number;
   lp: {
@@ -230,7 +233,7 @@ function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progre
   progress(1, 'Done');
 
   return {
-    best: pick(cands), candidates: summaries, evaluations, lp,
+    best: pick(cands), candidates: summaries, pool: cands, evaluations, lp,
     seconds: { seeds: (tSeeds - t0) / 1000, lp: (tLp - tSeeds) / 1000, improveLp: (tEnd - tLp) / 1000, total: (tEnd - t0) / 1000 },
   };
 }

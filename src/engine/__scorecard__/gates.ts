@@ -97,7 +97,9 @@ export function comparativeGates(pairs: Pair[]): GateResult[] {
   });
   const g2 = gate('G2', byGoal('max-sustainable-spending'), (r) => {
     const b = (r as R)._base;
-    if ((r.spend ?? 0) < (b.spend ?? 0)) return `spend ${k(r.spend ?? 0)} < ${k(b.spend ?? 0)}`;
+    // §8.1 amended 2026-11-21: both bisections stop at max($500, 0.25%).
+    const tol = Math.max(500, 0.0025 * (b.spend ?? 0));
+    if ((r.spend ?? 0) < (b.spend ?? 0) - tol) return `spend ${k(r.spend ?? 0)} < ${k(b.spend ?? 0)} − ${k(tol)}`;
     if (r.ranOut) return 'ran out';
     if (r.endValue < r.legacyTarget - 1) return 'legacy missed';
     return null;
@@ -110,12 +112,18 @@ export function comparativeGates(pairs: Pair[]): GateResult[] {
     return null;
   });
 
+  // D3 as amended (2026-11-15, 2026-11-21): median of per-run candidate / base ≤ 1.0, p95 ≤ base p95,
+  // per run ≤ max(1.2 × base, 60 s). Only meaningful on paired timings taken under the same load.
   const bs = okPairs.map((p) => p.base.seconds), cs = okPairs.map((p) => p.cand.seconds);
+  const ratio = median(okPairs.map((p) => p.cand.seconds / Math.max(p.base.seconds, 1e-9)));
   const g9fail: GateResult['failures'] = [];
-  if (median(cs) > median(bs)) g9fail.push({ runId: '(all)', detail: `median ${median(cs).toFixed(1)}s > ${median(bs).toFixed(1)}s` });
+  if (ratio > 1) g9fail.push({ runId: '(all)', detail: `median per-run ratio ${ratio.toFixed(2)}× > 1.0×` });
   if (quantile(cs, 0.95) > quantile(bs, 0.95)) g9fail.push({ runId: '(all)', detail: `p95 ${quantile(cs, 0.95).toFixed(1)}s > ${quantile(bs, 0.95).toFixed(1)}s` });
-  for (const p of okPairs) if (p.cand.seconds > 1.2 * p.base.seconds && p.cand.seconds > 1) g9fail.push({ runId: p.runId, detail: `${p.cand.seconds.toFixed(1)}s > 1.2 × ${p.base.seconds.toFixed(1)}s` });
-  const g9: GateResult = { id: 'G9', name: GATE_NAMES.G9, status: okPairs.length ? (g9fail.length ? 'fail' : 'pass') : 'n/a', checked: okPairs.length, failures: g9fail, note: 'Node wall time; browser timing is §9.3' };
+  for (const p of okPairs) {
+    const cap = Math.max(1.2 * p.base.seconds, 60);
+    if (p.cand.seconds > cap) g9fail.push({ runId: p.runId, detail: `${p.cand.seconds.toFixed(1)}s > max(1.2 × ${p.base.seconds.toFixed(1)}s, 60s)` });
+  }
+  const g9: GateResult = { id: 'G9', name: GATE_NAMES.G9, status: okPairs.length ? (g9fail.length ? 'fail' : 'pass') : 'n/a', checked: okPairs.length, failures: g9fail, note: 'D3 (amended): paired Node timings only; scorecard seconds are not; browser timing is §9.3' };
 
   const g12fail: GateResult['failures'] = [];
   for (const goal of ['max-end-balance', 'max-sustainable-spending', 'min-retirement-age'] as const) {

@@ -25,6 +25,12 @@
  *     and funding held, so the age stays proven; then its certificate (`certify.ts`: the locked
  *     solve at the answer age, its candidates and LP bound).
  *
+ *  Every proof (steps 1–5 and the shipped solve candidate) must also be round-trip-free when the
+ *  optimizer owns conversions (P4.6, your call 2026-11-24): a conversion and a Roth draw in the same
+ *  year before 59 reach pre-tax money the lock forbids. A candidate with a round-trip proves the
+ *  age only if canonicalize's normalize step clears it with funding and the lock held; the cleared
+ *  policy is the proof.
+ *
  *  `plan` must already be `optimizerInput(plan)`. */
 import type { Highs } from 'highs';
 import type { Plan } from '../../../schemas/plan';
@@ -32,10 +38,11 @@ import type { BlendWindow } from '../../blendPolicy';
 import { runProjection, type ProjectionResult } from '../../projection';
 import { shiftRetirementAge } from '../../retirementAgeShift';
 import { calendarYearAge } from '../../../lib/ageUtils';
+import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
 import { improve } from '../moves/improve';
 import { applyLock, seeds } from '../propose/seeds';
 import { expandPerYear } from '../core/years';
-import { canonicalize, type CanonicalizeOptions } from '../canonicalize';
+import { canonicalize, hasRoundTrip, type CanonicalizeOptions } from '../canonicalize';
 import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { better, lockHolds, solve, solveParallel, type ImproveRunner, type SolveCandidate, type SolveOptions, type SolveResult } from '../core/solve';
 
@@ -126,6 +133,7 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
   const moves = o.solve?.moves ?? {};
   const progress = (frac: number, message: string) => o.onProgress?.(frac, message);
   const meets = (p: ProjectionResult) => !p.ranOut && lockHolds(p, LOCK_AGE);
+  const owns = optimizerOwnsConversions(plan.conversion);
   let evaluations = 0;
   const ages: EarliestRetireResult['ages'] = [];
   const project = (p: Plan, windows: BlendWindow[]) => {
@@ -142,18 +150,30 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
     return out;
   };
 
-  /** First candidate meeting `ok`, else the best improved from the closest one. */
-  const settle = (p: Plan, list: BlendWindow[][], ok: (q: ProjectionResult) => boolean, lock: boolean): { proof: Proof | null; probed: boolean; closest: Proof } => {
+  /** The proof `c` gives at `p`: funded, the lock held and, when the optimizer owns conversions, no
+   *  round-trip (cleared by canonicalize's normalize step if it can); null when it proves nothing. */
+  const prove = (p: Plan) => (c: Proof): Proof | null => {
+    if (!meets(c.proj)) return null;
+    if (!owns || !hasRoundTrip(c.proj)) return c;
+    const k = canonicalize(p, c.windows, { lockAge: LOCK_AGE }, { maxEvaluations: 0 });
+    evaluations += k.evaluations;
+    return !k.roundTripLeft && meets(k.proj) ? { windows: k.windows, proj: k.proj } : null;
+  };
+  const funded = (c: Proof): Proof | null => (c.proj.ranOut ? null : c);
+
+  /** First candidate `accept` turns into a proof, else the best improved from the closest one. */
+  const settle = (p: Plan, list: BlendWindow[][], accept: (c: Proof) => Proof | null, lock: boolean): { proof: Proof | null; probed: boolean; closest: Proof } => {
     let closest: Proof | null = null;
     for (const windows of list) {
-      const proj = project(p, windows);
-      if (ok(proj)) return { proof: { windows, proj }, probed: false, closest: { windows, proj } };
-      if (!closest || closer(proj, closest.proj)) closest = { windows, proj };
+      const c = { windows, proj: project(p, windows) };
+      const proof = accept(c);
+      if (proof) return { proof, probed: false, closest: c };
+      if (!closest || closer(c.proj, closest.proj)) closest = c;
     }
     const r = improve(p, { windows: closest!.windows, source: 'optimizer' }, { ...moves, maxEvaluations: o.probeBudget, ...(lock ? { lockPreTaxBeforeAge: LOCK_AGE } : {}) });
     evaluations += r.evaluations;
     const c = { windows: r.windows, proj: r.proj };
-    return { proof: ok(r.proj) ? c : null, probed: true, closest: closer(r.proj, closest!.proj) ? c : closest! };
+    return { proof: accept(c), probed: true, closest: closer(r.proj, closest!.proj) ? c : closest! };
   };
 
   // Walk state, mutated by `walk` and `solveAt` (an object, so narrowing never goes stale).
@@ -167,7 +187,7 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
     for (let age = from; age >= minAge; age--) {
       progress(0.6 * ((startAge - age) / total), `Testing retirement at age ${age}…`);
       const p = shiftRetirementAge(plan, age);
-      const locked = settle(p, candidates(p, warm, true), meets, true);
+      const locked = settle(p, candidates(p, warm, true), prove(p), true);
       if (locked.proof) {
         ages.push({ age, outcome: locked.probed ? 'probe' : 'walk' });
         st.best = { age, ...locked.proof };
@@ -175,11 +195,12 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
         continue;
       }
       // The failing age: why (an unlocked policy funding it without a pre-59 draw proves it after all).
-      const unlocked = settle(p, [...candidates(p, warm, false), locked.closest.windows], (q) => !q.ranOut, false);
-      if (unlocked.proof && lockHolds(unlocked.proof.proj, LOCK_AGE)) {
+      const unlocked = settle(p, [...candidates(p, warm, false), locked.closest.windows], funded, false);
+      const proof = unlocked.proof && prove(p)(unlocked.proof);
+      if (proof) {
         ages.push({ age, outcome: 'unlocked' });
-        st.best = { age, ...unlocked.proof };
-        warm = unlocked.proof.windows;
+        st.best = { age, ...proof };
+        warm = proof.windows;
         continue;
       }
       ages.push({ age, outcome: 'failed' });
@@ -217,15 +238,16 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
     const r = yield* solveAt(solveAge);
     if (!st.best) {
       // 5. Nothing proven at the start age: the solve there decides.
-      if (!meets(r.best.proj)) break;
+      const proof = prove(shiftRetirementAge(plan, startAge))(r.best);
+      if (!proof) break;
       resettle('solve');
-      st.best = { age: startAge, windows: r.best.windows, proj: r.best.proj };
-      [from, warm] = [startAge - 1, r.best.windows];
+      st.best = { age: startAge, ...proof };
+      [from, warm] = [startAge - 1, proof.windows];
       continue;
     }
     const tw = performance.now();
     const p = shiftRetirementAge(plan, f);
-    const retry = settle(p, [applyLock(expandPerYear(p, { windows: r.best.windows, source: 'optimizer' }), LOCK_AGE)], meets, true);
+    const retry = settle(p, [applyLock(expandPerYear(p, { windows: r.best.windows, source: 'optimizer' }), LOCK_AGE)], prove(p), true);
     st.walkSeconds += (performance.now() - tw) / 1000;
     if (!retry.proof) break;
     resettle('retry');
@@ -259,9 +281,18 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
   // 4. Full locked solve at the earliest proven age (reused when the start-age solve is that age).
   const s = st.solved?.age === b.age ? st.solved.result : yield* solveAt(b.age);
   const walkCand: SolveCandidate = { source: 'seed:walk', windows: b.windows, proj: b.proj, score: b.proj.endTaxAdjustedReal, ranOut: false, valid: true };
-  const solveCand: SolveCandidate = { ...s.best, valid: s.best.valid && meets(s.best.proj) };
-  const useSolve = solveCand.valid && better(solveCand, walkCand);
-  const shipped = useSolve ? solveCand : walkCand;
+  // The solve's best candidate that proves the age (round-trip-free once normalized), tried in
+  // score order while one could still beat the walk's proof.
+  const proveAt = prove(shiftRetirementAge(plan, b.age));
+  const ranked = [s.best, ...s.pool.filter((c) => c !== s.best && c.valid && !c.ranOut).sort((x, y) => y.score - x.score)];
+  let solveCand: SolveCandidate | null = null;
+  for (const c of ranked) {
+    if (!c.valid || !better(c, walkCand)) continue;
+    const proof = proveAt(c);
+    if (proof) { solveCand = { ...c, windows: proof.windows, proj: proof.proj, score: proof.proj.endTaxAdjustedReal }; break; }
+  }
+  const useSolve = solveCand != null && better(solveCand, walkCand);
+  const shipped = useSolve ? solveCand! : walkCand;
   const stop = st.stop;
   return finish({
     age: b.age, feasible: true, evalPlan: shiftRetirementAge(plan, b.age), windows: shipped.windows, proj: shipped.proj, stop,

@@ -246,6 +246,14 @@ describe('Earliest Retire (goals/earliestRetire)', { timeout: 900_000 }, () => {
     holdsLock('B', r);
   });
 
+  it('owned conversions: no round-trip at the answer age (a lock-year round-trip proves nothing, P4.6)', () => {
+    // The full scorecard's first P4.6 run shipped age 55 here (v1: 56) with round-trips at 56–57.
+    const id = 'M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned';
+    const r = run(id);
+    holdsLock(id, r);
+    expect(contractFailures(live(id), r)).toEqual([]);
+  });
+
   it('start age infeasible: v1\'s fallback headline at the start age', () => {
     const r = run('L');
     expect(r.solvedRetirementAge).toBe(live('L').personA.retirementAge);

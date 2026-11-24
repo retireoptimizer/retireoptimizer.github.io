@@ -74,6 +74,18 @@ describe('comparative gates', () => {
     expect(gs.every((g) => g.status === 'fail')).toBe(true);
   });
 
+  it('G2 within max($500, 0.25%); G9 on the paired median ratio with a 60 s per-run floor', () => {
+    const cand = [
+      rec({ runId: 'a · max-end-balance', goal: 'max-end-balance', metric: 1_000_000, seconds: 50 }),
+      rec({ runId: 'b · max-sustainable-spending', goal: 'max-sustainable-spending', spend: 59_600, seconds: 1 }),
+      rec({ runId: 'c · min-retirement-age', goal: 'min-retirement-age', age: 60, seconds: 1 }),
+    ];
+    const gs = comparativeGates(pairRecords(base, cand));
+    expect(gs.find((g) => g.id === 'G2')!.status).toBe('pass');
+    // Ratios 25, 0.5, 0.5: median 0.5; 50 s ≤ max(1.2 × 2 s, 60 s); p95 50 s > 2 s fails alone.
+    expect(gs.find((g) => g.id === 'G9')!.failures.map((f) => f.detail)).toEqual(['p95 50.0s > 2.0s']);
+  });
+
   it('allGates lists every gate once, comparative ones n/a without a baseline', () => {
     const gs = allGates(base);
     expect(gs.map((g) => g.id)).toEqual(['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G-C']);
