@@ -125,9 +125,11 @@ export function comparativeGates(pairs: Pair[]): GateResult[] {
   }
   const g9: GateResult = { id: 'G9', name: GATE_NAMES.G9, status: okPairs.length ? (g9fail.length ? 'fail' : 'pass') : 'n/a', checked: okPairs.length, failures: g9fail, note: 'D3 (amended): paired Node timings only; scorecard seconds are not; browser timing is §9.3' };
 
+  // G12 as amended (2026-11-24): only runs where both engines agree on converting or not; a run where one
+  // engine adopts conversions the other rejected is a value call (G1–G3), not schedule shape.
   const g12fail: GateResult['failures'] = [];
   for (const goal of ['max-end-balance', 'max-sustainable-spending', 'min-retirement-age'] as const) {
-    const ps = okPairs.filter((p) => p.cand.goal === goal);
+    const ps = okPairs.filter((p) => p.cand.goal === goal && (p.cand.conversionYears > 0) === (p.base.conversionYears > 0));
     if (!ps.length) continue;
     const shape = (r: RunRecord) => r.tvPreTax + r.tvConversion / 50000;
     const [cy, by] = [median(ps.map((p) => p.cand.conversionYears)), median(ps.map((p) => p.base.conversionYears))];

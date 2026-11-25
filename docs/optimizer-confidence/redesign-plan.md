@@ -20,7 +20,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Phase | 4 — goals, canonicalize, certify, switch (Phase 3 ✅ 2026-11-21: checkpoint 85/89, D3 amended, D12 one cut-over) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
 | Last updated | 2026-11-24 |
-| Next action | P4.6 open: G2 triage (3 small class A), G12 (Max End median conversion years 5 vs 0: your call), G9 paired pool re-time (all goals) |
+| Next action | P4.6 open: G2 triage (3 small class A), G9 paired pool re-time (all goals) |
 | Blockers | None. Checkpoint passes (run 6: 85/89 = 95.5%); D3 (amended) passes in Node: per-run v2 / v1 median 0.78×, p95 33.6 vs 49.7 s, 0 per-case breaches; browser pool not built (P6) |
 
 ### 0.2 Tasks
@@ -123,7 +123,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | G9 Runtime (Node / browser) | — | ✅ Node (D3 amended, paired, pool 4) / — browser | phase3-timing-pool4.md 2026-11-17 (ACA + bracket-fill); D3 amended 2026-11-21 | per-run v2 / v1 median 0.78× (≤ 1.0), p95 33.6 vs 49.7 s, 0 per-case breaches; v2 median 11.8 s vs v1 9.3 (old criterion: fail); browser pool not built (P6). v1 recorded Node: core median 41.8s / p95 323.4s; full median 24.2s / p95 256.3s / max 2926s (contended, not a D3 baseline) |
 | G10 MC-aware | — | — | | MC subset not built |
 | G11 Engine untouched | ✅ | ✅ | test:fast 2026-10-28 | bitExact + golden CSVs green |
-| G12 Presentation | — | ❌ Max End | v2-full.json 2026-11-24 (`bbc988b`) | Max End median conversion years 5 vs v1 0 (v1 0 on 45/89, v2 converts on 7 of them, each +$3.2K…+$47.0K); median shape 1.86 vs 1.84. Same-status runs (82): years 4.5 vs 6, shape 1.52 vs 1.69. MS / ER pass |
+| G12 Presentation | — | ✅ (amended) | v2-full.json 2026-11-24 (`bbc988b`) | Amended 2026-11-24 (same conversion status only). Before: ❌ Max End median conversion years 5 vs v1 0 (v1 0 on 45/89, v2 converts on 7 of them, each +$3.2K…+$47.0K); median shape 1.86 vs 1.84. Same-status runs (82): years 4.5 vs 6, shape 1.52 vs 1.69. MS / ER pass |
 | G-C Contracts | ❌ 3/12 (v1) | ✅ v2 244/244 (v1 ❌ 75/244) | v2-full.json 2026-11-24; v1-full.json 2026-10-28 | v1: round-trip-conversion 68 (MS/ER, owned conversions), pre-59-pre-tax 9 (ER) |
 
 ### 0.5 Loss triage log
@@ -175,7 +175,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | 2026-11-23 (4) | P4.4 ✅ | Tracker matched `git log` (P4.3 hash `d2031ec` filled in). Design put to you and approved (gapBound = local gap; no lpBound for Max Spending). Certify built for all three goals; bound units checked on Z58 passes (bound ≥ model score − $1/yr, within 1%). Sample: model-side gap +$316 (Z58) to +$35K (B, ships the walk's seed: P4.6 triage candidate); floor never beats v2 once only goal-meeting seeds count. Cost ≤ 0.43 s, paired median +0.012× | P4.5 (`phase4f-session-prompt.md`) |
 | 2026-11-24 | P4.5 ✅ | Tracker matched `git log` except the P4.4 row ("(this commit)" → `15a5454`). Shape put to you and approved: option (a) wrapper, `mcAware` v2 → v1, in-process now. Switch + app path built, `optimizer.ts` untouched. Paired in-process sample 34 runs: v2 / v1 median 2.11× (Max End 2.50×, 3 breaches) — D3 needs the browser pool (P6). MS below G2 on 2 sample plans (P4.6). Stopped a P4.3-session wait loop that had polled for ~15 h (its `grep` never matched the trimmed output; result already in `phase4-canonicalize.md`) | P4.6 (`phase4g-session-prompt.md`) |
 | 2026-11-24 (2) | P4.6 🟨 (steps 1–2) | Full scorecard all goals 244/244, 0 errors. Step 1 `50e691e`: Earliest Retire proofs round-trip-free → G-C 0/244; G2/G9 gates to the amended text. Step 2 `bbc988b`: Max Spending boundary push (X-fireopt-2026-05-29 −$5,473 → −$241); G3 triage rule extended (round-trip); r55-aca class A accepted. G1 86/89 (triaged), G2 86/89, G3 56/66 + 10 triaged | P4.6: G2 triage, G12, G9 |
-| 2026-11-24 (3) | P4.6 🟨 (resume) | Tracker matched `git log` except P4.6 step 2 ("(this commit)" → `bbc988b`), no session-log row for steps 1–2, §0.4 still on run 6. Fixed. G12 broken down: driven by 7 Max End runs where v2 converts and v1 adopted its baseline (all + $3.2K…+$47.0K) | Your calls: G12, G2 |
+| 2026-11-24 (3) | P4.6 🟨 (resume) | Tracker matched `git log` except P4.6 step 2 ("(this commit)" → `bbc988b`), no session-log row for steps 1–2, §0.4 still on run 6. Fixed. G12 broken down: driven by 7 Max End runs where v2 converts and v1 adopted its baseline (all + $3.2K…+$47.0K) | G12 amended (your call) → ✅; G2 investigate first; G9 paired re-time after G2 |
 
 ### 0.7 Plan change log
 
@@ -200,6 +200,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | 2026-11-24 | 2 (`opts.engine`), P4.5 | The switch lives in a wrapper, `src/engine/optimizeEngine.ts` (`optimizeWith`, `prepareEngine`, `DEFAULT_ENGINE`), not in `optimizeStrategy`; `EngineResult = OptimizeResult & { engine; certificate? }`. An `mcAware` v2 call runs on v1 until v2 has an MC refine. v2 runs in process in the worker until the browser pool (P6) | `optimizer.ts` stays frozen and byte-identical (no import cycle through `CONVERSION_MIN_GAIN`, no hidden HiGHS handle in a sync API); your calls at P4.5 |
 | 2026-11-24 | 8.1 (G3), 0.5 | The 2026-11-23 G3 triage rule extends to v1 results failing `round-trip-conversion`: a later age or a lower metric at the same age is a §0.5 entry (baseline violates the goal). Earliest Retire proofs are round-trip-free (option 1) | v1's age or metric there relies on round-trips (in lock years they reach pre-tax money before 59), which the contract blocks for v2; 5 full-set runs (A-owned −$1.1K … M-wideGap-tradHeavy-r60-NY −$271.9K); your call at P4.6 |
 | 2026-11-24 | 0.5, 11 | M-wideGap-tradHeavy-r55-…-aca-modeOwned Max End (−$16.8K vs v1, class A: v2 + verifier $73.2K vs v1 $89.8K) accepted for the cut-over; exact sizing of clamped mode-owned bracket-fill windows moves to after cut-over | Root cause known since P3.5 (sizing linearization at the realized split, model − engine $64K); a fix is a `model.ts` change with the LP text-identity check; your call at P4.6 |
+| 2026-11-24 | 8.1 (G12) | G12 compares only runs where both engines agree on converting or not | Max End failed on medians alone (v1 0 conversion years on 45/89, v2 converts on 7 of them, each +$3.2K…+$47.0K, adopted by v1's own guard rule); on the 82 same-status runs v2 is smoother (4.5 vs 6 years, shape 1.52 vs 1.69). The gate guards schedule shape, the value call is G1–G3; your call at P4.6 |
 | 2026-11-14 | P2.3s (new) | Solve-time spike (warm start + trust region) inserted before P2.4 | Free-mode MILP over 20 s on 10/19 plans vs spec G4 ≤ 5 s; your call at the P2.3 check-in |
 
 ## 1. Principles
@@ -452,7 +453,7 @@ proof, pre-59 lock in every row, stop-reason labels, legacy target, zero-expense
 | G9 | Runtime | D3 thresholds, Node and browser (core set) |
 | G10 | MC-aware | on the MC subset (fixed `mcSeed`), v2 MC objective ≥ v1 MC objective − noise band (measured v1-vs-v1 across seeds) |
 | G11 | Engine untouched | `bitExact`, golden CSVs, `planMigration*`/freshness tests unchanged |
-| G12 | Presentation | conversion-year count and total variation ≤ v1 median per goal (canonicalize is not allowed to make schedules spikier) |
+| G12 | Presentation | conversion-year count and total variation ≤ v1 median per goal, over runs where both engines agree on converting or not (amended 2026-11-24, §0.7) (canonicalize is not allowed to make schedules spikier) |
 
 ### 8.2 Contract checks (G-C, every run, any failure blocks)
 

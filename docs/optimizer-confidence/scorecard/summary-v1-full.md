@@ -1,6 +1,6 @@
 # Scorecard — v1, full set
 
-Generated 2026-11-24 22:04 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. Wall time median 24.2s, p95 256.3s, total 24771s.
+Generated 2026-11-25 02:38 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. Wall time median 24.2s, p95 256.3s, total 24771s.
 
 - **gap**: what the independent verifier recovers (lower bound on suboptimality). **floor − metric > 0**: a constant split or preset beats the result.
 - **boundary**: Max Spending at spend + tolerance / Earliest Retire one year earlier. "feasible" = the goal stopped short.

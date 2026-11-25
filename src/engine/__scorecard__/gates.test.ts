@@ -74,6 +74,17 @@ describe('comparative gates', () => {
     expect(gs.every((g) => g.status === 'fail')).toBe(true);
   });
 
+  it('G12 skips runs where only one engine converts', () => {
+    const b0 = base.map((r) => ({ ...r, conversionYears: 0, tvPreTax: 0.5 }));
+    const cand = [
+      rec({ runId: 'a · max-end-balance', goal: 'max-end-balance', metric: 1_050_000, seconds: 1, conversionYears: 9, tvPreTax: 5 }),
+      rec({ runId: 'b · max-sustainable-spending', goal: 'max-sustainable-spending', spend: 61000, seconds: 1, conversionYears: 0 }),
+      rec({ runId: 'c · min-retirement-age', goal: 'min-retirement-age', age: 59, seconds: 1, conversionYears: 0, tvPreTax: 0.6 }),
+    ];
+    const g12 = comparativeGates(pairRecords(b0, cand)).find((g) => g.id === 'G12')!;
+    expect(g12.failures.map((f) => f.detail)).toEqual(['median total variation 0.60 > 0.50']);
+  });
+
   it('G2 within max($500, 0.25%); G9 on the paired median ratio with a 60 s per-run floor', () => {
     const cand = [
       rec({ runId: 'a · max-end-balance', goal: 'max-end-balance', metric: 1_000_000, seconds: 50 }),

@@ -1,6 +1,6 @@
 # Scorecard diff — v2 vs v1, full set
 
-Generated 2026-11-24 22:04. 244 paired runs.
+Generated 2026-11-25 02:38. 244 paired runs.
 
 ## Win / tie / loss (goal headline)
 
@@ -48,7 +48,7 @@ Generated 2026-11-24 22:04. 244 paired runs.
 | G9 Runtime | ❌ | 244 | 15 | D3 (amended): paired Node timings only; scorecard seconds are not; browser timing is §9.3 |
 | G10 MC-aware | — | 0 | 0 | MC subset not built yet |
 | G11 Engine untouched | — | 0 | 0 | judged by test:fast (bitExact, golden CSVs) |
-| G12 Presentation | ❌ | 244 | 2 |  |
+| G12 Presentation | ✅ | 244 | 0 |  |
 | G-C Contracts | ✅ | 244 | 0 |  |
 
 <details><summary>Gate failures</summary>
@@ -95,10 +95,5 @@ Generated 2026-11-24 22:04. 244 paired runs.
 - M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned · max-end-balance: 74.9s > max(1.2 × 46.1s, 60s)
 - N-owned · max-end-balance: 126.7s > max(1.2 × 101.5s, 60s)
 - Q-owned · max-end-balance: 60.4s > max(1.2 × 26.1s, 60s)
-
-**G12 Presentation**
-
-- max-end-balance: median conversion years 5 > 0
-- max-end-balance: median total variation 1.86 > 1.84
 
 </details>
