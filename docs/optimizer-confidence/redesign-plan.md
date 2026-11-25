@@ -20,7 +20,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Phase | 4 — goals, canonicalize, certify, switch (Phase 3 ✅ 2026-11-21: checkpoint 85/89, D3 amended, D12 one cut-over) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
 | Last updated | 2026-11-24 |
-| Next action | P4.6 open: G2 triage (3 small class A), G9 paired pool re-time (all goals) |
+| Next action | P4.6 open: G2 r50-hsa (class A, −$554; one experiment failed, see P4.6), then G9 paired pool re-time (all goals). New session: `phase4h-session-prompt.md` |
 | Blockers | None. Checkpoint passes (run 6: 85/89 = 95.5%); D3 (amended) passes in Node: per-run v2 / v1 median 0.78×, p95 33.6 vs 49.7 s, 0 per-case breaches; browser pool not built (P6) |
 
 ### 0.2 Tasks
@@ -113,7 +113,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Gate | core | full | Run (file / date) | Notes |
 |---|---|---|---|---|
 | G1 Max End quality | ✅ 7/7 ≥ v1 − $100 (v2-core.json, D11) | ❌ 86/89 (3 triaged: 1 A accepted, 2 B) | v2-full.json 2026-11-24 (P4.6 step 2 `bbc988b`) | P3.4 checkpoint (vs v1 + verifier): **85/89 PASS** (run 6, 2026-11-17) |
-| G2 Max Spending quality | ✅ 3/3 (D, O-owned, P; goal tests) | ❌ 86/89 | v2-full.json 2026-11-24 (`bbc988b`) | 3 small class A (−$684, −$554, −$543 vs tol $500; verifier infeasible at s + tol): not yet triaged |
+| G2 Max Spending quality | ✅ 3/3 (D, O-owned, P; goal tests) | ❌ 86/89 + 2 triaged (baseline violates the goal) | v2-full.json 2026-11-24 (`bbc988b`) | open: M-couple-balanced-r50-ss67-flat-CA-hsa-L0-modeOwned −$554 (tol $500), class A |
 | G3 Earliest Retire quality | ✅ 3/3 (H, D; B as triage) | ✅ 56/66 + 10 triaged (baseline violates the goal) | v2-full.json 2026-11-24 (`50e691e`) | v1 rows failing `pre-59-pre-tax` (5) or `round-trip-conversion` (5) → §0.5 |
 | G4 Local optimality | ❌ 12/12 | ❌ 187/244 | v1-core/full.json 2026-10-28 | full by goal: ME 58/89, MS 82/89, ER 47/66; median gap $2.6K, max $246.0K (ER); 3 boundary-feasible; every tag ≥ 40% fail |
 | G5 Floor | ❌ 1/9 | ❌ 18/156 | v1-core/full.json 2026-10-28 | ME 3, MS 4, ER 11; worst ER $210.0K (D) |
@@ -143,6 +143,9 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · min-retirement-age | age 45, $1,737,194 | age 47, $3,656,023 | +2 yr | Baseline violates the goal (v1 fails `pre-59-pre-tax`) | Accepted (§0.7 2026-11-23) | P4.6 step 1 `50e691e` |
 | M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned · min-retirement-age | age 55, $3,682,405 | age 55, $3,410,518 | −$271,888 | Baseline violates the goal (v1 fails `round-trip-conversion`) | Accepted (§0.7 2026-11-23, extended 2026-11-24); size suggests a round-trip-free search inside the solve could recover value (option 2, later candidate) | P4.6 step 1 `50e691e` |
 | X-fireopt-optimized · min-retirement-age | age 54, $2,709,188 | age 54, $2,684,622 | −$24,566 | Baseline violates the goal (v1 fails `round-trip-conversion`) | Accepted (§0.7 2026-11-23, extended 2026-11-24) | P4.6 step 1 `50e691e` |
+| M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned · max-sustainable-spending | $128,493/yr | $127,809/yr | −$684 | Baseline violates the goal (v1 fails `round-trip-conversion`: conversions and Roth draws in the same years, ages 67–92) | Accepted (§0.7 2026-11-24, G2 rule) | P4.6 |
+| M-single-tradHeavy-rretired-ss70-high-CUSTOM-pension-L25pct-owned · max-sustainable-spending | $115,852/yr | $115,308/yr | −$544 | Baseline violates the goal (v1 fails `round-trip-conversion`: ages 69, 71–74) | Accepted (§0.7 2026-11-24, G2 rule) | P4.6 |
+| M-couple-balanced-r50-ss67-flat-CA-hsa-L0-modeOwned · max-sustainable-spending | $65,458/yr | $64,904/yr | −$554 (tol $500) | A — basin (v1 clean; v2 certificate floorMargin +$13,371: a raw seed ends higher than the shipped policy at the shipped spend; v2 stops mode-owned conversions at 59 by drawing taxable, v1 converts to 61) | Open: pool-start experiment fixed it (+$323) but regressed 13 others (`experiments/p46-ms-pool-start.*`, not committed) | — |
 
 ### 0.6 Session log
 
@@ -176,6 +179,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | 2026-11-24 | P4.5 ✅ | Tracker matched `git log` except the P4.4 row ("(this commit)" → `15a5454`). Shape put to you and approved: option (a) wrapper, `mcAware` v2 → v1, in-process now. Switch + app path built, `optimizer.ts` untouched. Paired in-process sample 34 runs: v2 / v1 median 2.11× (Max End 2.50×, 3 breaches) — D3 needs the browser pool (P6). MS below G2 on 2 sample plans (P4.6). Stopped a P4.3-session wait loop that had polled for ~15 h (its `grep` never matched the trimmed output; result already in `phase4-canonicalize.md`) | P4.6 (`phase4g-session-prompt.md`) |
 | 2026-11-24 (2) | P4.6 🟨 (steps 1–2) | Full scorecard all goals 244/244, 0 errors. Step 1 `50e691e`: Earliest Retire proofs round-trip-free → G-C 0/244; G2/G9 gates to the amended text. Step 2 `bbc988b`: Max Spending boundary push (X-fireopt-2026-05-29 −$5,473 → −$241); G3 triage rule extended (round-trip); r55-aca class A accepted. G1 86/89 (triaged), G2 86/89, G3 56/66 + 10 triaged | P4.6: G2 triage, G12, G9 |
 | 2026-11-24 (3) | P4.6 🟨 (resume) | Tracker matched `git log` except P4.6 step 2 ("(this commit)" → `bbc988b`), no session-log row for steps 1–2, §0.4 still on run 6. Fixed. G12 broken down: driven by 7 Max End runs where v2 converts and v1 adopted its baseline (all + $3.2K…+$47.0K) | G12 amended (your call) → ✅; G2 investigate first; G9 paired re-time after G2 |
+| 2026-11-24 (4) | P4.6 🟨 (G2) | G2 round-trip triage rule (your call, §0.7): r60-aca −$684, rretired −$544 → §0.5. r50-hsa −$554 class A. Experiment (Max Spending re-scored 89/89, 4 workers, 11 min): every seed-stage `pool` policy as a probe start → r50-hsa +$323 and rretired +$486 pass, but 13 runs worse (worst M-wideGap-taxableHeavy-r65-aca −$1,339) and 3 new G2 failures (F −$835, R-owned −$671, X-fireopt-optimized −$598); 50/89 policies identical, median s 25.4 → 23.0. Not committed; patch and per-run results in `experiments/p46-ms-pool-start.{patch,json}`; v2-full.json restored. Finding: Max Spending answers move by ~$500 with the probe start alone, the size of the G2 tolerance | `phase4h-session-prompt.md`: r50-hsa, then G9 |
 
 ### 0.7 Plan change log
 
@@ -201,6 +205,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | 2026-11-24 | 8.1 (G3), 0.5 | The 2026-11-23 G3 triage rule extends to v1 results failing `round-trip-conversion`: a later age or a lower metric at the same age is a §0.5 entry (baseline violates the goal). Earliest Retire proofs are round-trip-free (option 1) | v1's age or metric there relies on round-trips (in lock years they reach pre-tax money before 59), which the contract blocks for v2; 5 full-set runs (A-owned −$1.1K … M-wideGap-tradHeavy-r60-NY −$271.9K); your call at P4.6 |
 | 2026-11-24 | 0.5, 11 | M-wideGap-tradHeavy-r55-…-aca-modeOwned Max End (−$16.8K vs v1, class A: v2 + verifier $73.2K vs v1 $89.8K) accepted for the cut-over; exact sizing of clamped mode-owned bracket-fill windows moves to after cut-over | Root cause known since P3.5 (sizing linearization at the realized split, model − engine $64K); a fix is a `model.ts` change with the LP text-identity check; your call at P4.6 |
 | 2026-11-24 | 8.1 (G12) | G12 compares only runs where both engines agree on converting or not | Max End failed on medians alone (v1 0 conversion years on 45/89, v2 converts on 7 of them, each +$3.2K…+$47.0K, adopted by v1's own guard rule); on the 82 same-status runs v2 is smoother (4.5 vs 6 years, shape 1.52 vs 1.69). The gate guards schedule shape, the value call is G1–G3; your call at P4.6 |
+| 2026-11-24 | 8.1 (G2), 0.5 | The G3 triage rule (baseline violates the goal) applies to G2: where v1's Max Spending result fails `round-trip-conversion`, a v2 spend below v1 − tolerance is a §0.5 entry; G2's text unchanged | v1's spend there relies on round-trips (conversion and Roth draw in the same year), which the contract blocks for v2: M-couple-balanced-r60-aca-owned, M-single-tradHeavy-rretired-owned; your call at P4.6 |
 | 2026-11-14 | P2.3s (new) | Solve-time spike (warm start + trust region) inserted before P2.4 | Free-mode MILP over 20 s on 10/19 plans vs spec G4 ≤ 5 s; your call at the P2.3 check-in |
 
 ## 1. Principles
