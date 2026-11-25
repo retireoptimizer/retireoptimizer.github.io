@@ -185,6 +185,19 @@ describe('Max Spending (goals/maxSpend)', { timeout: 900_000 }, () => {
     expect(m.lp.stop).toBe('noProposal');
   });
 
+  it('floor restart: a seed-stage policy with more room at lo restarts the push and passes G2 (P4.6)', () => {
+    const id = 'M-couple-balanced-r50-ss67-flat-CA-hsa-L0-modeOwned';
+    const v1 = (JSON.parse(readFileSync('docs/optimizer-confidence/scorecard/v1-full.json', 'utf8')) as typeof V1_CORE)
+      .find((r) => r.scenarioId === id && r.goal === 'max-sustainable-spending')!.spend!;
+    const m = maxSpend(optimizerInput(live(id)), { highs });
+    // A bracket round ends on a failing guard, so a final improve right after one is the restart.
+    const restart = m.probes.findIndex((p, i) => p.source === 'final' && i > 0 && m.probes[i - 1].source === 'guard' && !m.probes[i - 1].feasible);
+    expect(restart).toBeGreaterThan(0);
+    expect(m.probes.slice(restart + 1).some((p) => p.source === 'guard' && p.feasible)).toBe(true);
+    expect(m.spend).toBeGreaterThanOrEqual(v1 - Math.max(500, 0.0025 * v1));
+    expect(m.feasible).toBe(true);
+  });
+
   it('deterministic: equal inputs, equal output', () => {
     const p = optimizerInput(live('P'));
     const a = maxSpend(p, { ...SMALL, highs }), b = maxSpend(p, { ...SMALL, highs });

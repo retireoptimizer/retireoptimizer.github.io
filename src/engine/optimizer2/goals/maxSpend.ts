@@ -14,6 +14,9 @@
  *     (hi if known, else lo + tol), each promoted when it meets the goal. Boundary push (P4.6):
  *     when the last guard still meets the goal, hi was set by weaker policies than those known
  *     now, so hi is dropped and steps 4–5 repeat (at most `PUSH_ROUNDS` rounds in all).
+ *  5b. Floor restart (P4.6): when a seed-stage policy (raw or improved) has more than `FLOOR_MARGIN` of room
+ *     above the legacy target at lo than lo's own policy, a `finalBudget` improve from it at lo, then the guard
+ *     probes from it; when the last meets the goal, steps 4–5 repeat. Only raises lo.
  *  6. Nothing meets the goal: 50% of s₀, improved, with v1's headlines.
  *  7. The shipped policy is canonicalized at its level (`canonicalize.ts`, P4.3), the legacy floor
  *     and funding held, so the spend stays feasible; then its certificate (`certify.ts`: the seed
@@ -55,6 +58,9 @@ export const MAX_SPEND_DEFAULTS = { probeBudget: 8000, finalBudget: 20000, maxPr
 const GUARD_STEPS = 2;
 /** Bracket rounds: a round repeats only while its last guard probe meets the goal (P4.6). */
 const PUSH_ROUNDS = 3;
+/** Floor restart trigger (P4.6): room above the legacy target a seed-stage policy must add at lo; G4's $100 floor.
+ *  Keeps float-level ties on legacy-target plans (both ≈ $0 at the boundary) from triggering. */
+const FLOOR_MARGIN = 100;
 
 export type ProbeSource = 'seed' | 'lp' | 'probe' | 'final' | 'guard' | 'fallback';
 
@@ -154,11 +160,12 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
     if (lo && hi && hi.spend <= lo.spend) hi = null;
   };
 
-  /** Best known policy at `spend`, improved with `budget` projections (never worse than its start). */
-  const probe = (spend: number, budget: number, source: ProbeSource): SpendProbe => {
+  /** Best known policy at `spend` (or `from` alone when given), improved with `budget` projections
+   *  (never worse than its start). */
+  const probe = (spend: number, budget: number, source: ProbeSource, from?: BlendWindow[]): SpendProbe => {
     const p = scaleTo(spend);
     let start: SpendProbe | null = null;
-    for (const w of known) {
+    for (const w of from ? [from] : known) {
       const c = probeOf(spend, w, runProjection(p, { policy: { windows: w, source: 'optimizer' } }), source);
       evaluations++;
       if (!start || beats(c, start)) start = c;
@@ -196,62 +203,92 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
 
   // 4–5, repeated (boundary push, P4.6): when v1's last guard probe still meets the goal, the bracket
   // was closed by failures of weaker policies than the ones known now, so it re-opens above the answer.
-  for (let round = 0; round < PUSH_ROUNDS; round++) {
-    // 4. Engine bracket: open the missing side, then regula falsi.
-    if (!lo) {
-      // Nothing met the goal: search down from the lowest failing level seen (any source).
-      const from = Math.min(...probes.map((p) => p.spend));
-      for (const f of SEARCH_DOWN) {
-        const d = from * f;
-        progress(0.6, `Testing ${fmtUSD(d)}/yr…`);
-        record(probe(d, o.probeBudget, 'probe'));
-        if (lo) break;
+  const bracket = () => {
+    for (let round = 0; round < PUSH_ROUNDS; round++) {
+      // 4. Engine bracket: open the missing side, then regula falsi.
+      if (!lo) {
+        // Nothing met the goal: search down from the lowest failing level seen (any source).
+        const from = Math.min(...probes.map((p) => p.spend));
+        for (const f of SEARCH_DOWN) {
+          const d = from * f;
+          progress(0.6, `Testing ${fmtUSD(d)}/yr…`);
+          record(probe(d, o.probeBudget, 'probe'));
+          if (lo) break;
+        }
+      } else if (!hi) {
+        const from = (lo as SpendProbe).spend;
+        for (const f of SEARCH_UP) {
+          const d = from * f;
+          progress(0.6, `Testing ${fmtUSD(d)}/yr…`);
+          record(probe(d, o.probeBudget, 'probe'));
+          if (hi) break;
+        }
       }
-    } else if (!hi) {
-      const from = (lo as SpendProbe).spend;
-      for (const f of SEARCH_UP) {
-        const d = from * f;
-        progress(0.6, `Testing ${fmtUSD(d)}/yr…`);
-        record(probe(d, o.probeBudget, 'probe'));
-        if (hi) break;
+      if (!lo) break;
+
+      let gl = (lo as SpendProbe).g, gh = hi ? (hi as SpendProbe).g : NaN;
+      let last: 'lo' | 'hi' | null = null;
+      const widths: number[] = [];
+      for (let i = 0; i < o.maxProbes && hi; i++) {
+        const L: SpendProbe = lo, H: SpendProbe = hi;
+        const width = H.spend - L.spend;
+        if (width <= spendTol(L.spend)) break;
+        const x = falsiPoint(L.spend, gl, H.spend, gh, widths);
+        widths.push(width);
+        progress(0.6 + 0.3 * (i / o.maxProbes), `Refining ${fmtUSD(x)}/yr…`);
+        const c = probe(x, o.probeBudget, 'probe');
+        record(c);
+        if (c.feasible) { gl = c.g; if (last === 'lo') gh /= 2; last = 'lo'; }
+        else { gh = c.g; if (last === 'hi') gl /= 2; last = 'hi'; }
       }
-    }
-    if (!lo) break;
 
-    let gl = (lo as SpendProbe).g, gh = hi ? (hi as SpendProbe).g : NaN;
-    let last: 'lo' | 'hi' | null = null;
-    const widths: number[] = [];
-    for (let i = 0; i < o.maxProbes && hi; i++) {
-      const L: SpendProbe = lo, H: SpendProbe = hi;
-      const width = H.spend - L.spend;
-      if (width <= spendTol(L.spend)) break;
-      const x = falsiPoint(L.spend, gl, H.spend, gh, widths);
-      widths.push(width);
-      progress(0.6 + 0.3 * (i / o.maxProbes), `Refining ${fmtUSD(x)}/yr…`);
-      const c = probe(x, o.probeBudget, 'probe');
-      record(c);
-      if (c.feasible) { gl = c.g; if (last === 'lo') gh /= 2; last = 'lo'; }
-      else { gh = c.g; if (last === 'hi') gl /= 2; last = 'hi'; }
+      // 5. Full-budget improve at the boundary, then v1's guard probes.
+      const L: SpendProbe = lo;
+      progress(0.95, `Refining ${fmtUSD(L.spend)}/yr…`);
+      record(probe(L.spend, o.finalBudget, 'final'));
+      if (!guards()) break;
+      hi = null;
     }
-
-    // 5. Full-budget improve at the boundary, then v1's guard probes.
-    const L: SpendProbe = lo;
-    progress(0.95, `Refining ${fmtUSD(L.spend)}/yr…`);
-    const full = probe(L.spend, o.finalBudget, 'final');
-    record(full);
-    let guardMet = false;
+  };
+  /** v1's guard probes above lo (hi first when known), each promoted when it meets the goal; from
+   *  `start` (each guard then starts from the last one) instead of the best known policy when given.
+   *  True when the last one met the goal. */
+  const guards = (start?: BlendWindow[]) => {
+    let met = false;
     for (let i = 0; i < GUARD_STEPS; i++) {
-      const at: SpendProbe = lo;
+      const at: SpendProbe = lo as unknown as SpendProbe;
       const h = hi as SpendProbe | null;
       const d = i === 0 && h && h.spend > at.spend ? h.spend : at.spend + spendTol(at.spend);
       progress(0.98, `Verifying ${fmtUSD(d)}/yr…`);
-      const c = probe(d, o.probeBudget, 'guard');
+      const c = probe(d, o.probeBudget, 'guard', start);
       record(c);
-      guardMet = c.feasible;
-      if (!c.feasible) break;
+      met = c.feasible;
+      if (!met) break;
+      if (start) start = c.windows;
     }
-    if (!guardMet) break;
-    hi = null;
+    return met;
+  };
+  bracket();
+
+  // 5b. Floor restart (P4.6): a raw or improved seed-stage policy that has more than FLOOR_MARGIN of
+  // room above the legacy target at lo than lo's own policy (the certificate's floorMargin signal) means
+  // the bracket's policies came from a weaker basin. Improve from it at lo, then the guard probes from
+  // it; when the last one meets the goal, steps 4–5 repeat. lo never falls, so the spend is never lower.
+  if (lo) {
+    const L: SpendProbe = lo;
+    const p = scaleTo(L.spend);
+    let floor: SpendProbe | null = null;
+    for (const c of seedResult.pool) {
+      const f = probeOf(L.spend, c.windows, runProjection(p, { policy: { windows: c.windows, source: 'optimizer' } }), 'final');
+      evaluations++;
+      if (!floor || beats(f, floor)) floor = f;
+    }
+    if (floor && floor.feasible && floor.g > L.g + FLOOR_MARGIN) {
+      progress(0.95, `Refining ${fmtUSD(L.spend)}/yr…`);
+      const r = probe(L.spend, o.finalBudget, 'final', floor.windows);
+      record(r);
+      if (r.g > L.g && guards(r.windows)) { hi = null; bracket(); }
+    }
   }
   progress(1, 'Done');
   const tEnd = performance.now();
