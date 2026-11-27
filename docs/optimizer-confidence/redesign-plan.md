@@ -19,8 +19,8 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 |---|---|
 | Phase | 4 — goals, canonicalize, certify, switch (Phase 3 ✅ 2026-11-21: checkpoint 85/89, D3 amended, D12 one cut-over) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
-| Last updated | 2026-11-25 |
-| Next action | P4.6 open: G9 paired pool-4 re-time, all goals (`engineTiming.study.test.ts`, `TIMING_GOALS=all`); G2 settled 2026-11-25 (floor restart) |
+| Last updated | 2026-11-27 |
+| Next action | P4.6 open: G9 merge + verdict (pool-4 re-time, all goals, launched 2026-11-27; `phase4i-session-prompt.md`); G2 settled 2026-11-25 (floor restart) |
 | Blockers | None. Checkpoint passes (run 6: 85/89 = 95.5%); D3 (amended) passes in Node: per-run v2 / v1 median 0.78×, p95 33.6 vs 49.7 s, 0 per-case breaches; browser pool not built (P6) |
 
 ### 0.2 Tasks
@@ -181,6 +181,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | 2026-11-24 (3) | P4.6 🟨 (resume) | Tracker matched `git log` except P4.6 step 2 ("(this commit)" → `bbc988b`), no session-log row for steps 1–2, §0.4 still on run 6. Fixed. G12 broken down: driven by 7 Max End runs where v2 converts and v1 adopted its baseline (all + $3.2K…+$47.0K) | G12 amended (your call) → ✅; G2 investigate first; G9 paired re-time after G2 |
 | 2026-11-24 (4) | P4.6 🟨 (G2) | G2 round-trip triage rule (your call, §0.7): r60-aca −$684, rretired −$544 → §0.5. r50-hsa −$554 class A. Experiment (Max Spending re-scored 89/89, 4 workers, 11 min): every seed-stage `pool` policy as a probe start → r50-hsa +$323 and rretired +$486 pass, but 13 runs worse (worst M-wideGap-taxableHeavy-r65-aca −$1,339) and 3 new G2 failures (F −$835, R-owned −$671, X-fireopt-optimized −$598); 50/89 policies identical, median s 25.4 → 23.0. Not committed; patch and per-run results in `experiments/p46-ms-pool-start.{patch,json}`; v2-full.json restored. Finding: Max Spending answers move by ~$500 with the probe start alone, the size of the G2 tolerance | `phase4h-session-prompt.md`: r50-hsa, then G9 |
 | 2026-11-25 | P4.6 🟨 (G2 step 3) | Tracker matched `git log`; P4.6 evidence lacked `f18c14c` and `426838e` (added). r50-hsa: two cheap candidates measured, proposed, approved with a $100 trigger margin; floor restart built (step 5b). MS re-score: 0 worse, 87/89 identical, r50-hsa −$554 → −$54, G2 87/89 + 2 triaged → **G2 settled**. Note: a `--only` re-score rewrites `v2-full.json` with the subset (the merge keeps selected runs only); MS records spliced back into the 244-run file, reports regenerated with `--report-only` | G9 paired pool-4 re-time, all goals (alone on the machine) |
+| 2026-11-27 | P4.6 🟨 (G9 run) | Tracker matched `git log`. G9 paired pool-4 re-time launched (all goals, 1 shard, alone on the machine, `TIMING_GOALS=all`); at 1 h 44 m 184/244 rows (ME 67, MS 67, ER 50), 0 errors, ~1.7 runs/min. Merge not run in this session | `phase4i-session-prompt.md`: G9 merge + verdict, close P4.6 |
 
 ### 0.7 Plan change log
 
