@@ -122,6 +122,14 @@ export const CORE_RUNS: Array<[string, UserGoal]> = [
   ['B-owned', 'min-retirement-age'],
 ];
 
+/** CORE_RUNS split across the opt-tier ratchet files (`coreRatchet.<part>.test.ts`, P5.3), balanced
+ *  at ~2 min each on v2 in process. Every core run appears in exactly one part (scenarios.test.ts). */
+export const CORE_RATCHET_PARTS: Record<string, string[]> = {
+  me1: ['D-owned', 'K-owned'],
+  me2: ['G', 'F-owned', 'R'],
+  mix: ['S', 'Z58', 'P', 'D', 'O-owned', 'Z65', 'B-owned'],
+};
+
 const USER_DIR = 'src/engine/__scorecard__/user';
 
 export function userScenarios(): Scenario[] {

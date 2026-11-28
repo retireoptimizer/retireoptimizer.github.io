@@ -4,7 +4,7 @@ import { PlanSchema } from '../../schemas/plan';
 import { runProjection } from '../projection';
 import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
 import { MATRIX_DIMENSIONS, pairwiseRows, type MatrixDim } from './scenarioMatrix';
-import { CORE_RUNS, MATRIX_FILE, fullScenarios, readMatrixRows, runsFor } from './scenarios';
+import { CORE_RATCHET_PARTS, CORE_RUNS, MATRIX_FILE, fullScenarios, readMatrixRows, runsFor } from './scenarios';
 
 /** Scorecard corpus checks (fast tier: projections only, no optimizer).
  *  Regenerate the matrix after changing MATRIX_DIMENSIONS or the generator:
@@ -54,5 +54,10 @@ describe('scenario corpus', () => {
     expect(core).toHaveLength(CORE_RUNS.length);
     expect(new Set(core.map((r) => r.goal))).toEqual(new Set(['max-end-balance', 'max-sustainable-spending', 'min-retirement-age']));
     for (const r of core) expect(r.scenario.goals).toContain(r.goal);
+  });
+
+  it('ratchet parts cover every core run exactly once', () => {
+    const ids = Object.values(CORE_RATCHET_PARTS).flat();
+    expect([...ids].sort()).toEqual(CORE_RUNS.map(([id]) => id).sort());
   });
 });

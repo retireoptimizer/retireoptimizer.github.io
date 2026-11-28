@@ -20,8 +20,9 @@ import { zeroReturnSingle } from '../__golden/zeroReturnSingle';
  *  The gap is a lower bound on true suboptimality: money the audit's move families can recover
  *  inside the optimizer's own search space. */
 
-/** One baseline per engine (P5.2): v1 keeps its file; `OPTIMIZER_ENGINE=v2` reads and records `.v2.baseline.json`. */
-const BASELINE_FILE = path.join(path.dirname(new URL(import.meta.url).pathname), `optimizerAudit${TEST_ENGINE === 'v1' ? '' : `.${TEST_ENGINE}`}.baseline.json`);
+/** v1 only (P5.3): on v2 the scorecard-core ratchet (`__scorecard__/coreRatchet.ts`) replaces this
+ *  file. Deleted with v1 at Release N+1 (redesign-plan §10). */
+const BASELINE_FILE = path.join(path.dirname(new URL(import.meta.url).pathname), 'optimizerAudit.baseline.json');
 const UPDATE = process.env.UPDATE_AUDIT === '1';
 
 interface Baseline { metric: number; gap: number; gapPct: number; moves: number; inversions: number }
@@ -50,7 +51,7 @@ const cases: Array<[string, () => Plan, UserGoal]> = [
 /** Allowed growth before the ratchet fails: 5% of the recorded gap, at least $100. */
 const slack = (gap: number) => Math.max(100, 0.05 * gap);
 
-describe('optimizer optimality-gap ratchet', () => {
+describe.skipIf(TEST_ENGINE !== 'v1')('optimizer optimality-gap ratchet', () => {
   it.each(cases)('%s', (name, mk, goal) => {
     const plan = mk();
     const result = optimizeCached(plan, goal, { thorough: false });
