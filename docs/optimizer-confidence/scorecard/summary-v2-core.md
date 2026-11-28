@@ -1,6 +1,6 @@
 # Scorecard — v2, core set
 
-Generated 2026-11-28 22:08 by `pnpm scorecard`. 12 runs, 0 errors, 0 missing. Wall time median 20.7s, p95 73.7s, total 332s.
+Generated 2026-11-28 22:11 by `pnpm scorecard`. 12 runs, 0 errors, 0 missing. Wall time median 20.7s, p95 73.7s, total 332s.
 
 - **gap**: what the independent verifier recovers (lower bound on suboptimality). **floor − metric > 0**: a constant split or preset beats the result.
 - **boundary**: Max Spending at spend + tolerance / Earliest Retire one year earlier. "feasible" = the goal stopped short.
@@ -15,8 +15,8 @@ Generated 2026-11-28 22:08 by `pnpm scorecard`. 12 runs, 0 errors, 0 missing. Wa
 | G3 Earliest Retire quality | — | 0 | 0 | needs a baseline engine |
 | G4 Local optimality | ❌ | 12 | 2 |  |
 | G5 Floor | ✅ | 9 | 0 |  |
-| G6 Start independence | ❌ | 12 | 7 |  |
-| G7 Stability | ❌ | 12 | 8 |  |
+| G6 Start independence | ❌ | 12 | 1 |  |
+| G7 Stability | ❌ | 12 | 5 |  |
 | G8 Determinism | ✅ | 12 | 0 |  |
 | G9 Runtime | — | 0 | 0 | needs a baseline engine |
 | G10 MC-aware | — | 0 | 0 | MC subset not built yet |
@@ -33,24 +33,15 @@ Generated 2026-11-28 22:08 by `pnpm scorecard`. 12 runs, 0 errors, 0 missing. Wa
 
 **G6 Start independence**
 
-- B-owned · min-retirement-age: spread $37.4K (v1 $2612.8K, even $2575.4K, pretax $2612.8K)
-- F-owned · max-end-balance: spread $16.8K (v1 $7016.9K, even $7017.7K, pretax $7000.8K)
-- G · max-end-balance: spread $2.3K (v1 $6135.6K, even $6137.9K, pretax $6137.7K)
-- K-owned · max-end-balance: spread $0.2K (v1 $1730.1K, even $1730.1K, pretax $1729.9K)
-- O-owned · max-sustainable-spending: spread $0.7K (v1 $212.1K, even $212.1K, pretax $211.4K)
-- P · max-sustainable-spending: spread $0.4K (v1 $98.5K, even $98.1K, pretax $98.2K)
-- S · max-end-balance: spread $0.4K (v1 $3024.8K, even $3024.5K, pretax $3024.8K)
+- K-owned · max-end-balance: start beats shipped: v1 +$6.0K, even +$6.0K, pretax +$5.8K
 
 **G7 Stability**
 
-- B-owned · min-retirement-age: spend×0.995 dist 0.957; spend×1.005 dist 0.083; ret−0.25pt dist 0.275; ret+0.25pt dist 0.058
+- B-owned · min-retirement-age: spend×0.995 dist 0.957; ret−0.25pt dist 0.275
 - F-owned · max-end-balance: spend×0.995 dist 0.256; spend×1.005 dist 0.336; ret−0.25pt dist 0.459; ret+0.25pt dist 0.892; spend×0.995/spend×1.005 asymmetric $46.7K / -$38.4K
-- G · max-end-balance: ret−0.25pt dist 0.124; ret+0.25pt dist 0.059
+- G · max-end-balance: ret−0.25pt dist 0.124
 - K-owned · max-end-balance: spend×0.995 dist 0.117; spend×1.005 dist 0.135; ret−0.25pt dist 0.110; ret+0.25pt dist 0.108; spend×0.995/spend×1.005 asymmetric $37.2K / -$28.6K
-- O-owned · max-sustainable-spending: ret+0.25pt dist 0.063; spend×0.995/spend×1.005 asymmetric -$0.0K / -$0.1K
 - P · max-sustainable-spending: ret−0.25pt dist 0.180; ret+0.25pt dist 0.211
-- R · max-end-balance: spend×1.005 dist 0.057; ret+0.25pt dist 0.054
-- Z65 · min-retirement-age: ret+0.25pt dist 0.053
 
 </details>
 

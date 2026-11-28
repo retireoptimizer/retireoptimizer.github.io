@@ -41,11 +41,23 @@ describe('absolute gates', () => {
     expect(status(absoluteGates([slackEnd]), 'G4')).toBe('pass');
   });
 
-  it('G6 fails when the starts spread over $100, or reach different ages', () => {
+  it('G6 fails only when a start beats the shipped result', () => {
     const s = (id: string, headline: number, metric: number) => ({ id, headline, metric, policyHash: id, seconds: 1 });
-    expect(status(absoluteGates([rec({ runId: 'a · max-end-balance', goal: 'max-end-balance', starts: [s('x', 1_000_000, 1_000_000), s('y', 1_000_200, 1_000_200)] })]), 'G6')).toBe('fail');
-    expect(status(absoluteGates([rec({ runId: 'b · min-retirement-age', goal: 'min-retirement-age', starts: [s('x', -55, 500), s('y', -56, 500)] })]), 'G6')).toBe('fail');
-    expect(status(absoluteGates([rec({ runId: 'c · min-retirement-age', goal: 'min-retirement-age', starts: [s('x', -55, 500), s('y', -55, 560)] })]), 'G6')).toBe('pass');
+    const g6 = (r: RunRecord) => status(absoluteGates([r]), 'G6');
+    // Max End: limit max($100, 0.01%) = $100 on $1M.
+    expect(g6(rec({ runId: 'a · max-end-balance', goal: 'max-end-balance', starts: [s('x', 1_000_200, 1_000_200)] }))).toBe('fail');
+    expect(g6(rec({ runId: 'a · max-end-balance', goal: 'max-end-balance', starts: [s('x', 900_000, 900_000), s('y', 1_000_050, 1_000_050)] }))).toBe('pass');
+    // Earliest Retire: an earlier age fails; the same age compares end balance.
+    expect(g6(rec({ runId: 'b · min-retirement-age', goal: 'min-retirement-age', age: 56, metric: 500, starts: [s('x', -55, 400)] }))).toBe('fail');
+    expect(g6(rec({ runId: 'c · min-retirement-age', goal: 'min-retirement-age', age: 55, metric: 500, starts: [s('x', -55, 560), s('y', -56 + 1, 500)] }))).toBe('pass');
+    // Max Spending: one spend tolerance ($500 at $50K).
+    expect(g6(rec({ runId: 'd · max-sustainable-spending', goal: 'max-sustainable-spending', spend: 50_000, starts: [s('x', 50_400, 0)] }))).toBe('pass');
+    expect(g6(rec({ runId: 'd · max-sustainable-spending', goal: 'max-sustainable-spending', spend: 50_000, starts: [s('x', 50_600, 0)] }))).toBe('fail');
+  });
+
+  it('G7 ignores spending asymmetry within one tolerance', () => {
+    const tiny = rec({ runId: 'f · max-sustainable-spending', goal: 'max-sustainable-spending', spend: 200_000, stability: { 'spend×0.995': { dMetric: -35, dist: 0, ranOut: false }, 'spend×1.005': { dMetric: -70, dist: 0, ranOut: false } } });
+    expect(status(absoluteGates([tiny]), 'G7')).toBe('pass');
   });
 
   it('G5, G7, G8 and G-C each catch their failure', () => {

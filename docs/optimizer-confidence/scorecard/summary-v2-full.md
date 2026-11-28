@@ -1,6 +1,6 @@
 # Scorecard — v2, full set
 
-Generated 2026-11-28 21:22 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. Wall time median 17.4s, p95 68.1s, total 5742s.
+Generated 2026-11-28 22:11 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. Wall time median 17.4s, p95 68.1s, total 5742s.
 
 - **gap**: what the independent verifier recovers (lower bound on suboptimality). **floor − metric > 0**: a constant split or preset beats the result.
 - **boundary**: Max Spending at spend + tolerance / Earliest Retire one year earlier. "feasible" = the goal stopped short.
@@ -15,7 +15,7 @@ Generated 2026-11-28 21:22 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. W
 | G3 Earliest Retire quality | — | 0 | 0 | needs a baseline engine |
 | G4 Local optimality | ❌ | 244 | 25 |  |
 | G5 Floor | ✅ | 152 | 0 |  |
-| G6 Start independence | — | 0 | 0 | needs v2 start hooks |
+| G6 Start independence | — | 0 | 0 |  |
 | G7 Stability | — | 0 | 0 |  |
 | G8 Determinism | — | 0 | 0 |  |
 | G9 Runtime | — | 0 | 0 | needs a baseline engine |

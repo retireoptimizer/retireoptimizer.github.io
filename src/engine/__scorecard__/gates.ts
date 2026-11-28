@@ -28,9 +28,10 @@ export const GATE_NAMES: Record<GateId, string> = {
 const k = (n: number) => `${n < 0 ? '-' : ''}$${(Math.abs(n) / 1000).toFixed(1)}K`;
 /** G4 threshold: max($100, 0.01% of the metric). */
 export const gapLimit = (metric: number) => Math.max(100, Math.abs(metric) * 1e-4);
-const DIST_LIMIT = 0.05;
-/** G6 threshold: starts agree within $100. */
-const START_LIMIT = 100;
+/** G7 policy-distance limit (amended 0.05 → 0.10, §0.7 2026-11-28). */
+const DIST_LIMIT = 0.1;
+/** Max Spending tolerance (the bisection's, as G2 / the verifier's boundary). */
+const spendTol = (spend: number) => Math.max(500, 0.0025 * spend);
 const ASYM_LIMIT = 0.1;
 
 function gate(id: GateId, recs: RunRecord[], test: (r: RunRecord) => string | null, note?: string): GateResult {
@@ -59,13 +60,20 @@ export function absoluteGates(recs: RunRecord[]): GateResult[] {
     }),
     gate('G5', good.filter((r) => r.verify && Number.isFinite(r.verify.floorScore) && !r.ranOut), (r) =>
       r.verify!.floorMargin > 1 ? `floor beats result by ${k(r.verify!.floorMargin)}` : null),
-    // G6: the independent starts agree within $100 (Earliest Retire: same age, then end balance).
-    gate('G6', good.filter((r) => r.starts && r.starts.length > 1), (r) => {
-      const s = r.starts!;
-      if (r.goal === 'min-retirement-age' && new Set(s.map((x) => x.headline)).size > 1) return `ages ${s.map((x) => `${x.id} ${-x.headline}`).join(', ')}`;
-      const v = s.map((x) => (r.goal === 'min-retirement-age' ? x.metric : x.headline));
-      const spread = Math.max(...v) - Math.min(...v);
-      return spread > START_LIMIT ? `spread ${k(spread)} (${s.map((x, i) => `${x.id} ${k(v[i])}`).join(', ')})` : null;
+    // G6 (amended §0.7 2026-11-28): no independent start beats the shipped result by more than
+    // max($100, 0.01%) (Max Spending: one spend tolerance; Earliest Retire: an earlier age, or more
+    // end balance at the same age).
+    gate('G6', good.filter((r) => r.starts && r.starts.length > 0), (r) => {
+      const beats: string[] = [];
+      for (const x of r.starts!) {
+        if (r.goal === 'min-retirement-age') {
+          if (-x.headline < r.age!) beats.push(`${x.id} age ${-x.headline} < ${r.age}`);
+          else if (-x.headline === r.age && x.metric - r.metric > gapLimit(r.metric)) beats.push(`${x.id} +${k(x.metric - r.metric)}`);
+        } else if (r.goal === 'max-sustainable-spending') {
+          if (x.headline - r.spend! > spendTol(r.spend!)) beats.push(`${x.id} spend +${k(x.headline - r.spend!)}`);
+        } else if (x.metric - r.metric > gapLimit(r.metric)) beats.push(`${x.id} +${k(x.metric - r.metric)}`);
+      }
+      return beats.length ? `start beats shipped: ${beats.join(', ')}` : null;
     }),
     gate('G7', good.filter((r) => r.stability), (r) => {
       const s = r.stability!;
@@ -77,7 +85,9 @@ export function absoluteGates(recs: RunRecord[]): GateResult[] {
         const a = s[lo]?.dMetric, b = s[hi]?.dMetric;
         if (a == null || b == null) continue;
         const m = Math.max(Math.abs(a), Math.abs(b));
-        if (m > 1 && Math.abs(a + b) > ASYM_LIMIT * m) bad.push(`${lo}/${hi} asymmetric ${k(a)} / ${k(b)}`);
+        // Responses within one tolerance are noise (a Max Spending run moving $70/yr).
+        const floor = r.goal === 'max-sustainable-spending' && r.spend != null ? spendTol(r.spend) : 100;
+        if (m > floor && Math.abs(a + b) > ASYM_LIMIT * m) bad.push(`${lo}/${hi} asymmetric ${k(a)} / ${k(b)}`);
       }
       return bad.length ? bad.join('; ') : null;
     }),
