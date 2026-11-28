@@ -2,10 +2,10 @@
  "B-owned · min-retirement-age": {
   "headline": 55,
   "metric": 2497921,
-  "gap": 149381,
+  "gap": 118918,
   "baseMatches": true,
-  "boundaryFeasible": true,
-  "floorMargin": -11525,
+  "boundaryFeasible": false,
+  "floorMargin": -81685,
   "verifierInversions": 16,
   "cert": {
    "gapBound": 0,
@@ -98,7 +98,7 @@
  "Z65 · min-retirement-age": {
   "headline": 58,
   "metric": 598173,
-  "gap": 349,
+  "gap": 348,
   "baseMatches": true,
   "boundaryFeasible": null,
   "floorMargin": -10329,

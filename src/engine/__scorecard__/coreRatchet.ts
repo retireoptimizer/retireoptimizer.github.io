@@ -17,10 +17,8 @@ import { CORE_RATCHET_PARTS, runId, runsFor } from './scenarios';
  *  After an intended optimizer improvement, re-record (own commit, with a table):
  *  `UPDATE_RATCHET=1 OPTIMIZER_ENGINE=v2 pnpm vitest run --project opt src/engine/__scorecard__/coreRatchet.<part>.test.ts`.
  *
- *  Known (2026-11-27, option (a)): the frozen verifier expands the policy from person A's
- *  retirement age, so a result converting before it is audited on a different base
- *  (`baseMatches: false`, pinned); and its audit can gain through round-trips and pre-59 pre-tax
- *  draws the contract forbids. The gap stays a consistent yardstick for the ratchet. */
+ *  Baselines recorded on the P5.5 verifier (P5.6, 2026-11-28): policies are audited from their
+ *  earliest window and only contract-clean moves count, so every run has `baseMatches: true`. */
 
 interface Pin {
   /** Goal headline: end balance (Max End), spend (Max Spending), age (Earliest Retire). */

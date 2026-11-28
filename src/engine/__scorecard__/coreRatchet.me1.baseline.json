@@ -18,11 +18,11 @@
  "K-owned · max-end-balance": {
   "headline": 1724099,
   "metric": 1724099,
-  "gap": 47883,
-  "baseMatches": false,
+  "gap": 2609,
+  "baseMatches": true,
   "boundaryFeasible": null,
-  "floorMargin": -51260,
-  "verifierInversions": 22,
+  "floorMargin": -430314,
+  "verifierInversions": 2,
   "cert": {
    "gapBound": 1449,
    "inversions": 2,
