@@ -209,3 +209,33 @@ changes.
    swap fixtures without saying so.
 7. **Out of scope, noted**: `e2e/fixtures.ts` builds plans with raw v1 `optimizeStrategy`. That's for the e2e pass
    with v2 as the default, before the RC (§8.3). The studies and `__benchmarks__/optimizerGap.bench.ts` stay v1.
+
+## P5.2 results (2026-11-27)
+
+Your calls 2026-11-27: all six borderline recommendations and the routing proposal; timeouts by
+`engineTimeout` (option 1). Commits: routing `036bb19`; v2 snapshot `a0e19e6`; v2 audit baseline `fcb3fa7`;
+per-case timeouts `2bdfc96`, `dcfb412` (also `fidelity.v1` pinned to v1), then replaced by `engineTimeout` `1175640`.
+
+**Final runs (`1175640`):** `OPTIMIZER_ENGINE=v2 pnpm test:opt` 18/18 files, 129 passed + 2 skipped (S3, O30:
+v1 only), 616 s. `pnpm test:opt` (v1) 18/18, 131 passed, 331 s; `optimizerSnapshot` (v1 file) bit-identical.
+
+Every property case passed on v2, the 15 "check" cases included. The only v2 failures across the runs were
+timeouts (v2 in process, ~2–2.7× its solo time under opt-tier load) and the 2 missing pin files (recorded).
+
+| File | v2 alone (s) | v2 result | Notes |
+|---|---|---|---|
+| `optimizer.test.ts` | 287 | 29 passed, 1 skipped (O30) | O1 rewritten as a both-engine property (realized `rothConv` ≤ policy `convAmt` × inflation); O4 smoothness passes on v2 (kept); O18 needed a timeout only |
+| `optimizer.isolation.test.ts` | 158 | 1 passed | |
+| `optimizer.smoke.test.ts` | 61 | 2 passed, 1 skipped (S3) | |
+| `optimizer.swl.test.ts` | 31 | 4 passed | W3 monotone |
+| `applyOptimizerResult.test.ts` | 197 | 13 passed | samplePlan A1–A3 inside their limits |
+| `conversionBenefit.test.ts` | 157 | 5 passed | C1–C3 (baseline) pass |
+| `strategy/frozenSettings.test.ts` | 69 | 4 passed | F2 "differs" holds |
+| `strategy/savedRoundTrip.test.ts` | 80 | 5 passed | R4 manual schedule exact |
+| `qcd.optimizer.test.ts` | 197 | 2 passed | Q1 slack holds |
+| `hsa.optimizer.test.ts` | 75 | 4 passed | |
+| `tips.optimizer.test.ts` | 101 | 5 passed | |
+| `__regression__/optimizerSnapshot.test.ts` | 67 | 5 passed after recording `.v2.snap.json` | v2 = scorecard v2 values for F, G, P; planP MS −$147 vs v1 (G2 tol $500) |
+| `audit/optimizerAudit.test.ts` | 112 | 6 passed after recording `.v2.baseline.json` | v2 gap $0 on 5/6, planR $46 (v1 $1.8K–$19.3K); bracket inversions up on planD 27 → 46, planP 0 → 14 |
+
+samplePlan v2 in process, alone: Max End 59.7 s, Max Spending 40.4 s, Earliest Retire 29.8 s.
