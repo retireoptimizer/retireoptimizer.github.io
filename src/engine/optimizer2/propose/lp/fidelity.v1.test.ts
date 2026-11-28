@@ -36,7 +36,7 @@ describe('LP fidelity on v1 optimizer output (class fixtures)', () => {
   for (const [name, mk, goal] of CASES) {
     it(`${name} · ${goal}`, () => {
       const plan = mk();
-      const res = optimizeCached(plan, goal, { useNelderMead: true });
+      const res = optimizeCached(plan, goal, { useNelderMead: true, engine: 'v1' });
       const evalPlan = goal === 'max-sustainable-spending' ? scaleSpend(plan, res.solvedSpendingMultiplier ?? 1) : plan;
       const f = fidelity(highs, evalPlan, res.policy);
       expect(f.status).toBe('optimal');

@@ -1,5 +1,5 @@
 import type { OptimizeOptions, OptimizeResult } from '../optimizer';
-import { optimizeWith, prepareEngine } from '../optimizeEngine';
+import { optimizeWith, prepareEngine, type Engine } from '../optimizeEngine';
 import { setHighsLoader } from '../optimizer2/propose/lp/solve';
 import { nodeHighsLoader } from '../optimizer2/propose/lp/highsNode';
 import type { Plan } from '../../schemas/plan';
@@ -26,11 +26,12 @@ if (TEST_ENGINE === 'v2') {
 /** Options that default to off: `{ thorough: false }`, `{ useNelderMead: false }` and `{}` are the same call. */
 const DEFAULT_OFF = ['useNelderMead', 'thorough', 'mcAware'] as const;
 
-type TestOptions = Omit<OptimizeOptions, 'onProgress'>;
+/** `engine` pins one engine for a test that is about that engine (e.g. `fidelity.v1`); default `TEST_ENGINE`. */
+type TestOptions = Omit<OptimizeOptions, 'onProgress'> & { engine?: Engine };
 
-/** One uncached run on `TEST_ENGINE` (an `mcAware` run falls back to v1, as in the app). */
+/** One uncached run on `opts.engine ?? TEST_ENGINE` (an `mcAware` run falls back to v1, as in the app). */
 export function optimizeFresh(plan: Plan, goal: UserGoal, opts: TestOptions = {}): OptimizeResult {
-  const { engine: _ran, ...result } = optimizeWith(structuredClone(plan), goal, { ...opts, engine: TEST_ENGINE });
+  const { engine: _ran, ...result } = optimizeWith(structuredClone(plan), goal, { ...opts, engine: opts.engine ?? TEST_ENGINE });
   void _ran;
   return result;
 }
@@ -39,9 +40,9 @@ export function optimizeCached(plan: Plan, goal: UserGoal, opts: TestOptions = {
   if (opts.mcAware && opts.mcSeed === undefined) {
     throw new Error('optimizeCached: mcAware runs draw a random seed unless mcSeed is set');
   }
-  const norm: TestOptions = { ...opts };
+  const { engine = TEST_ENGINE, ...norm } = opts;
   for (const k of DEFAULT_OFF) if (!norm[k]) delete norm[k];
-  const key = JSON.stringify([TEST_ENGINE, goal, norm, plan]);
+  const key = JSON.stringify([engine, goal, norm, plan]);
   let hit = cache.get(key);
   if (!hit) {
     hit = optimizeFresh(plan, goal, opts);

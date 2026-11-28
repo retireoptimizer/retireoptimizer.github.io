@@ -39,7 +39,7 @@ describe('conversion-benefit baseline (optimizer-authored)', () => {
     }
     const spread = Math.max(...baselineEnds) - Math.min(...baselineEnds);
     expect(spread, `baseline swings ${spread.toFixed(0)} across presets: ${baselineEnds.map((v) => v.toFixed(0)).join(', ')}`).toBeLessThan(1_000);
-  }, 180_000);
+  }, 400_000); // v2 under opt-tier load: 248 s (P5.2)
 
   it('computes a baseline for a fixed conversion schedule (optimize:false, mode-driven conversions)', () => {
     // Plan-B scenario: the optimizer owns only the withdrawal ordering; conversions come from

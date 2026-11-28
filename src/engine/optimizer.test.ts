@@ -38,7 +38,7 @@ describe('Optimizer ↔ Projection coordination', () => {
         `Year ${row.year} ageA=${row.ageA}: rothConv $${row.rothConv} exceeds the policy's $${asked.toFixed(0)}`
       ).toBeLessThanOrEqual(asked + 1);
     }
-  }, 120_000);
+  }, 200_000); // v2 under opt-tier load: 133 s (P5.2)
 
   it('score round-trip: optimizer.metric equals projection(optimizer.policy).endTaxAdjustedReal', () => {
     // The optimizer's reported score must match what a fresh projection computes from the
