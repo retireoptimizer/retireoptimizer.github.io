@@ -1,0 +1,50 @@
+{
+ "F-owned · max-end-balance": {
+  "headline": 7017670,
+  "metric": 7017670,
+  "gap": 2668,
+  "baseMatches": true,
+  "boundaryFeasible": null,
+  "floorMargin": -277377,
+  "verifierInversions": 12,
+  "cert": {
+   "gapBound": 202,
+   "inversions": 12,
+   "floorMargin": -181131,
+   "seedSpread": 16832,
+   "lpBound": 7028597
+  }
+ },
+ "G · max-end-balance": {
+  "headline": 6137828,
+  "metric": 6137828,
+  "gap": 0,
+  "baseMatches": true,
+  "boundaryFeasible": null,
+  "floorMargin": -12713,
+  "verifierInversions": 0,
+  "cert": {
+   "gapBound": 0,
+   "inversions": 0,
+   "floorMargin": -22641,
+   "seedSpread": 3773,
+   "lpBound": 6138436
+  }
+ },
+ "R · max-end-balance": {
+  "headline": 1965448,
+  "metric": 1965448,
+  "gap": 52,
+  "baseMatches": true,
+  "boundaryFeasible": null,
+  "floorMargin": -9486,
+  "verifierInversions": 17,
+  "cert": {
+   "gapBound": 46,
+   "inversions": 17,
+   "floorMargin": -9486,
+   "seedSpread": 54,
+   "lpBound": null
+  }
+ }
+}
