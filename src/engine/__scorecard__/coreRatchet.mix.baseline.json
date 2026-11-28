@@ -1,16 +1,16 @@
 {
  "B-owned · min-retirement-age": {
   "headline": 55,
-  "metric": 2497921,
-  "gap": 118918,
+  "metric": 2616255,
+  "gap": 2,
   "baseMatches": true,
   "boundaryFeasible": false,
-  "floorMargin": -81685,
-  "verifierInversions": 16,
+  "floorMargin": -200020,
+  "verifierInversions": 40,
   "cert": {
    "gapBound": 0,
-   "inversions": 16,
-   "floorMargin": 0,
+   "inversions": 40,
+   "floorMargin": -118335,
    "seedSpread": 20427,
    "lpBound": 2652538
   }
@@ -97,16 +97,16 @@
  },
  "Z65 · min-retirement-age": {
   "headline": 58,
-  "metric": 598173,
-  "gap": 348,
+  "metric": 598500,
+  "gap": 20,
   "baseMatches": true,
   "boundaryFeasible": null,
-  "floorMargin": -10329,
-  "verifierInversions": 9,
+  "floorMargin": -10657,
+  "verifierInversions": 7,
   "cert": {
-   "gapBound": 210,
-   "inversions": 9,
-   "floorMargin": -10329,
+   "gapBound": 17,
+   "inversions": 7,
+   "floorMargin": -10657,
    "seedSpread": 3,
    "lpBound": 598522
   }

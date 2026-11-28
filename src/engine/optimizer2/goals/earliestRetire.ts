@@ -30,6 +30,12 @@
  *  year before 59 reach pre-tax money the lock forbids. A candidate with a round-trip proves the
  *  age only if canonicalize's normalize step clears it with funding and the lock held; the cleared
  *  policy is the proof.
+ *  7. The shipped proof gets one clean re-improve before canonicalize (P5.8, `CLEAN_BUDGET`):
+ *     `holdLock`, plus `noRoundTrip` when the optimizer owns conversions, so every adopted move
+ *     keeps the proof valid. With owned conversions the solve's improves climb through round-trips
+ *     the proof rejects, so the shipped policy could be a raw seed or a normalized candidate no move
+ *     had touched since; elsewhere the reduced `RETIRE_SOLVE` budgets leave it short of converged.
+ *     The re-improve starts from it and only adopts gains, so it never ships less.
  *
  *  `plan` must already be `optimizerInput(plan)`. */
 import type { Highs } from 'highs';
@@ -66,6 +72,10 @@ export const RETIRE_SOLVE: Omit<SolveOptions, 'highs' | 'onProgress' | 'lockAge'
 };
 
 export const EARLIEST_RETIRE_DEFAULTS = { probeBudget: 8000 };
+
+/** Projections for the clean re-improve of the shipped proof (step 7, P5.8); B-owned converges
+ *  in ~27K. */
+export const CLEAN_BUDGET = 30000;
 
 /** optimizer.ts: pre-tax draws before 59 are the 10% penalty the projection does not model. */
 export const LOCK_AGE = 59;
@@ -292,7 +302,14 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
     if (proof) { solveCand = { ...c, windows: proof.windows, proj: proof.proj, score: proof.proj.endTaxAdjustedReal }; break; }
   }
   const useSolve = solveCand != null && better(solveCand, walkCand);
-  const shipped = useSolve ? solveCand! : walkCand;
+  let shipped = useSolve ? solveCand! : walkCand;
+  // 7. Clean re-improve of the shipped proof.
+  {
+    const r = improve(shiftRetirementAge(plan, b.age), { windows: shipped.windows, source: 'optimizer' },
+      { ...moves, maxEvaluations: CLEAN_BUDGET, lockPreTaxBeforeAge: LOCK_AGE, holdLock: true, ...(owns ? { noRoundTrip: true } : {}) });
+    evaluations += r.evaluations;
+    if (meets(r.proj) && !(owns && hasRoundTrip(r.proj)) && r.score > shipped.score + 1) shipped = { ...shipped, windows: r.windows, proj: r.proj, score: r.score };
+  }
   const stop = st.stop;
   return finish({
     age: b.age, feasible: true, evalPlan: shiftRetirementAge(plan, b.age), windows: shipped.windows, proj: shipped.proj, stop,

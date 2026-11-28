@@ -9,7 +9,8 @@ import { decisionYears, expandPerYear } from '../core/years';
 import { seeds } from '../propose/seeds';
 import { measureRates } from '../rates';
 import { improve } from './improve';
-import { Search } from './search';
+import { roundTripVolume, Search } from './search';
+import { shiftRetirementAge } from '../../retirementAgeShift';
 
 /** Lifted moves and rates (P3.2). Fast tier: projections only, small budgets. */
 
@@ -67,6 +68,28 @@ describe('improve', () => {
     const pol = { windows: seeds(p, 59).find((s) => s.id === 'roth')!.windows, source: 'optimizer' as const };
     const r = improve(p, pol, { maxEvaluations: 600, lockPreTaxBeforeAge: 59 });
     r.windows.forEach((w, i) => { if (w.fromAge < 59) expect(w.pctTraditional).toBeLessThanOrEqual(pol.windows[i].pctTraditional); });
+  });
+
+  it('with noRoundTrip, never raises the round-trip volume (P5.8)', () => {
+    const p = shiftRetirementAge(plan('B-owned'), 55);
+    const pol = { windows: seeds(p, 59).find((s) => s.id === 'screen:convfill-100800')!.windows, source: 'optimizer' as const };
+    const base = roundTripVolume(runProjection(p, { policy: pol }));
+    const free = improve(p, pol, { maxEvaluations: 2000, lockPreTaxBeforeAge: 59 });
+    const clean = improve(p, pol, { maxEvaluations: 2000, lockPreTaxBeforeAge: 59, noRoundTrip: true });
+    expect(roundTripVolume(free.proj)).toBeGreaterThan(base + 1);
+    expect(roundTripVolume(clean.proj)).toBeLessThanOrEqual(base + 1);
+    expect(clean.score).toBeGreaterThan(clean.baseScore);
+  });
+
+  it('with holdLock, never makes the projection draw pre-tax before the lock (P5.8)', () => {
+    const p = shiftRetirementAge(plan('B-owned'), 55);
+    const pol = { windows: seeds(p, 59).find((s) => s.id === 'screen:convfill-100800')!.windows, source: 'optimizer' as const };
+    const drawsEarly = (r: { proj: { rows: Array<{ ageA: number; netSpend: number; wdTrd: number }> } }) => r.proj.rows.some((x) => x.ageA < 59 && x.netSpend > 0 && x.wdTrd > 1);
+    const opts = { maxEvaluations: 3000, lockPreTaxBeforeAge: 59, noRoundTrip: true };
+    expect(drawsEarly(improve(p, pol, opts))).toBe(true);
+    const held = improve(p, pol, { ...opts, holdLock: true });
+    expect(drawsEarly(held)).toBe(false);
+    expect(held.score).toBeGreaterThan(held.baseScore);
   });
 
   it('jumps a year across the split grid', () => {

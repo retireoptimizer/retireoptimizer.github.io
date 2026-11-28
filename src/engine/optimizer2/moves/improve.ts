@@ -5,7 +5,8 @@
  *  result is a function of (plan, policy, options).
  *
  *  Mode-owned conversions (convAmt undefined) get no conversion move. With `lockPreTaxBeforeAge`,
- *  no move raises a pre-lock year's pre-tax share above the input's. */
+ *  no move raises a pre-lock year's pre-tax share above the input's; with `noRoundTrip`, no move
+ *  raises the round-trip volume. */
 import type { Plan } from '../../../schemas/plan';
 import type { BlendPolicy, BlendWindow } from '../../blendPolicy';
 import type { ProjectionResult } from '../../projection';
@@ -30,6 +31,10 @@ export interface ImproveOptions {
   /** Default 12. */
   maxRounds?: number;
   lockPreTaxBeforeAge?: number;
+  /** No move raises the round-trip volume (search.ts `noRoundTrip`). Default false. */
+  noRoundTrip?: boolean;
+  /** No move breaks the realized pre-tax lock (search.ts `holdLock`). Default false. */
+  holdLock?: boolean;
   /** Called after every projection with this improve's running count. */
   onEvaluation?: (evaluations: number) => void;
   /** Called at the start of every round with the current windows, projection count and score. */
@@ -61,6 +66,8 @@ export function improve(plan: Plan, policy: BlendPolicy, opts: ImproveOptions = 
   const families = new Set<MoveKind>(o.families ?? ['anchor', 'shift', 'polish', 'jump']);
   const s = new Search(plan, decisionYears(plan).from, expandPerYear(plan, policy), {
     maxEvaluations: o.maxEvaluations, minGain: o.minGain, lockAge: o.lockPreTaxBeforeAge ?? -Infinity,
+    ...(o.noRoundTrip ? { noRoundTrip: true } : {}),
+    ...(o.holdLock ? { holdLock: true } : {}),
     ...(o.onEvaluation ? { onEvaluation: o.onEvaluation } : {}),
   });
   const baseScore = s.score, baseRanOut = s.proj.ranOut;

@@ -109,3 +109,49 @@ balance at the solved age, which G3 uses at equal age.
 - Earliest Retire class A: fix before the Phase 5 exit (P5.8).
 - Max Spending G4: boundary only (gates.ts; §8.1 amended).
 - Max End 11 and S: recorded; re-checked after P5.8.
+
+## P5.8 — Earliest Retire refine (2026-11-28)
+
+**Cause.** v2's final locked ER solve found the value (B-owned $2,652,535, M-wideGap-…-r60-owned $3,738,896,
+X-fireopt-optimized $2,776,076), but its improves are not round-trip-aware: every improved candidate had a round-trip, the
+P4.6 proof rule (owned conversions) rejected them, and a raw seed or an un-reimproved normalized candidate shipped.
+Mode-owned plans: the reduced `RETIRE_SOLVE` budgets leave the shipped proof short of converged.
+
+**Tried.** (A, your first call) `noRoundTrip` on every ER improve: 11 better, **8 worse** (A-owned −$20.4K,
+M-couple-balanced-r55-…-qcd-owned −$37.3K), G4 ER 39/66: not adopted. (B, owned only) clean re-improve of the shipped
+proof: 13 better, 0 worse, 47/66, but B-owned and M-wideGap-r60 unchanged: the re-improve broke the *realized* lock
+(fallback pre-tax draws before 59), so the result was refused. (B + `holdLock`, owned only): 49/66.
+
+**Shipped (B + `holdLock`, every plan).** Step 7 of `earliestRetire.ts`: one improve of the shipped proof
+(`CLEAN_BUDGET` 30K, pre-59 share lock, `holdLock` = no move may make the projection draw pre-tax before 59,
+`noRoundTrip` when the optimizer owns conversions); adopted only when it still proves the age and gains > $1.
+
+| ER (66 runs, verifier on) | P5.7 | P5.8 |
+|---|---|---|
+| G4 | 41/66 | **53/66** |
+| gaps > 0.1 % / > 1 % | 18 / 9 | 8 / 3 |
+| better / worse at the same age (> $1) | — | 25 / 0 |
+| age rose / G-C / G5 | — | 0 / 66/66 / 0 fails |
+| G3 vs v1 | 8 triaged (v1 breaks the contract) | same 8, v2 end balance up on 4 |
+| G12 (same-status 63) conv. years / TV | 6 / 2.81 (v1 9 / 3.07) | unchanged |
+| median seconds (scorecard, workers 2) | 10.6 | 12.1 (per-run v2 / v1 0.38×) |
+
+Full set G4 (amended rule): 207/244 → **219/244**. Remaining ER fails, all ≤ $7,058:
+
+| Run | metric | gap | gap % | P5.7 gap |
+|---|---|---|---|---|
+| M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned · min-retirement-age | $3,466,526 | $7,058 | 0.204 | $5,589 |
+| C-owned · min-retirement-age | $33,805 | $6,859 | 20.291 | $6,842 |
+| F · min-retirement-age | $3,795,356 | $2,984 | 0.079 | $2,984 |
+| M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned · min-retirement-age | $113,489 | $1,988 | 1.752 | $3,183 |
+| G-owned · min-retirement-age | $686,615 | $1,086 | 0.158 | $1,090 |
+| M-wideGap-rothHeavy-r55-ss70-mid-IL-qcd-L25pct-modeOwned · min-retirement-age | $107,980 | $888 | 0.822 | $614 |
+| M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned · min-retirement-age | $185,246 | $839 | 0.453 | $680 |
+| A · min-retirement-age | $47,118 | $694 | 1.472 | $694 |
+| M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · min-retirement-age | $2,314,101 | $332 | 0.014 | $691 |
+| H · min-retirement-age | $235,356 | $204 | 0.087 | $204 |
+| M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned · min-retirement-age | $1,412,291 | $156 | 0.011 | $156 |
+| X-fireopt-2026-05-29 · min-retirement-age | $553,770 | $133 | 0.024 | $3,408 |
+| M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · min-retirement-age | $73,624 | $107 | 0.145 | $2,964 |
+
+Residuals accepted 2026-11-28 (your call): the 8 ER runs above (max \$7,058 = 0.20 %; largest % C-owned, 20.3 % of a \$33,805 end balance).

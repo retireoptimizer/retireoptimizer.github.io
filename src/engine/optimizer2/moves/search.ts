@@ -27,8 +27,22 @@ export interface SearchOptions {
   minGain: number;
   /** No move may raise the pre-tax share of a year before this age above the input's. */
   lockAge: number;
+  /** No move may raise the round-trip volume above the current policy's (Earliest Retire with
+   *  owned conversions, P5.8): a clean policy stays clean, a dirty one never gets dirtier. */
+  noRoundTrip?: boolean;
+  /** No move may make the projection draw pre-tax before `lockAge` (realized: a fallback draw when
+   *  the other buckets run dry counts, as in `lockHolds`). The policy-share lock alone allows it. */
+  holdLock?: boolean;
   /** Called after every projection with the running count. */
   onEvaluation?: (evaluations: number) => void;
+}
+
+/** Round-trip volume, nominal $: Σ min(conversion, Roth draw) over years with both above $1
+ *  (canonicalize's round-trip test). */
+export function roundTripVolume(p: ProjectionResult): number {
+  let v = 0;
+  for (const r of p.rows) if (r.rothConv > 1 && r.wdRth > 1) v += Math.min(r.rothConv, r.wdRth);
+  return v;
 }
 
 export class Search {
@@ -51,6 +65,8 @@ export class Search {
   private rejected = new Set<string>();
   /** `measureRates` at the current windows and the projections it cost (cleared on adopt). */
   private ratesMemo: { rates: Map<number, MarginalRates>; evaluations: number } | null = null;
+  /** Round-trip volume of the current projection (`noRoundTrip` only). */
+  private rtVolume = 0;
 
   constructor(plan: Plan, firstAge: number, windows: BlendWindow[], o: SearchOptions) {
     this.plan = plan;
@@ -60,6 +76,7 @@ export class Search {
     this.windows = windows;
     this.proj = this.project(windows);
     this.score = this.proj.endTaxAdjustedReal;
+    if (o.noRoundTrip) this.rtVolume = roundTripVolume(this.proj);
   }
 
   readonly project: Project = (windows) => {
@@ -117,8 +134,11 @@ export class Search {
     const p = this.project(cand);
     const s = p.endTaxAdjustedReal;
     const better = this.proj.ranOut && !p.ranOut ? true : (!p.ranOut || this.proj.ranOut) && s > this.score + this.o.minGain;
-    if (!better) { this.rejected.add(key); return false; }
+    const rtVolume = this.o.noRoundTrip ? roundTripVolume(p) : 0;
+    const lockBroken = this.o.holdLock === true && p.rows.some((r) => r.ageA < this.o.lockAge && r.netSpend > 0 && r.wdTrd > 1);
+    if (!better || rtVolume > this.rtVolume + 1 || lockBroken) { this.rejected.add(key); return false; }
     const gain = s - this.score;
+    this.rtVolume = rtVolume;
     this.windows = cand; this.proj = p; this.score = s;
     this.rejected = new Set();
     this.ratesMemo = null;
