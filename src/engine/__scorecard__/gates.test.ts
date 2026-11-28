@@ -34,6 +34,12 @@ describe('absolute gates', () => {
     expect(status(absoluteGates([short]), 'G4')).toBe('fail');
   });
 
+  it('G4 judges Max Spending by the boundary only', () => {
+    const slackEnd = rec({ runId: 'c · max-sustainable-spending', goal: 'max-sustainable-spending', spend: 50000 });
+    slackEnd.verify = { ...slackEnd.verify!, gap: gapLimit(slackEnd.metric) + 5000, boundary: { probe: 50500, feasible: false, endValue: 10 } };
+    expect(status(absoluteGates([slackEnd]), 'G4')).toBe('pass');
+  });
+
   it('G5, G7, G8 and G-C each catch their failure', () => {
     const floor = rec({ runId: 'a · max-end-balance', goal: 'max-end-balance' });
     floor.verify = { ...floor.verify!, floorMargin: 500 };

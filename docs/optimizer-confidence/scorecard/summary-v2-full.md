@@ -1,6 +1,6 @@
 # Scorecard — v2, full set
 
-Generated 2026-11-28 17:09 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. Wall time median 17.0s, p95 68.1s, total 5648s.
+Generated 2026-11-28 19:58 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. Wall time median 17.0s, p95 68.1s, total 5648s.
 
 - **gap**: what the independent verifier recovers (lower bound on suboptimality). **floor − metric > 0**: a constant split or preset beats the result.
 - **boundary**: Max Spending at spend + tolerance / Earliest Retire one year earlier. "feasible" = the goal stopped short.
@@ -13,7 +13,7 @@ Generated 2026-11-28 17:09 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. W
 | G1 Max End quality | — | 0 | 0 | needs a baseline engine |
 | G2 Max Spending quality | — | 0 | 0 | needs a baseline engine |
 | G3 Earliest Retire quality | — | 0 | 0 | needs a baseline engine |
-| G4 Local optimality | ❌ | 244 | 69 |  |
+| G4 Local optimality | ❌ | 244 | 37 |  |
 | G5 Floor | ✅ | 152 | 0 |  |
 | G6 Start independence | — | 0 | 0 | needs v2 start hooks |
 | G7 Stability | — | 0 | 0 |  |
@@ -28,47 +28,43 @@ Generated 2026-11-28 17:09 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. W
 
 **G4 Local optimality**
 
-- A · max-sustainable-spending: gap $1.8K (17.534%) > $0.1K
 - A · min-retirement-age: gap $0.7K (1.472%) > $0.1K
 - A-owned · max-end-balance: gap $0.4K (0.015%) > $0.2K
-- A-owned · max-sustainable-spending: gap $0.8K (30.892%) > $0.1K
 - A-owned · min-retirement-age: gap $2.8K (6.864%) > $0.1K
 - B · min-retirement-age: gap $0.4K (0.014%) > $0.2K
 - B-owned · min-retirement-age: gap $118.9K (4.761%) > $0.2K
-- C · max-sustainable-spending: gap $6.8K (30.450%) > $0.1K
 - C-owned · min-retirement-age: gap $6.8K (20.242%) > $0.1K
 - D-owned · min-retirement-age: gap $6.7K (0.264%) > $0.3K
-- F · max-sustainable-spending: gap $27.9K (195.655%) > $0.1K
 - F · min-retirement-age: gap $3.0K (0.079%) > $0.4K
 - F-owned · max-end-balance: gap $2.7K (0.038%) > $0.7K
-- G · max-sustainable-spending: gap $6.6K (92.347%) > $0.1K
 - G-owned · min-retirement-age: gap $1.1K (0.159%) > $0.1K
 - H · min-retirement-age: gap $0.2K (0.087%) > $0.1K
-- I · max-sustainable-spending: gap $1.5K (8.503%) > $0.1K
-- I-owned · max-sustainable-spending: gap $0.3K (1.571%) > $0.1K
-- J · max-sustainable-spending: gap $0.1K (2.706%) > $0.1K
-- K · max-sustainable-spending: gap $0.2K (21.152%) > $0.1K
 - K-owned · max-end-balance: gap $2.6K (0.151%) > $0.2K
-- K-owned · max-sustainable-spending: gap $2.6K (119.610%) > $0.1K
-- M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned · max-sustainable-spending: gap $4.8K (0.955%) > $0.1K
 - M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned · min-retirement-age: gap $1.8K (0.037%) > $0.5K
 - M-couple-balanced-r60-ss70-flat-IL-lumpSum-L0-owned · max-end-balance: gap $0.3K (0.026%) > $0.1K
-- M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned · max-sustainable-spending: gap $4.1K (26.223%) > $0.1K
 - M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned · min-retirement-age: gap $12.4K (1.243%) > $0.1K
-- M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned · max-sustainable-spending: gap $0.1K (0.020%) > $0.1K
 - M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned · min-retirement-age: gap $0.2K (0.011%) > $0.1K
-- M-couple-tight-r65-ss67-mid-IL-none-L0-modeOwned · max-sustainable-spending: gap $2.5K (18.301%) > $0.1K
 - M-couple-tight-r65-ss67-mid-IL-none-L0-modeOwned · min-retirement-age: gap $0.1K (0.116%) > $0.1K
 - M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned · min-retirement-age: gap $3.2K (2.833%) > $0.1K
 - M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · max-end-balance: gap $1.3K (0.026%) > $0.5K
-- M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · max-sustainable-spending: gap $1.4K (0.261%) > $0.1K
 - M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · min-retirement-age: gap $0.7K (0.030%) > $0.2K
-- M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned · max-sustainable-spending: gap $5.3K (1.764%) > $0.1K
 - M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned · min-retirement-age: gap $0.7K (0.367%) > $0.1K
-- M-single-balanced-r50-ss67-high-NONE-none-L0-modeOwned · max-sustainable-spending: gap $1.1K (6.062%) > $0.1K
-- M-single-tight-rretired-ss67-flat-NONE-pension-L0-owned · max-sustainable-spending: gap $0.3K (5.286%) > $0.1K
-- M-single-tradHeavy-r55-ss70-high-CUSTOM-lumpSum-L25pct-modeOwned · max-sustainable-spending: gap $1.0K (0.249%) > $0.1K
-- … 29 more
+- M-single-tradHeavy-r55-ss70-high-CUSTOM-lumpSum-L25pct-modeOwned · min-retirement-age: gap $16.8K (0.632%) > $0.3K
+- M-wideGap-rothHeavy-r55-ss70-mid-IL-qcd-L25pct-modeOwned · min-retirement-age: gap $0.6K (0.570%) > $0.1K
+- M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned · min-retirement-age: gap $5.6K (0.161%) > $0.3K
+- M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · min-retirement-age: gap $23.8K (0.652%) > $0.4K
+- M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · max-end-balance: gap $0.1K (0.158%) > $0.1K
+- M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · min-retirement-age: gap $3.0K (4.158%) > $0.1K
+- M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned · min-retirement-age: gap $223.3K (6.548%) > $0.3K
+- R-owned · max-end-balance: gap $1.1K (0.052%) > $0.2K
+- S · max-sustainable-spending: spend $122.8K is feasible
+- S-owned · max-end-balance: gap $0.6K (0.018%) > $0.3K
+- T · max-end-balance: gap $0.6K (0.054%) > $0.1K
+- T-owned · max-end-balance: gap $0.5K (0.039%) > $0.1K
+- X-fireopt-2026-05-29 · min-retirement-age: gap $3.4K (0.621%) > $0.1K
+- X-fireopt-optimized · max-end-balance: gap $1.4K (0.011%) > $1.3K
+- X-fireopt-optimized · min-retirement-age: gap $42.3K (1.574%) > $0.3K
+- Z65 · min-retirement-age: gap $0.3K (0.058%) > $0.1K
 
 </details>
 

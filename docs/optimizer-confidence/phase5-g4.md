@@ -11,6 +11,7 @@ Run 2026-11-28: `SCORECARD_V2_VERIFY=1 pnpm scorecard --set full --engines v2 --
 | G-C | 244/244 |
 | **G5 Floor** | ✅ 152/152 checked (others: no floor policy funds the plan, or ranOut); worst floor margin $0. v1: 18 fails (pre-fix) |
 | **G4 Local optimality** | ❌ 175/244 (69 fail). Max End 78/89, Max Spending 56/89, Earliest Retire 41/66. Median gap $2 (all runs). v1 (pre-fix verifier, 2026-10-28): 57/244 |
+| **G4, amended rule** (§0.7 2026-11-28: Max Spending by the boundary only) | ❌ 207/244: Max End 78/89, Max Spending 88/89, Earliest Retire 41/66 |
 | Max Spending boundary | 88/89 infeasible at spend + tolerance; S feasible (spend $122,311, probe $122,811) |
 
 v1 numbers are from the pre-P5.5 verifier (your call 2026-11-28: left as is). The fix moves v1 rows only where v1 breaks
@@ -102,3 +103,9 @@ balance at the solved age, which G3 uses at equal age.
 | M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · max-end-balance | $73,055 | $116 | 0.158 | — | $3,507 | $-16,767 | matrix,wideGap,tradHeavy,55,62,mid,IL,aca,25pct,modeOwned |
 | J · max-sustainable-spending | $3,841 | $104 | 2.706 | ok | $4,738 | $-44,755 | golden,modeOwned,couple |
 | M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned · max-sustainable-spending | $507,663 | $102 | 0.020 | ok | $3,851 | $-564 | matrix,couple,taxableHeavy,60,62,mid,IL,pension,25pct,modeOwned |
+
+## Decisions (2026-11-28)
+
+- Earliest Retire class A: fix before the Phase 5 exit (P5.8).
+- Max Spending G4: boundary only (gates.ts; §8.1 amended).
+- Max End 11 and S: recorded; re-checked after P5.8.

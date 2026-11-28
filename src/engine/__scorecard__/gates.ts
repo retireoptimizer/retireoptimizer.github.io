@@ -46,9 +46,11 @@ const ok = (recs: RunRecord[]) => recs.filter((r) => !r.error);
 export function absoluteGates(recs: RunRecord[]): GateResult[] {
   const good = ok(recs);
   return [
+    // Max Spending is judged by the boundary only (§0.7 2026-11-28): its metric is the end balance
+    // at the solved spend, and slack there that can't fund spend + tolerance is not a missed goal.
     gate('G4', good.filter((r) => r.verify), (r) => {
       const v = r.verify!;
-      if (v.gap > gapLimit(r.metric)) return `gap ${k(v.gap)} (${v.gapPct.toFixed(3)}%) > ${k(gapLimit(r.metric))}`;
+      if (r.goal !== 'max-sustainable-spending' && v.gap > gapLimit(r.metric)) return `gap ${k(v.gap)} (${v.gapPct.toFixed(3)}%) > ${k(gapLimit(r.metric))}`;
       if (v.boundary?.feasible) return r.goal === 'min-retirement-age' ? `age ${v.boundary.probe} is feasible` : `spend ${k(v.boundary.probe)} is feasible`;
       return null;
     }),
