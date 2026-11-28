@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { planF_allTradCouple } from './__golden/plans';
 import type { Plan } from '../schemas/plan';
 import { optimizeCached } from './__testutil__/optimizeCached';
+import { engineTimeout } from './__testutil__/testEngine';
 
 /** Deep-clone a plan to keep test cases isolated. */
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -42,5 +43,5 @@ describe('Optimizer ↔ Projection coordination', () => {
       `Expected 1 distinct optimizer output across ${results.length} Pick-tab combinations, got ${distinct.size}.\n` +
       `First two distinct outputs:\n  ${[...distinct].slice(0, 2).join('\n  ')}`
     ).toBe(1);
-  }, 500_000); // v2 under opt-tier load: 337 s (P5.2)
+  }, engineTimeout(300_000));
 });

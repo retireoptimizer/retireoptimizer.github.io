@@ -5,6 +5,7 @@ import { compareWithWithoutConversion } from './comparison';
 import { runProjection } from './projection';
 import { samplePlan } from '../schemas/plan';
 import type { Plan } from '../schemas/plan';
+import { engineTimeout } from './__testutil__/testEngine';
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const PRESETS: Plan['withdrawalStrategy'][] = ['taxfirst', 'rothfirst', 'tradfirst', 'proportional', 'bracketfill'];
@@ -39,7 +40,7 @@ describe('conversion-benefit baseline (optimizer-authored)', () => {
     }
     const spread = Math.max(...baselineEnds) - Math.min(...baselineEnds);
     expect(spread, `baseline swings ${spread.toFixed(0)} across presets: ${baselineEnds.map((v) => v.toFixed(0)).join(', ')}`).toBeLessThan(1_000);
-  }, 400_000); // v2 under opt-tier load: 248 s (P5.2)
+  }, engineTimeout(180_000));
 
   it('computes a baseline for a fixed conversion schedule (optimize:false, mode-driven conversions)', () => {
     // Plan-B scenario: the optimizer owns only the withdrawal ordering; conversions come from
@@ -53,7 +54,7 @@ describe('conversion-benefit baseline (optimizer-authored)', () => {
     expect(result.policy.windows.every((w) => (w.convAmt ?? 0) === 0), 'convAmt is mode-owned, not on policy').toBe(true);
     // conversionBaselineMetric defined → baseline ran → mode-driven conversions were present in withConvInner.
     expect(result.conversionBaselineMetric, 'baseline must be computed for fixed-schedule plans').toBeDefined();
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('uses the stored baseline, not the zeroed with-conversion ordering', () => {
     const plan = samplePlan();
@@ -78,7 +79,7 @@ describe('conversion-benefit baseline (optimizer-authored)', () => {
     };
     const zeroed = runProjection({ ...applied, customPolicy: zeroedPolicy, conversion: { ...applied.conversion, mode: 'off' } });
     expect(cmp.noConv.endTotalReal).not.toBeCloseTo(zeroed.endTotalReal, -2);
-  }, 120_000);
+  }, engineTimeout(120_000));
 });
 
 describe('conversion-benefit baseline (user-authored — unchanged)', () => {

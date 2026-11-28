@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { planF_allTradCouple } from './__golden/plans';
 import { optimizeCached } from './__testutil__/optimizeCached';
+import { engineTimeout } from './__testutil__/testEngine';
 
 /** SWL: max-sustainable-spending with an after-tax legacy target.
  *  planF ($2.7M all-traditional couple): a max-spending search costs ~8s against ~80s for
@@ -13,7 +14,7 @@ describe('optimizeStrategy legacy target (SWL)', () => {
     expect(r.legacyTargetTaxAdjReal).toBeUndefined();
     expect(r.achievedLegacyTaxAdjReal).toBeUndefined();
     expect(r.ranOut).toBe(false);
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('positive legacyTargetTaxAdjReal reduces spend and leaves endTaxAdjustedReal ≥ target', () => {
     const base = planF_allTradCouple();
@@ -25,7 +26,7 @@ describe('optimizeStrategy legacy target (SWL)', () => {
     );
     expect(constrained.recommendedAnnualSpend!).toBeLessThan(unconstrained.recommendedAnnualSpend!);
     expect(constrained.achievedLegacyTaxAdjReal!).toBeGreaterThanOrEqual(target * 0.9999);
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('higher legacy target produces non-increasing recommended spend (monotonicity)', () => {
     const base = planF_allTradCouple();
@@ -39,7 +40,7 @@ describe('optimizeStrategy legacy target (SWL)', () => {
       'max-sustainable-spending', { useNelderMead: false },
     );
     expect(hi.recommendedAnnualSpend!).toBeLessThanOrEqual(lo.recommendedAnnualSpend! + 1);
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('unreachable legacy target reports shortfall headline and does not return unconstrained answer', () => {
     const base = planF_allTradCouple();
@@ -50,5 +51,5 @@ describe('optimizeStrategy legacy target (SWL)', () => {
     expect(r.headlineLabel).toContain('unreachable');
     expect(r.headline).toContain('Cannot leave');
     expect(r.achievedLegacyTaxAdjReal).toBeUndefined();
-  }, 120_000);
+  }, engineTimeout(120_000));
 });

@@ -8,6 +8,7 @@ import { FED_BRACKETS_MFJ } from '../taxConstants';
 import type { Plan } from '../../schemas/plan';
 import type { SavedPlan } from '../../schemas/savedPlan';
 import { fromFlat, optimizerView, applyResult, enginePlan, resultStatus } from './savedPlan';
+import { engineTimeout } from '../__testutil__/testEngine';
 
 // §6.8 opt tier: real optimizer on a cheap fixture.
 const OPTS = { useNelderMead: false };
@@ -31,7 +32,7 @@ describe('§6.8 frozen settings with the real optimizer', () => {
     expect(reproj.endTotalReal).toBeCloseTo(result.projection.endTotalReal, 0);
     expect(reproj.lifetimeConversion).toBeCloseTo(result.projection.lifetimeConversion, 0);
     expect(policyStatus(applied)).toBe('fresh');
-  }, 180_000);
+  }, engineTimeout(180_000));
 
   it('editing the conversion ceiling keeps the charts until re-run; the re-run differs', () => {
     const first = bracketFill(FED_BRACKETS_MFJ[1][0]);
@@ -45,7 +46,7 @@ describe('§6.8 frozen settings with the real optimizer', () => {
     const reapplied = applyResultToPlan(edited, rerun);
     expect(policyStatus(reapplied)).toBe('fresh');
     expect(runProjection(reapplied).lifetimeConversion).not.toBeCloseTo(before.lifetimeConversion, 0);
-  }, 180_000);
+  }, engineTimeout(180_000));
 
   it('manual-slot edits do not change the optimizer output', () => {
     const plan = bracketFill(FED_BRACKETS_MFJ[1][0]);
@@ -59,7 +60,7 @@ describe('§6.8 frozen settings with the real optimizer', () => {
     const b = optimizeCached(leaky, 'max-end-balance', OPTS);
     expect(b.policy.windows).toEqual(a.policy.windows);
     expect(b.projection.endTotalReal).toBe(a.projection.endTotalReal);
-  }, 180_000);
+  }, engineTimeout(180_000));
 });
 
 describe('Phase 2: the saved-plan path with the real optimizer', () => {
@@ -75,5 +76,5 @@ describe('Phase 2: the saved-plan path with the real optimizer', () => {
       strategy: { ...base.strategy, manual: { ...base.strategy.manual, preset: 'proportional', withdrawalBracketCeiling: FED_BRACKETS_MFJ[3][0], customWindows: [{ fromAge: 60, toAge: 95, pctTaxable: 0, pctTraditional: 1, pctRoth: 0 }] } },
     };
     expect(optimizerView(leaky)).toEqual(optimizerView(base));
-  }, 180_000);
+  }, engineTimeout(180_000));
 });

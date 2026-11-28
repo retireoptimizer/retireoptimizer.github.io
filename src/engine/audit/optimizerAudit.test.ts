@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { Plan } from '../../schemas/plan';
 import type { UserGoal } from '../recommender';
 import { optimizeCached } from '../__testutil__/optimizeCached';
-import { TEST_ENGINE } from '../__testutil__/testEngine';
+import { engineTimeout, TEST_ENGINE } from '../__testutil__/testEngine';
 import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
 import { planD_singleFIRE, planF_allTradCouple, planG_californiaCouple, planP_tightPlan, planR_hsaEarlyRetiree } from '../__golden/plans';
 import { auditOptimizeResult } from './optimalityAudit';
@@ -73,5 +73,5 @@ describe('optimizer optimality-gap ratchet', () => {
     const pinned = baseline[name];
     expect(pinned, `no baseline for "${name}"; record with UPDATE_AUDIT=1`).toBeDefined();
     expect(actual.gap, `optimality gap grew for "${name}" (pinned $${pinned.gap})`).toBeLessThanOrEqual(pinned.gap + slack(pinned.gap));
-  }, 120_000);
+  }, engineTimeout(120_000));
 });

@@ -5,7 +5,7 @@ import type { Plan } from '../../schemas/plan';
 import { planF_allTradCouple, planG_californiaCouple, planP_tightPlan } from '../__golden/plans';
 import type { UserGoal } from '../recommender';
 import { optimizeCached } from '../__testutil__/optimizeCached';
-import { TEST_ENGINE } from '../__testutil__/testEngine';
+import { engineTimeout, TEST_ENGINE } from '../__testutil__/testEngine';
 import { digestProjection, enc, pinDate, sha, unpinDate, type ProjectionDigest } from './snapshotUtil';
 
 /** Optimizer bit-exact snapshot (opt tier, companion to bitExact.test.ts).
@@ -75,7 +75,7 @@ describe('optimizer bit-exact snapshot', () => {
     expect(actual.perYearPolicyHash, `${name}: per-year policy`).toBe(expected.perYearPolicyHash);
     expect(actual.evaluations, `${name}: evaluation count`).toBe(expected.evaluations);
     expect(actual, `${name}: other fields`).toEqual(expected);
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('snapshot file has exactly the cases produced', () => {
     if (UPDATE) return;

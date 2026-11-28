@@ -8,6 +8,7 @@ import { enc, pinDate, unpinDate } from './__regression__/snapshotUtil';
 import { medicalRow, withExpenses, withHsa } from './__testutil__/hsaPlans';
 import { taxAdjustedValue, taxAdjustedRates, hsaTaxableBalance } from './taxAdjusted';
 import { REC_GOALS } from './recommender';
+import { engineTimeout } from './__testutil__/testEngine';
 
 /** Opt tier: the optimizer with an owned HSA. The HSA follows a rule (it is not a search dimension), so
  *  the blend windows keep their three-bucket shape, but the objective sees the HSA at its haircut value.
@@ -34,7 +35,7 @@ describe('optimizer with an HSA', () => {
     expect(enc(a.perYearPolicy)).toBe(enc(b.perYearPolicy));
     expect(enc(a.metric)).toBe(enc(b.metric));
     expect(a.projection.rows.some((r) => r.hsaQualifiedWD > 0)).toBe(true);
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('keeps the three-bucket window shape: no HSA share is searched or emitted', () => {
     const plan = hsaPlanF();
@@ -47,7 +48,7 @@ describe('optimizer with an HSA', () => {
       expect(w.pctTaxable + w.pctTraditional + w.pctRoth).toBeCloseTo(1, 9);
     }
     assertProjectionInvariants(withH.projection, plan);
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('scores the ending HSA at its haircut value: above receipts at the ordinary rate, receipts untaxed', () => {
     const plan = hsaPlanF();
@@ -66,7 +67,7 @@ describe('optimizer with an HSA', () => {
     // an HSA is extra money here, so the plan scores better than the same plan without one
     const noH = optimizeCached(golden.planF_allTradCouple(), 'max-end-balance', { thorough: false });
     expect(res.metric).toBeGreaterThan(noH.metric);
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('the max-spending search accounts for the HSA in its after-tax legacy seed and result', () => {
     const base = golden.planP_tightPlan();
@@ -77,5 +78,5 @@ describe('optimizer with an HSA', () => {
     // the after-tax legacy the policy delivers meets the target (the HSA counts at its haircut value)
     expect(res.achievedLegacyTaxAdjReal ?? res.projection.endTaxAdjustedReal).toBeGreaterThanOrEqual(100_000 * 0.95);
     assertProjectionInvariants(res.projection, plan, { skipSpendingCoverage: true });
-  }, 300_000);
+  }, engineTimeout(300_000));
 });

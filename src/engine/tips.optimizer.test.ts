@@ -8,6 +8,7 @@ import { enc, pinDate, unpinDate } from './__regression__/snapshotUtil';
 import { ladderRungs, thisYear, withTips } from './__testutil__/tipsPlans';
 import { taxAdjustedValue, taxAdjustedRates } from './taxAdjusted';
 import { REC_GOALS } from './recommender';
+import { engineTimeout } from './__testutil__/testEngine';
 
 /** Opt tier: the optimizer with a TIPS ladder. The ladder follows a rule (its rungs are inputs, not a
  *  search dimension), so the blend windows keep their three-bucket shape, but the objective sees the sleeve
@@ -41,7 +42,7 @@ describe('optimizer with a TIPS ladder', () => {
     expect(enc(a.perYearPolicy)).toBe(enc(b.perYearPolicy));
     expect(enc(a.metric)).toBe(enc(b.metric));
     expect(a.projection.rows.some((r) => r.tipsToTrad > 0)).toBe(true);
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('keeps the three-bucket window shape: no ladder share is searched or emitted', () => {
     const plan = ladderPlanF();
@@ -53,7 +54,7 @@ describe('optimizer with a TIPS ladder', () => {
       expect(w.pctTaxable + w.pctTraditional + w.pctRoth).toBeCloseTo(1, 9);
     }
     assertProjectionInvariants(withL.projection, plan, { skipSpendingCoverage: true });
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('scores the ending sleeve at its after-tax value: pre-tax rungs at the ordinary rate, the rest untaxed', () => {
     const plan = withTips(ladderPlanF(), [
@@ -72,7 +73,7 @@ describe('optimizer with a TIPS ladder', () => {
     expect(last.endTaxAdjusted).toBeCloseTo(threeBucket + sleeveTerm, 4);
     expect(sleeveTerm).toBeLessThan(last.endTipsTrad + last.endTipsTaxable + last.endTipsRoth);   // a real haircut on the IRA part
     expect(sleeveTerm).toBeGreaterThan(0);
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('the max-spending search sees the ladder: seed and result are consistent with the projection', () => {
     const base = ladderPlanP();
@@ -88,7 +89,7 @@ describe('optimizer with a TIPS ladder', () => {
     const ratio = res.solvedSpendingMultiplier! / flat.solvedSpendingMultiplier!;
     expect(ratio).toBeGreaterThan(0.85);
     expect(ratio).toBeLessThan(1.15);
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('rungs on top of the balances raise the sustainable spending (extra money, nothing carved out)', () => {
     const base = golden.planP_tightPlan();
@@ -96,5 +97,5 @@ describe('optimizer with a TIPS ladder', () => {
     const on = optimizeCached(withTips(base, rungs, false), 'max-sustainable-spending', { thorough: false });
     const off = optimizeCached(base, 'max-sustainable-spending', { thorough: false });
     expect(on.solvedSpendingMultiplier!).toBeGreaterThan(off.solvedSpendingMultiplier!);
-  }, 300_000);
+  }, engineTimeout(300_000));
 });

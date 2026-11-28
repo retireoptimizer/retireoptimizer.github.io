@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { runProjection, effectiveBracketCeiling } from './projection';
 import { CONVERSION_MIN_GAIN, rowsToSeed } from './optimizer';
 import { optimizeCached, optimizeFresh } from './__testutil__/optimizeCached';
-import { TEST_ENGINE } from './__testutil__/testEngine';
+import { engineTimeout, TEST_ENGINE } from './__testutil__/testEngine';
 import { applyResultToPlan } from './applyOptimizerResult';
 import { planP_tightPlan, planG_californiaCouple, planF_allTradCouple } from './__golden/plans';
 import { runMonteCarlo } from './monteCarlo';
@@ -38,7 +38,7 @@ describe('Optimizer ↔ Projection coordination', () => {
         `Year ${row.year} ageA=${row.ageA}: rothConv $${row.rothConv} exceeds the policy's $${asked.toFixed(0)}`
       ).toBeLessThanOrEqual(asked + 1);
     }
-  }, 200_000); // v2 under opt-tier load: 133 s (P5.2)
+  }, engineTimeout(120_000));
 
   it('score round-trip: optimizer.metric equals projection(optimizer.policy).endTaxAdjustedReal', () => {
     // The optimizer's reported score must match what a fresh projection computes from the
@@ -52,7 +52,7 @@ describe('Optimizer ↔ Projection coordination', () => {
       `Optimizer-reported endTaxAdjustedReal ${r.projection.endTaxAdjustedReal} does not match re-projection ${verify.endTaxAdjustedReal}`
     ).toBeCloseTo(r.projection.endTaxAdjustedReal, 0);
     expect(verify.endTaxAdjustedReal).toBeCloseTo(r.metric, 0);
-  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
+  }, engineTimeout(60_000));
 
   it('strict dominance: optimizer beats every preset baseline on tax-adjusted balance', () => {
     // The optimizer's policy space strictly subsumes the presets, so it should never lose
@@ -72,7 +72,7 @@ describe('Optimizer ↔ Projection coordination', () => {
         `Optimizer tax-adj ${opt.projection.endTaxAdjustedReal} < preset ${strat} tax-adj ${baseline.endTaxAdjustedReal}`
       ).toBeGreaterThanOrEqual(baseline.endTaxAdjustedReal - 1);
     }
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('produces a reasonably smooth conversion schedule (variation/total ratio ≤ 1.0)', () => {
     // Smoothness regression guard. The historic coordinate-descent bug produced
@@ -91,7 +91,7 @@ describe('Optimizer ↔ Projection coordination', () => {
       // coordinate-descent spike (one year gets all the conversion, neighbors get none).
       expect(ratio, `Conversion variation/total ratio ${ratio.toFixed(3)} suggests spiky schedule`).toBeLessThan(1.0);
     }
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('apply equivalence: optimizer output applied as custom policy projects to same KPIs', () => {
     // Take the optimizer's perYearPolicy, write it onto a fresh plan as customPolicy
@@ -104,7 +104,7 @@ describe('Optimizer ↔ Projection coordination', () => {
     const applied = runProjection(planWithCustom, { policy: r.perYearPolicy });
     expect(applied.endTaxAdjustedReal).toBeCloseTo(r.projection.endTaxAdjustedReal, 0);
     expect(applied.lifetimeFedTax).toBeCloseTo(r.projection.lifetimeFedTax, -1);
-  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
+  }, engineTimeout(60_000));
 
   it('shipped policy never asks for a bucket that was exhausted all year', () => {
     // An exhausted bucket's percentage is a free variable: applyBlendPolicy clamps the draw to
@@ -132,7 +132,7 @@ describe('Optimizer ↔ Projection coordination', () => {
         : plan;
       expect(r.metric).toBeCloseTo(runProjection(verifyPlan, { policy: r.perYearPolicy }).endTaxAdjustedReal, 0);
     }
-  }, 180_000);
+  }, engineTimeout(180_000));
 
   it('produces a projection that satisfies all dollar-flow invariants', () => {
     // Combines Layer 1's invariants with Layer 2's optimizer path — ensures the optimizer
@@ -146,7 +146,7 @@ describe('Optimizer ↔ Projection coordination', () => {
     // modelling that faithfully; the conv-roth-first-incoherent warning covers that case.
     assertNoRoundTrippedConversions(r.projection);
     assertNoConcurrentConversionAndRothDraw(r.projection);
-  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
+  }, engineTimeout(60_000));
 
   it('round-trip collapse leaves no residual Roth draw in any conversion year', () => {
     // Regression: the collapse originally adjusted pctRoth by subtracting roundTrip/totalWD, but
@@ -169,7 +169,7 @@ describe('Optimizer ↔ Projection coordination', () => {
         throw new Error(`${label}: ${(e as Error).message}`, { cause: e });
       }
     }
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('conversions ship only when they beat the no-conversion baseline by CONVERSION_MIN_GAIN', () => {
     // Durable invariant: near-ties go to the simpler no-conversion plan. If this fires, a new code
@@ -189,7 +189,7 @@ describe('Optimizer ↔ Projection coordination', () => {
         ).toBeGreaterThan(margin);
       }
     }
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('planG (bracket-fill optimize:false): the user-chosen mode is never overridden by the adoption guard', () => {
     // The guard only judges conversions the optimizer itself searched. A mode the user picked
@@ -198,7 +198,7 @@ describe('Optimizer ↔ Projection coordination', () => {
     const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
     expect(r.conversionsDisabled, 'fixed mode must not be disabled').toBeFalsy();
     expect(r.projection.lifetimeConversion, 'mode-driven conversions must survive').toBeGreaterThan(1000);
-  }, 180_000);
+  }, engineTimeout(180_000));
 
   it('manual conversion schedule (optimize:false) survives the optimizer', () => {
     const plan = planG_californiaCouple();
@@ -206,7 +206,7 @@ describe('Optimizer ↔ Projection coordination', () => {
     const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
     expect(r.conversionsDisabled, 'manual schedule must not be disabled').toBeFalsy();
     expect(r.projection.lifetimeConversion).toBeGreaterThan(1000);
-  }, 180_000);
+  }, engineTimeout(180_000));
 });
 
 describe('Custom BlendPolicy ↔ Projection', () => {
@@ -222,7 +222,7 @@ describe('Custom BlendPolicy ↔ Projection', () => {
     const projA = runProjection(plan, { policy: opt.perYearPolicy });
     const projB = runProjection(plan, { policy: manualPolicy });
     expect(JSON.stringify(projA.rows)).toBe(JSON.stringify(projB.rows));
-  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
+  }, engineTimeout(60_000));
 
   it('rowsToSeed carries the realized conversion schedule, not convAmt: 0', () => {
     // Regression: rowsToSeed hardcoded convAmt: 0 in both branches. Competitors 4–8 screen each
@@ -253,7 +253,7 @@ describe('Custom BlendPolicy ↔ Projection', () => {
     // via the policyConv != null branch and override the plan's own conversion mode.
     const modeOwned = rowsToSeed(proj, retireAge, planToAge, false);
     expect(modeOwned.every((w) => w.convAmt === undefined)).toBe(true);
-  }, 60_000);
+  }, engineTimeout(60_000));
 
   it('explicit convAmt=0 means truly zero, not a fallback to plan.conversion.mode', () => {
     // The historic Pick-tab leakage bug: convAmt=0 was treated as "fall back to legacy".
@@ -348,7 +348,7 @@ describe('conversion.optimize gate', () => {
       expect(w.convAmt, `window ${w.fromAge}-${w.toAge} convAmt must be undefined`).toBeUndefined();
     }
     expect(r.projection.lifetimeConversion).toBe(0);
-  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
+  }, engineTimeout(60_000));
 
   it('optimizeConversions=false, mode=bracket-fill → conversions follow the mode', () => {
     // When optimize=false, the optimizer must NOT set explicit convAmt on any window
@@ -366,7 +366,7 @@ describe('conversion.optimize gate', () => {
     // Withdrawals still optimized: end balance beats the all-taxable, mode-driven baseline.
     const baseline = runProjection(plan); // no policy → all-taxable withdrawals + same mode conversions
     expect(r.projection.endTotalReal).toBeGreaterThanOrEqual(baseline.endTotalReal - 1);
-  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
+  }, engineTimeout(60_000));
 
   it('optimizeConversions=true (default) → optimizer populates numeric convAmt', () => {
     // An all-pre-tax couple, where conversions clearly pay; on samplePlan they gain too little to pass the
@@ -375,7 +375,7 @@ describe('conversion.optimize gate', () => {
     plan.conversion = { ...plan.conversion, mode: 'off', optimize: true };
     const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
     expect(r.perYearPolicy.windows.some((w) => w.convAmt != null)).toBe(true);
-  }, 60_000);
+  }, engineTimeout(60_000));
 
   it('optimizeConversions=false round-trips: applied plan matches result.projection', () => {
     // Use applyResultToPlan (same path as the UI Apply button) so conversion.mode is correctly
@@ -388,7 +388,7 @@ describe('conversion.optimize gate', () => {
     const applied = applyResultToPlan(plan, r);
     const verify = runProjection(applied);
     expect(verify.endTotalReal).toBeCloseTo(r.projection.endTotalReal, 0);
-  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
+  }, engineTimeout(60_000));
 });
 
 describe('Monte Carlo basic sanity', () => {
@@ -442,7 +442,7 @@ describe('Tax-adjusted balance objective', () => {
     plan.assumptions.taxAdjLtcgRate = 0;
     const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
     expect(r.metric).toBeCloseTo(r.projection.endTotalReal, 0);
-  }, 60_000);
+  }, engineTimeout(60_000));
 
   it('tax-adjusted is strictly lower than gross when rates > 0 and portfolio has pre-tax', () => {
     const plan = defaultPlan();
@@ -473,7 +473,7 @@ describe('MC-aware optimizer (P2)', () => {
     const r2 = optimizeFresh(plan, 'max-end-balance', MC_OPTS);
     expect(JSON.stringify(r1.perYearPolicy.windows)).toBe(JSON.stringify(r2.perYearPolicy.windows));
     expect(r1.projection.endTaxAdjustedReal).toBeCloseTo(r2.projection.endTaxAdjustedReal, 0);
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   // v1 only (P5.2): v2 has no MC refine, so under v2 `detResult` would be v2 and `mcResult` v1's fallback.
   it.runIf(TEST_ENGINE === 'v1')('MC-aware optimization improves or maintains 100-path success rate on planP_tightPlan (balanced)', () => {
@@ -493,5 +493,5 @@ describe('MC-aware optimizer (P2)', () => {
       mcSR,
       `MC-aware success rate ${(mcSR * 100).toFixed(1)}% should be ≥ deterministic ${(detSR * 100).toFixed(1)}% on planP`
     ).toBeGreaterThanOrEqual(detSR - 0.05);  // 5 pts: one standard error at 100 paired trials
-  }, 600_000);
+  }, engineTimeout(600_000));
 });
