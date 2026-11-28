@@ -1,0 +1,104 @@
+# P5.7 — G4 / G5 for v2 on the full set (P5.5 verifier)
+
+Run 2026-11-28: `SCORECARD_V2_VERIFY=1 pnpm scorecard --set full --engines v2 --workers 2` (nice 19), 244 runs,
+0 errors, 61 min wall (7,193 CPU-s; estimate was ~9,700). Output: `scorecard/v2-full.json`, `summary-v2-full.md`.
+
+## Results
+
+| Check | Result |
+|---|---|
+| G8 (vs previous `v2-full.json`, 2026-11-25) | 244/244 identical policy hash and metric |
+| G-C | 244/244 |
+| **G5 Floor** | ✅ 152/152 checked (others: no floor policy funds the plan, or ranOut); worst floor margin $0. v1: 18 fails (pre-fix) |
+| **G4 Local optimality** | ❌ 175/244 (69 fail). Max End 78/89, Max Spending 56/89, Earliest Retire 41/66. Median gap $2 (all runs). v1 (pre-fix verifier, 2026-10-28): 57/244 |
+| Max Spending boundary | 88/89 infeasible at spend + tolerance; S feasible (spend $122,311, probe $122,811) |
+
+v1 numbers are from the pre-P5.5 verifier (your call 2026-11-28: left as is). The fix moves v1 rows only where v1 breaks
+the contract or has windows before A retires.
+
+## Triage (§8.2)
+
+| Group | Runs | Size | Mechanism | Class / proposal |
+|---|---|---|---|---|
+| Max End | 11 | all ≤ 0.16 % (max $2,668 F-owned); 2 > 0.1 % | small residual moves; v2 metric ≥ v1 on 10, the 11th is the accepted A loss (`…-aca-…` §0.5) | Real but small. v1's (pre-fix) gap is larger on all 11 (closest to C) |
+| Max Spending, boundary closed | 32 | 23 > 1 % of the end balance (metric = end balance at the solved spend; often $2K–$20K, so % is large) | end-value slack at the solved spend; the verifier cannot fund spend + tolerance on any of them | Gate reading: §8.1 G4 says "Max Spending leftover ≤ one bisection tolerance". The boundary check is that test; the end-value gap is not. Proposal: judge Max Spending G4 by the boundary only (plan change, your call) |
+| Max Spending, boundary open | 1 (S) | spend + $500 fundable | v2 stopped one tolerance short | A — small |
+| Earliest Retire (a): owned conversions not sized at the solved age | B-owned $118,918, M-wideGap-…-r60-…-NY-none-owned $223,314, D-owned $6,742, M-couple-balanced-r60-…-aca-L0-owned $12,386 | up to 6.5 % | audit gains come from conversion anchors (standard deduction, bracket tops, 0 % LTCG); B-owned ships no conversion at 55–57 / 59–63 | **A — basin**: v2's end-balance refine at the solved age leaves conversion room unused. Not a verifier artefact (moves are contract-clean, lock respected) |
+| Earliest Retire (b): pre-tax draw / taxable share sizing | X-fireopt-optimized $42,252, M-wideGap-…-r50-…-hsa $23,824, M-single-…-r55-…-lumpSum $16,758, C-owned $6,842, + smaller | up to 1.6 % | anchors of pre-tax draws to bracket tops (after 59), polish of the taxable share | **A — basin**, same stage |
+
+Earliest Retire: 25 fails, 18 > 0.1 %, 9 > 1 %, 16 > $1K. The primary metric (age) is unaffected; the gap is in the end
+balance at the solved age, which G3 uses at equal age.
+
+## Failing runs
+
+| Run | metric | gap | gap % | boundary | v1 gap (pre-fix) | v2−v1 metric | tags |
+|---|---|---|---|---|---|---|---|
+| M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned · min-retirement-age | $3,410,518 | $223,314 | 6.548 | — | $42,284 | $-271,888 | matrix,wideGap,tradHeavy,60,70,high,NY,none,25pct,owned |
+| B-owned · min-retirement-age | $2,497,921 | $118,918 | 4.761 | ok | $42,980 | $690,843 | golden,owned,single,tradHeavy |
+| X-fireopt-optimized · min-retirement-age | $2,684,622 | $42,252 | 1.574 | ok | $67,106 | $-24,566 | export |
+| F · max-sustainable-spending | $14,239 | $27,858 | 195.655 | ok | $7,008 | $-1,513 | golden,modeOwned,couple,tradHeavy |
+| M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · min-retirement-age | $3,656,023 | $23,824 | 0.652 | ok | $87,566 | $1,918,829 | matrix,wideGap,tradHeavy,50,62,high,IL,hsa,25pct,modeOwned |
+| M-single-tradHeavy-r55-ss70-high-CUSTOM-lumpSum-L25pct-modeOwned · min-retirement-age | $2,650,532 | $16,758 | 0.632 | — | $102,098 | $1,580 | matrix,single,tradHeavy,55,70,high,CUSTOM,lumpSum,25pct,modeOwned |
+| N · max-sustainable-spending | $15,683 | $15,844 | 101.026 | ok | $8,980 | $6,157 | golden,modeOwned,coupleDeath |
+| R-owned · max-sustainable-spending | $106,001 | $12,555 | 11.844 | ok | $16,868 | $90,205 | golden,owned,couple,hsa,aca,early |
+| M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned · min-retirement-age | $996,211 | $12,386 | 1.243 | — | $246,012 | $209,692 | matrix,couple,balanced,60,70,mid,NONE,aca,0,owned |
+| S · max-sustainable-spending | $123,305 | $7,811 | 6.335 | FEASIBLE 122811.13974879253 | $701 | $22,405 | golden,modeOwned,couple,tips,aca |
+| C-owned · min-retirement-age | $33,803 | $6,842 | 20.242 | ok | $77,186 | $-619,455 | golden,owned,couple |
+| C · max-sustainable-spending | $22,406 | $6,823 | 30.450 | ok | $8,194 | $8,149 | golden,modeOwned,couple |
+| D-owned · min-retirement-age | $2,557,554 | $6,742 | 0.264 | — | $75,396 | $68,655 | golden,owned,single,early,taxableHeavy |
+| G · max-sustainable-spending | $7,130 | $6,584 | 92.347 | ok | $12,564 | $-3,210 | golden,modeOwned,couple,CA |
+| X-fireopt-optimized · max-sustainable-spending | $189,714 | $6,313 | 3.328 | ok | $12,506 | $-31,070 | export |
+| M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned · min-retirement-age | $3,461,648 | $5,589 | 0.161 | — | $14,355 | $645 | matrix,wideGap,taxableHeavy,65,67,high,CUSTOM,aca,25pct,modeOwned |
+| M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned · max-sustainable-spending | $500,218 | $5,322 | 1.064 | ok | $3,300 | $-16,025 | matrix,wideGap,taxableHeavy,65,67,high,CUSTOM,aca,25pct,modeOwned |
+| M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned · max-sustainable-spending | $297,615 | $5,250 | 1.764 | ok | $14,686 | $-26,774 | matrix,coupleDeath,tight,55,70,high,NY,tips,25pct,modeOwned |
+| M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned · max-sustainable-spending | $505,055 | $4,821 | 0.955 | ok | $4,859 | $-26,761 | matrix,couple,balanced,55,70,high,CUSTOM,pension,25pct,owned |
+| M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned · max-sustainable-spending | $15,783 | $4,139 | 26.223 | ok | $14,643 | $14,517 | matrix,couple,balanced,60,70,mid,NONE,aca,0,owned |
+| S-owned · max-sustainable-spending | $114,244 | $4,109 | 3.597 | ok | $1,931 | $24,909 | golden,owned,couple,tips,aca |
+| X-fireopt-2026-05-29 · min-retirement-age | $548,486 | $3,408 | 0.621 | ok | $48,072 | $12,702 | export |
+| M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned · min-retirement-age | $112,342 | $3,183 | 2.833 | ok | $24,057 | $-2,931 | matrix,couple,tradHeavy,60,67,flat,NY,tips,0,owned |
+| F · min-retirement-age | $3,795,356 | $2,984 | 0.079 | ok | $0 | $3,290,766 | golden,modeOwned,couple,tradHeavy |
+| M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · min-retirement-age | $71,276 | $2,964 | 4.158 | ok | $0 | $71,276 | matrix,wideGap,tradHeavy,55,62,mid,IL,aca,25pct,modeOwned |
+| A-owned · min-retirement-age | $41,189 | $2,827 | 6.864 | ok | $7,869 | $-1,076 | golden,owned,couple |
+| F-owned · max-end-balance | $7,017,670 | $2,668 | 0.038 | — | $41,096 | $54,157 | golden,owned,couple,tradHeavy |
+| K-owned · max-end-balance | $1,724,099 | $2,609 | 0.151 | — | $5,175 | $333,370 | golden,owned,wideGap |
+| K-owned · max-sustainable-spending | $2,136 | $2,555 | 119.610 | ok | $12,187 | $-11,818 | golden,owned,wideGap |
+| M-couple-tight-r65-ss67-mid-IL-none-L0-modeOwned · max-sustainable-spending | $13,554 | $2,481 | 18.301 | ok | $3,570 | $4,961 | matrix,couple,tight,65,67,mid,IL,none,0,modeOwned |
+| A · max-sustainable-spending | $10,531 | $1,847 | 17.534 | ok | $3,697 | $-11,024 | golden,modeOwned,couple |
+| M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned · min-retirement-age | $4,916,090 | $1,817 | 0.037 | — | $81,890 | $-8,114 | matrix,couple,balanced,55,70,high,CUSTOM,pension,25pct,owned |
+| M-single-tradHeavy-rretired-ss70-high-CUSTOM-pension-L25pct-owned · max-sustainable-spending | $375,013 | $1,536 | 0.410 | ok | $2,152 | $22,601 | matrix,single,tradHeavy,retired,70,high,CUSTOM,pension,25pct,owned |
+| I · max-sustainable-spending | $17,807 | $1,514 | 8.503 | ok | $2,474 | $11,662 | golden,modeOwned,couple,pension |
+| M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · max-sustainable-spending | $526,347 | $1,376 | 0.261 | ok | $7,200 | $4,180 | matrix,coupleDeath,taxableHeavy,55,62,high,NONE,hsa,25pct,modeOwned |
+| X-fireopt-optimized · max-end-balance | $12,801,770 | $1,371 | 0.011 | — | $53,227 | $52,400 | export |
+| M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · max-end-balance | $5,194,683 | $1,330 | 0.026 | — | $7,827 | $16,640 | matrix,coupleDeath,taxableHeavy,55,62,high,NONE,hsa,25pct,modeOwned |
+| M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · max-sustainable-spending | $500,123 | $1,178 | 0.235 | ok | $8,598 | $-10,160 | matrix,wideGap,tradHeavy,55,62,mid,IL,aca,25pct,modeOwned |
+| R-owned · max-end-balance | $2,145,272 | $1,125 | 0.052 | — | $17,836 | $39,096 | golden,owned,couple,hsa,aca,early |
+| G-owned · min-retirement-age | $686,611 | $1,090 | 0.159 | ok | $137,427 | $157,145 | golden,owned,couple,CA |
+| M-single-balanced-r50-ss67-high-NONE-none-L0-modeOwned · max-sustainable-spending | $17,799 | $1,079 | 6.062 | ok | $19,884 | $4,567 | matrix,single,balanced,50,67,high,NONE,none,0,modeOwned |
+| M-wideGap-rothHeavy-rretired-ss67-high-CA-tips-L25pct-modeOwned · max-sustainable-spending | $524,816 | $1,062 | 0.202 | ok | $21,194 | $20,104 | matrix,wideGap,rothHeavy,retired,67,high,CA,tips,25pct,modeOwned |
+| M-single-tradHeavy-r55-ss70-high-CUSTOM-lumpSum-L25pct-modeOwned · max-sustainable-spending | $400,852 | $996 | 0.249 | ok | $9,086 | $48,484 | matrix,single,tradHeavy,55,70,high,CUSTOM,lumpSum,25pct,modeOwned |
+| A-owned · max-sustainable-spending | $2,750 | $850 | 30.892 | ok | $3,019 | $-17,053 | golden,owned,couple |
+| A · min-retirement-age | $47,118 | $694 | 1.472 | ok | $5,886 | $3,967 | golden,modeOwned,couple |
+| M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · min-retirement-age | $2,311,622 | $691 | 0.030 | — | $42,654 | $42,356 | matrix,coupleDeath,taxableHeavy,55,62,high,NONE,hsa,25pct,modeOwned |
+| M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned · min-retirement-age | $185,218 | $680 | 0.367 | ok | $41,043 | $68,121 | matrix,coupleDeath,tight,55,70,high,NY,tips,25pct,modeOwned |
+| M-wideGap-rothHeavy-r55-ss70-mid-IL-qcd-L25pct-modeOwned · min-retirement-age | $107,732 | $614 | 0.570 | ok | $1,916 | $6,675 | matrix,wideGap,rothHeavy,55,70,mid,IL,qcd,25pct,modeOwned |
+| S-owned · max-end-balance | $3,260,649 | $596 | 0.018 | — | $8,383 | $10,315 | golden,owned,couple,tips,aca |
+| T · max-end-balance | $1,060,009 | $568 | 0.054 | — | $1,955 | $969 | golden,modeOwned,couple,qcd,CA |
+| T-owned · max-end-balance | $1,153,436 | $452 | 0.039 | — | $2,665 | $3,852 | golden,owned,couple,qcd,CA |
+| A-owned · max-end-balance | $2,301,664 | $356 | 0.015 | — | $6,363 | $8,031 | golden,owned,couple |
+| B · min-retirement-age | $2,433,302 | $352 | 0.014 | ok | $94,643 | $780,431 | golden,modeOwned,single,tradHeavy |
+| Z65 · min-retirement-age | $598,173 | $348 | 0.058 | — | $8,833 | $8,485 | export,owned,single,flat |
+| I-owned · max-sustainable-spending | $20,740 | $326 | 1.571 | ok | $2,528 | $14,234 | golden,owned,couple,pension |
+| T · max-sustainable-spending | $17,546 | $319 | 1.820 | ok | $4,950 | $15,660 | golden,modeOwned,couple,qcd,CA |
+| M-couple-balanced-r60-ss70-flat-IL-lumpSum-L0-owned · max-end-balance | $1,146,315 | $298 | 0.026 | — | $6,485 | $1,641 | matrix,couple,balanced,60,70,flat,IL,lumpSum,0,owned |
+| M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · max-sustainable-spending | $503,793 | $288 | 0.057 | ok | $4,442 | $911 | matrix,wideGap,tradHeavy,50,62,high,IL,hsa,25pct,modeOwned |
+| X-fireopt-2026-05-29 · max-sustainable-spending | $370,969 | $274 | 0.074 | ok | $7,567 | $-24,273 | export |
+| M-single-tight-rretired-ss67-flat-NONE-pension-L0-owned · max-sustainable-spending | $4,868 | $257 | 5.286 | ok | $697 | $4,309 | matrix,single,tight,retired,67,flat,NONE,pension,0,owned |
+| H · min-retirement-age | $235,356 | $204 | 0.087 | ok | $3,610 | $4,303 | golden,modeOwned,coupleDeath |
+| K · max-sustainable-spending | $951 | $201 | 21.152 | ok | $1,725 | $-12,511 | golden,modeOwned,wideGap |
+| M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned · min-retirement-age | $1,412,291 | $156 | 0.011 | — | $29,809 | $38,019 | matrix,couple,taxableHeavy,60,62,mid,IL,pension,25pct,modeOwned |
+| M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned · max-sustainable-spending | $500,684 | $152 | 0.030 | ok | $6,050 | $-9,370 | matrix,wideGap,tradHeavy,60,70,high,NY,none,25pct,owned |
+| M-couple-tight-r65-ss67-mid-IL-none-L0-modeOwned · min-retirement-age | $124,840 | $145 | 0.116 | ok | $611 | $1,408 | matrix,couple,tight,65,67,mid,IL,none,0,modeOwned |
+| T-owned · max-sustainable-spending | $4,868 | $138 | 2.832 | ok | $3,189 | $-13,876 | golden,owned,couple,qcd,CA |
+| M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · max-end-balance | $73,055 | $116 | 0.158 | — | $3,507 | $-16,767 | matrix,wideGap,tradHeavy,55,62,mid,IL,aca,25pct,modeOwned |
+| J · max-sustainable-spending | $3,841 | $104 | 2.706 | ok | $4,738 | $-44,755 | golden,modeOwned,couple |
+| M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned · max-sustainable-spending | $507,663 | $102 | 0.020 | ok | $3,851 | $-564 | matrix,couple,taxableHeavy,60,62,mid,IL,pension,25pct,modeOwned |

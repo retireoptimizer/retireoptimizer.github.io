@@ -74,7 +74,8 @@ export const ENGINES: Record<string, ScorecardEngine> = {
     optimize: (plan, goal) => v2Optimize(structuredClone(plan), goal),
     setup: v2Setup,
     info: (r) => ({ ...(r as V2Result).v2, ...certificateInfo((r as V2Result).certificate) }),
-    scoreOptions: { stability: false, verify: false },
+    // SCORECARD_V2_VERIFY=1 (P5.7): run the verifier at its default options for G4 / G5.
+    scoreOptions: { stability: false, verify: process.env.SCORECARD_V2_VERIFY === '1' ? {} : false },
   },
 };
 
