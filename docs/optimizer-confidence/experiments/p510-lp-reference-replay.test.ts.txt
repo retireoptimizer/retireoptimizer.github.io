@@ -1,0 +1,57 @@
+import { afterAll, beforeAll, it } from 'vitest';
+import fs from 'node:fs';
+import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
+import { optimizerInput } from '../strategy/optimizerInput';
+import { runsFor } from '../__scorecard__/scenarios';
+import { setHighsLoader, loadHighs, type Highs } from './propose/lp/solve';
+import { nodeHighsLoader } from './propose/lp/highsNode';
+import { solve } from './core/solve';
+import { linearizationPasses } from './propose/lp/passes';
+import { improve } from './moves/improve';
+import { expandPerYear } from './core/years';
+import { lossBudget } from './canonicalize';
+
+/** P5.10 replay: second LP chain from the next-best improved seed on Max End runs whose LP stopped
+ *  at pass 1 with no gain. Chain 2 continues only while a pass beats the solve's best. */
+let highs: Highs;
+beforeAll(async () => { pinDate(); setHighsLoader(nodeHighsLoader); highs = await loadHighs(); });
+afterAll(unpinDate);
+
+const SHARD = Number(process.env.P510_SHARD ?? 0), SHARDS = Number(process.env.P510_SHARDS ?? 1);
+const OUT = process.env.P510_OUT!;
+const full = JSON.parse(fs.readFileSync('docs/optimizer-confidence/scorecard/v2-full.json', 'utf8')) as Array<{ goal: string; engine: string; scenarioId: string; metric: number; info: Record<string, number> }>;
+const ids = full.filter((r) => r.goal === 'max-end-balance' && r.engine === 'v2' && r.info.lpRan && r.info.lpBestPass === 0)
+  .map((r) => r.scenarioId).filter((_, k) => k % SHARDS === SHARD);
+const scen = new Map(runsFor('full').map((r) => [r.scenario.id, r.scenario]));
+
+it.each(ids)('%s', (id) => {
+  const plan = optimizerInput(scen.get(id)!.plan());
+  const s = solve(plan, { highs });
+  const refSrc = s.pool.filter((c) => c.source.startsWith('improved:') && c.source !== 'improved:lp' && !c.ranOut)
+    .sort((a, b) => b.score - a.score);
+  const rec: Record<string, unknown> = { id, best: s.best.score, bestSource: s.best.source, chain1: { stop: s.lp.stop, passes: s.lp.passes, seconds: s.lp.seconds } };
+  const ref2 = refSrc[1];
+  if (s.lp.bestPass === 0 && ref2) {
+    const t0 = performance.now();
+    const r = linearizationPasses(highs, plan, { windows: ref2.windows, source: 'optimizer' });
+    const all = (performance.now() - t0) / 1000;
+    // Emulated rule: pass k runs only if every earlier pass beat the solve's best.
+    let used = 0, last = 0;
+    for (const p of r.passes) { used += p.solveSeconds; last = p.pass; if (!(p.engineScore > s.best.score + 1 && !p.ranOut)) break; }
+    const winning = r.passes.filter((p) => p.pass <= last && p.engineScore > s.best.score + 1 && !p.ranOut);
+    let fin = s.best.score, impSec = 0;
+    if (winning.length && r.best.pass > 0 && r.best.pass <= last) {
+      const ti = performance.now();
+      const ir = improve(plan, { windows: expandPerYear(plan, r.best.policy), source: 'optimizer' }, { maxEvaluations: 20000 });
+      impSec = (performance.now() - ti) / 1000;
+      fin = Math.max(s.best.score, ir.score);
+    }
+    rec.chain2 = {
+      ref: ref2.source, refScore: ref2.score, passes: r.passes.map((p) => ({ pass: p.pass, eng: p.engineScore, sec: p.solveSeconds, status: p.status })),
+      ruleLastPass: last, ruleSeconds: used, allSeconds: all, improveSeconds: impSec, final: fin,
+      gain: fin - s.best.score, adopt: fin - s.best.score > lossBudget(s.best.score),
+    };
+  }
+  fs.appendFileSync(OUT, JSON.stringify(rec) + '\n');
+  console.log(id, JSON.stringify(rec.chain2 ? { gain: Math.round((rec.chain2 as { gain: number }).gain) } : { skipped: s.lp.bestPass }));
+}, 1_800_000);

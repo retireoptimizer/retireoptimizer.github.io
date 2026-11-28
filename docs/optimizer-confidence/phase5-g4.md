@@ -155,3 +155,46 @@ Full set G4 (amended rule): 207/244 → **219/244**. Remaining ER fails, all ≤
 | M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · min-retirement-age | $73,624 | $107 | 0.145 | $2,964 |
 
 Residuals accepted 2026-11-28 (your call): the 8 ER runs above (max \$7,058 = 0.20 %; largest % C-owned, 20.3 % of a \$33,805 end balance).
+
+## P5.10 — K-owned Max End: the LP reference (2026-11-28, measured, no code changed)
+
+**Cause.** Stage trace of the default K-owned solve (in process, pinned date): best improved seed `improved:taxable`
+$1,724,151 is the LP reference; pass 1 hits the 200-node limit and realizes $1,720,572 (model $1,724,507) → `noGain`,
+best pass 0, the LP improve never runs; canonicalize −$52 (round-trip 12, smooth 13), no `capBound`; shipped
+$1,724,099. Not budget, not canonicalize, not the pick. The same solve's `improved:pretax` ($1,723,875) as reference:
+pass 1 $1,729,353 → p4 $1,729,900 (= the G6 `pretax` start exactly); `improved:roth` → $1,728,684;
+`improved:screen:convfill-100800` → no gain. F-owned is **not** this cause: no top-4 reference beats its shipped
+$7,017,670 (best $7,016,909); its G6 starts agree (+$17); its $2,668 gap is a local residual.
+
+**Scope.** 41/70 Max End runs where the LP ran stop at pass 1 with `noGain` (`v2-full.json`).
+
+**Replay (option 1, your call): second LP chain from the next-best improved seed on the 41**, continuing only while a
+pass beats the solve's best; adopted when the improved result beats the best by > canonicalize's budget. Data:
+`experiments/p510-lp-reference-replay.jsonl` (script `…replay.test.ts.txt`). 2 shards, nice 19, 23 min.
+
+| Run | 2nd reference | gain | per pass Δ vs best (s) | verifier gap (P5.7) |
+|---|---|---|---|---|
+| R-owned | screen:bracketfill-100800 | +$11,356 | p1 +2,796 (18.5), p2 +11,356 (18.0), p3 +11,225 (15.2) | $1,125 |
+| K-owned | pretax | +$5,749 | p1 +5,202 (10.1), p2 +5,499, p3 +5,711, p4 +5,749 | $2,609 |
+| S-owned | taxable | +$5,748 | p1 +5,620 (13.5), p2 +4,115 | $596 |
+| T | split:6/2/0 | +$2,414 | p1 +2,376 (5.9), p2 +1,245 | $568 |
+| H-owned | screen:tradfirst | +$1,697 | p1 +1,697 (7.3), p2 +1,697 | $12 |
+| J | screen:proportional | +$1,536 | p1 +1,516 (12.0), p2 +1,516 | $221 |
+| T-owned | screen:bracketfill-100800 | +$1,526 | p1 +73, p2 +1,071, p3 +343 | $452 |
+
+7/41 gain (total +$30.0K; 6 of 7 already found by pass 1, +$19.3K of it at pass 1 before the LP improve), 33 no gain
+(chain 2 stops after one pass), 1 no 2nd reference. Gains exceed the verifier's gap on 6 of 7: the verifier's moves
+can't reach these basins either. F-owned, X-fireopt-optimized, M-coupleDeath-…-hsa: no gain.
+
+**D3 projection** (per-run times of `phase4-timing-pool4.md`, chain-2 seconds scaled to that run's LP time; Max End
+median v2 / v1 today 0.977×; the middle of the distribution is sparse: … 0.97 0.97 0.98 | 1.02 1.03 1.05 1.14 …):
+
+| Variant | median v2 / v1 | p95 v2 (v1 51.7 s) | breaches |
+|---|---|---|---|
+| today | 0.977× | 43.1 s | 0 |
+| chain 2 sequential, rule as replayed | 1.271× | 52.6 s | 3 (r50-hsa, K-owned, R-owned) |
+| chain 2 concurrent (pool), rule as replayed | 1.161× | 45.3 s | 1 (R-owned 73.1 vs cap 64.0) |
+| chain 2 concurrent, pass 1 + LP improve only | ≈ 0.98–1.0× (extra wall ≈ improve + max(0, p1 − chain 1)) | ≈ 43 s | 0 |
+
+The extra passes on the 7 winning runs (10–36 s) push ~7 runs across the sparse middle. Pass 1 alone keeps D3 but
+leaves K-owned at ≈ $1,729,353 + improve vs the G6 bar $1,729,933 (best start $1,730,106 − $173): likely still short.
