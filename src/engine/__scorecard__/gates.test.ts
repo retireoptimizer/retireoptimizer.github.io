@@ -11,6 +11,7 @@ function rec(over: Partial<RunRecord> & Pick<RunRecord, 'runId' | 'goal'>): RunR
     metric: 1_000_000, ranOut: false, spend: null, age: null, endValue: 1_000_000, legacyTarget: 0,
     verify: { baseScore: 1_000_000, auditScore: 1_000_000, perturbScore: 1_000_000, gap: 0, gapPct: 0, floorScore: 900_000, floorMargin: -100_000, inversionsBefore: 0, inversionsAfter: 0, evaluations: 1 },
     stability: { 'spend×0.995': { dMetric: 1000, dist: 0.01, ranOut: false }, 'spend×1.005': { dMetric: -1000, dist: 0.01, ranOut: false } },
+    starts: [{ id: 'a', headline: 1_000_000, metric: 1_000_000, policyHash: 'h', seconds: 1 }, { id: 'b', headline: 1_000_050, metric: 1_000_050, policyHash: 'g', seconds: 1 }],
     deterministic: true, idempotent: true, policyHash: 'h', evaluations: 100, seconds: 2, contractFailures: [],
     conversionYears: 3, tvPreTax: 0.5, tvConversion: 0, conversionsDisabled: false, conversionBenefit: null, years: [],
     ...over,
@@ -38,6 +39,13 @@ describe('absolute gates', () => {
     const slackEnd = rec({ runId: 'c · max-sustainable-spending', goal: 'max-sustainable-spending', spend: 50000 });
     slackEnd.verify = { ...slackEnd.verify!, gap: gapLimit(slackEnd.metric) + 5000, boundary: { probe: 50500, feasible: false, endValue: 10 } };
     expect(status(absoluteGates([slackEnd]), 'G4')).toBe('pass');
+  });
+
+  it('G6 fails when the starts spread over $100, or reach different ages', () => {
+    const s = (id: string, headline: number, metric: number) => ({ id, headline, metric, policyHash: id, seconds: 1 });
+    expect(status(absoluteGates([rec({ runId: 'a · max-end-balance', goal: 'max-end-balance', starts: [s('x', 1_000_000, 1_000_000), s('y', 1_000_200, 1_000_200)] })]), 'G6')).toBe('fail');
+    expect(status(absoluteGates([rec({ runId: 'b · min-retirement-age', goal: 'min-retirement-age', starts: [s('x', -55, 500), s('y', -56, 500)] })]), 'G6')).toBe('fail');
+    expect(status(absoluteGates([rec({ runId: 'c · min-retirement-age', goal: 'min-retirement-age', starts: [s('x', -55, 500), s('y', -55, 560)] })]), 'G6')).toBe('pass');
   });
 
   it('G5, G7, G8 and G-C each catch their failure', () => {

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Plan } from '../../schemas/plan';
+import type { BlendWindow } from '../blendPolicy';
 import type { UserGoal } from '../recommender';
 import { optimizeStrategy, type OptimizeOptions, type OptimizeResult } from '../optimizer';
 import { crudeOptimize, type CrudeResult } from './crude/crude';
@@ -23,7 +24,24 @@ export interface ScorecardEngine {
   scoreOptions?: Partial<ScoreOptions>;
   /** Async preparation before the first run (e.g. loading HiGHS); `optimize` stays synchronous. */
   setup?: () => Promise<void>;
+  /** Independent starts for G6 (P5.9): the engine re-run from each named start policy. */
+  startRuns?: (plan: Plan, goal: UserGoal) => Array<{ id: string; result: OptimizeResult }>;
 }
+
+const constant = (pctTaxable: number, pctTraditional: number, pctRoth: number): BlendWindow[] =>
+  [{ fromAge: 0, toAge: 130, pctTaxable, pctTraditional, pctRoth, convAmt: 0 }];
+
+/** G6 starts: v1's shipped policy, an even constant split and all pre-tax. Every start goes through
+ *  the solve's LP pass, so an "LP seed" start would not be independent; the corner start replaces it. */
+function v2StartRuns(plan: Plan, goal: UserGoal): Array<{ id: string; result: OptimizeResult }> {
+  const v1 = optimizeStrategy(structuredClone(plan), goal, { ...APP_OPTIONS });
+  const starts: Array<[string, BlendWindow[]]> = [
+    ['v1', v1.perYearPolicy.windows], ['even', constant(1 / 3, 1 / 3, 1 / 3)], ['pretax', constant(0, 1, 0)],
+  ];
+  return starts.map(([id, start]) => ({ id, result: v2Optimize(structuredClone(plan), goal, { start }) }));
+}
+
+const env = (name: string) => process.env[name] === '1';
 
 export const APP_OPTIONS: OptimizeOptions = { useNelderMead: true, thorough: true };
 
@@ -74,8 +92,14 @@ export const ENGINES: Record<string, ScorecardEngine> = {
     optimize: (plan, goal) => v2Optimize(structuredClone(plan), goal),
     setup: v2Setup,
     info: (r) => ({ ...(r as V2Result).v2, ...certificateInfo((r as V2Result).certificate) }),
-    // SCORECARD_V2_VERIFY=1 (P5.7): run the verifier at its default options for G4 / G5.
-    scoreOptions: { stability: false, verify: process.env.SCORECARD_V2_VERIFY === '1' ? {} : false },
+    startRuns: v2StartRuns,
+    // Opt-in checks: SCORECARD_V2_VERIFY=1 (P5.7) the verifier at default options (G4 / G5);
+    // SCORECARD_V2_STABILITY=1 the four input nudges (G7); SCORECARD_V2_STARTS=1 the G6 starts (P5.9).
+    scoreOptions: {
+      verify: env('SCORECARD_V2_VERIFY') ? {} : false,
+      ...(env('SCORECARD_V2_STABILITY') ? {} : { stability: false as const }),
+      starts: env('SCORECARD_V2_STARTS'),
+    },
   },
 };
 

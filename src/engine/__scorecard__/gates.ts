@@ -2,9 +2,10 @@ import type { RunRecord } from './metrics';
 
 /** Gates G1–G12 and G-C (redesign-plan §8.1–8.2), evaluated on scorecard records.
  *
- *  Absolute gates (G4, G5, G7, G8, G-C) apply to one engine. Comparative gates (G1–G3, G9, G12)
- *  need a baseline engine and a candidate. G6 (start independence) and G10 (MC-aware) need engine
- *  hooks that arrive with v2; G11 (engine untouched) is judged by the test suites, not here. */
+ *  Absolute gates (G4–G8, G-C) apply to one engine; G6 needs records scored with the engine's
+ *  starts (`ScoreOptions.starts`, P5.9). Comparative gates (G1–G3, G9, G12) need a baseline engine
+ *  and a candidate. G10 (MC-aware) is not built (D13); G11 (engine untouched) is judged by the test
+ *  suites, not here. */
 
 export type GateId = 'G1' | 'G2' | 'G3' | 'G4' | 'G5' | 'G6' | 'G7' | 'G8' | 'G9' | 'G10' | 'G11' | 'G12' | 'G-C';
 
@@ -28,6 +29,8 @@ const k = (n: number) => `${n < 0 ? '-' : ''}$${(Math.abs(n) / 1000).toFixed(1)}
 /** G4 threshold: max($100, 0.01% of the metric). */
 export const gapLimit = (metric: number) => Math.max(100, Math.abs(metric) * 1e-4);
 const DIST_LIMIT = 0.05;
+/** G6 threshold: starts agree within $100. */
+const START_LIMIT = 100;
 const ASYM_LIMIT = 0.1;
 
 function gate(id: GateId, recs: RunRecord[], test: (r: RunRecord) => string | null, note?: string): GateResult {
@@ -56,6 +59,14 @@ export function absoluteGates(recs: RunRecord[]): GateResult[] {
     }),
     gate('G5', good.filter((r) => r.verify && Number.isFinite(r.verify.floorScore) && !r.ranOut), (r) =>
       r.verify!.floorMargin > 1 ? `floor beats result by ${k(r.verify!.floorMargin)}` : null),
+    // G6: the independent starts agree within $100 (Earliest Retire: same age, then end balance).
+    gate('G6', good.filter((r) => r.starts && r.starts.length > 1), (r) => {
+      const s = r.starts!;
+      if (r.goal === 'min-retirement-age' && new Set(s.map((x) => x.headline)).size > 1) return `ages ${s.map((x) => `${x.id} ${-x.headline}`).join(', ')}`;
+      const v = s.map((x) => (r.goal === 'min-retirement-age' ? x.metric : x.headline));
+      const spread = Math.max(...v) - Math.min(...v);
+      return spread > START_LIMIT ? `spread ${k(spread)} (${s.map((x, i) => `${x.id} ${k(v[i])}`).join(', ')})` : null;
+    }),
     gate('G7', good.filter((r) => r.stability), (r) => {
       const s = r.stability!;
       const bad: string[] = [];
@@ -148,7 +159,6 @@ export function allGates(cand: RunRecord[], pairs?: Pair[]): GateResult[] {
   const abs = absoluteGates(cand);
   const cmp = pairs ? comparativeGates(pairs) : (['G1', 'G2', 'G3', 'G9', 'G12'] as GateId[]).map((id) => na(id, 'needs a baseline engine'));
   const byId = new Map([...abs, ...cmp].map((g) => [g.id, g]));
-  byId.set('G6', na('G6', 'needs v2 start hooks'));
   byId.set('G10', na('G10', 'MC subset not built yet'));
   byId.set('G11', na('G11', 'judged by test:fast (bitExact, golden CSVs)'));
   return (Object.keys(GATE_NAMES) as GateId[]).map((id) => byId.get(id)!);

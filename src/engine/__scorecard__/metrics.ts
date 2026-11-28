@@ -38,6 +38,9 @@ export interface RunRecord {
   // Stability: engine re-run on nudged inputs
   stability: Record<string, { dMetric: number; dist: number; ranOut: boolean }> | null;
 
+  // Start independence (G6): the engine re-run from each independent start
+  starts?: Array<{ id: string; headline: number; metric: number; policyHash: string; seconds: number }> | null;
+
   // Determinism / idempotence
   deterministic: boolean | null;
   idempotent: boolean | null;
@@ -78,6 +81,8 @@ export interface ScoreOptions {
   verify?: VerifyOptions | false;
   /** Input nudges to re-run; default all. */
   stability?: Array<keyof typeof NUDGES> | false;
+  /** Re-run from the engine's independent starts (G6). */
+  starts?: boolean;
   determinism?: boolean;
   idempotence?: boolean;
 }
@@ -215,6 +220,15 @@ export function scoreRun(run: Run, engine: ScorecardEngine, opts: ScoreOptions =
     }
   }
 
+  let starts: RunRecord['starts'] = null;
+  if (opts.starts && engine.startRuns) {
+    const ts = performance.now();
+    starts = engine.startRuns(plan, run.goal).map(({ id, result }) =>
+      ({ id, headline: headline(result), metric: result.metric, policyHash: policyHash(result), seconds: 0 }));
+    const each = (performance.now() - ts) / 1000 / Math.max(1, starts.length);
+    for (const s of starts) s.seconds = each;
+  }
+
   const deterministic = opts.determinism ? sameResult(r, engine.optimize(plan, run.goal)) : null;
   let idempotent: boolean | null = null;
   if (opts.idempotence) {
@@ -233,6 +247,7 @@ export function scoreRun(run: Run, engine: ScorecardEngine, opts: ScoreOptions =
     legacyTarget: plan.assumptions.legacyTargetTaxAdjReal ?? 0,
     verify,
     stability,
+    starts,
     deterministic,
     idempotent,
     policyHash: policyHash(r),

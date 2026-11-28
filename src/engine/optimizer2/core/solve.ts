@@ -1,6 +1,7 @@
 /** v2 inner solve (redesign §2, §7.1, P3.2): candidates → improve → best.
  *
- *  1. Seeds (propose/seeds.ts), each scored raw.
+ *  1. Seeds (propose/seeds.ts), each scored raw; or, with `start`, that one policy instead (a start
+ *     hook for the start-independence gate G6, P5.9).
  *  2. Every crude+ seed (pure splits, v1's screens) is improved with the moves, `seedBudget`
  *     projections each (crude+'s budget), plus the best `gridSeeds` grid seeds at `gridBudget`.
  *     The improves are independent jobs: in process (`solve`) or on a worker pool (`solveParallel`),
@@ -19,7 +20,8 @@ import type { Plan } from '../../../schemas/plan';
 import type { BlendWindow } from '../../blendPolicy';
 import { runProjection, type ProjectionResult } from '../../projection';
 import { improve, type ImproveOptions, type ImproveResult } from '../moves/improve';
-import { seeds } from '../propose/seeds';
+import { applyLock, seeds } from '../propose/seeds';
+import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
 import { linearizationPasses, type PassesOptions, type PassesStop } from '../propose/lp/passes';
 import { expandPerYear } from './years';
 
@@ -37,6 +39,9 @@ export interface SolveOptions {
   /** Projections for the LP proposal's improve. */
   lpBudget?: number;
   passes?: PassesOptions;
+  /** Start from this policy instead of the seed set (G6, P5.9; scorecard only). Fitted to the plan's
+   *  decision years, conversions as the plan owns them, the lock applied. */
+  start?: BlendWindow[];
   /** Move options shared by every improve (budget and lock are set per stage). */
   moves?: Omit<ImproveOptions, 'maxEvaluations' | 'lockPreTaxBeforeAge' | 'onEvaluation' | 'onRound'>;
   /** Per-improve trace (studies): every candidate source with its moves and round starts. */
@@ -183,7 +188,8 @@ function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progre
 
   // 1–2. Seeds, raw then improved (by the caller: in process or a pool).
   progress(0, 'Scoring starting points…');
-  const raw = seeds(plan, o.lockAge).map((s): SolveCandidate => {
+  const starts = o.start ? [{ id: 'start', windows: startSeed(plan, o.start, o.lockAge) }] : seeds(plan, o.lockAge);
+  const raw = starts.map((s): SolveCandidate => {
     const proj = runProjection(plan, { policy: { windows: s.windows, source: 'optimizer' } });
     evaluations++;
     return { source: `seed:${s.id}`, windows: s.windows, proj, score: proj.endTaxAdjustedReal, ranOut: proj.ranOut, valid: lockHolds(proj, o.lockAge) };
@@ -236,6 +242,13 @@ function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progre
     best: pick(cands), candidates: summaries, pool: cands, evaluations, lp,
     seconds: { seeds: (tSeeds - t0) / 1000, lp: (tLp - tSeeds) / 1000, improveLp: (tEnd - tLp) / 1000, total: (tEnd - t0) / 1000 },
   };
+}
+
+/** A caller's start policy as a seed at `plan`. */
+function startSeed(plan: Plan, windows: BlendWindow[], lockAge?: number): BlendWindow[] {
+  const owns = optimizerOwnsConversions(plan.conversion);
+  const ws = expandPerYear(plan, { windows, source: 'optimizer' }).map((w) => ({ ...w, convAmt: owns ? (w.convAmt ?? 0) : undefined }));
+  return applyLock(ws, lockAge);
 }
 
 const expandPerYearPolicy = (plan: Plan, windows: BlendWindow[]) =>
