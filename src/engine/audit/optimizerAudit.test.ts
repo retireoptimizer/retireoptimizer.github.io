@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Plan } from '../../schemas/plan';
 import type { UserGoal } from '../recommender';
 import { optimizeCached } from '../__testutil__/optimizeCached';
+import { TEST_ENGINE } from '../__testutil__/testEngine';
 import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
 import { planD_singleFIRE, planF_allTradCouple, planG_californiaCouple, planP_tightPlan, planR_hsaEarlyRetiree } from '../__golden/plans';
 import { auditOptimizeResult } from './optimalityAudit';
@@ -19,7 +20,8 @@ import { zeroReturnSingle } from '../__golden/zeroReturnSingle';
  *  The gap is a lower bound on true suboptimality: money the audit's move families can recover
  *  inside the optimizer's own search space. */
 
-const BASELINE_FILE = path.join(path.dirname(new URL(import.meta.url).pathname), 'optimizerAudit.baseline.json');
+/** One baseline per engine (P5.2): v1 keeps its file; `OPTIMIZER_ENGINE=v2` reads and records `.v2.baseline.json`. */
+const BASELINE_FILE = path.join(path.dirname(new URL(import.meta.url).pathname), `optimizerAudit${TEST_ENGINE === 'v1' ? '' : `.${TEST_ENGINE}`}.baseline.json`);
 const UPDATE = process.env.UPDATE_AUDIT === '1';
 
 interface Baseline { metric: number; gap: number; gapPct: number; moves: number; inversions: number }

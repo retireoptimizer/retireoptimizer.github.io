@@ -1,8 +1,13 @@
-import { optimizeStrategy, type OptimizeOptions, type OptimizeResult } from '../optimizer';
+import type { OptimizeOptions, OptimizeResult } from '../optimizer';
+import { optimizeWith, prepareEngine } from '../optimizeEngine';
+import { setHighsLoader } from '../optimizer2/propose/lp/solve';
+import { nodeHighsLoader } from '../optimizer2/propose/lp/highsNode';
 import type { Plan } from '../../schemas/plan';
 import type { UserGoal } from '../recommender';
+import { TEST_ENGINE } from './testEngine';
 
-/** Memoized `optimizeStrategy` for tests.
+/** Memoized optimizer for tests, on `TEST_ENGINE` (`OPTIMIZER_ENGINE`, default v1) through the
+ *  engine switch. v1 there is `optimizeStrategy` unchanged.
  *
  *  The optimizer is deterministic for a given (plan, goal, options) and costs seconds per call,
  *  while many tests assert different properties of the same result. The cache key is the full
@@ -10,26 +15,36 @@ import type { UserGoal } from '../recommender';
  *  so one test can't mutate another's result. The cache is module-level, so with Vitest's
  *  per-file isolation it is shared within a test file only.
  *
- *  Use raw `optimizeStrategy` when the test itself is about determinism (two calls compared). */
+ *  Use `optimizeFresh` when the test itself is about determinism (two calls compared). */
 const cache = new Map<string, OptimizeResult>();
+
+if (TEST_ENGINE === 'v2') {
+  setHighsLoader(nodeHighsLoader);
+  await prepareEngine({ engine: 'v2' });
+}
 
 /** Options that default to off: `{ thorough: false }`, `{ useNelderMead: false }` and `{}` are the same call. */
 const DEFAULT_OFF = ['useNelderMead', 'thorough', 'mcAware'] as const;
 
-export function optimizeCached(
-  plan: Plan,
-  goal: UserGoal,
-  opts: Omit<OptimizeOptions, 'onProgress'> = {},
-): OptimizeResult {
+type TestOptions = Omit<OptimizeOptions, 'onProgress'>;
+
+/** One uncached run on `TEST_ENGINE` (an `mcAware` run falls back to v1, as in the app). */
+export function optimizeFresh(plan: Plan, goal: UserGoal, opts: TestOptions = {}): OptimizeResult {
+  const { engine: _ran, ...result } = optimizeWith(structuredClone(plan), goal, { ...opts, engine: TEST_ENGINE });
+  void _ran;
+  return result;
+}
+
+export function optimizeCached(plan: Plan, goal: UserGoal, opts: TestOptions = {}): OptimizeResult {
   if (opts.mcAware && opts.mcSeed === undefined) {
     throw new Error('optimizeCached: mcAware runs draw a random seed unless mcSeed is set');
   }
-  const norm: Omit<OptimizeOptions, 'onProgress'> = { ...opts };
+  const norm: TestOptions = { ...opts };
   for (const k of DEFAULT_OFF) if (!norm[k]) delete norm[k];
-  const key = JSON.stringify([goal, norm, plan]);
+  const key = JSON.stringify([TEST_ENGINE, goal, norm, plan]);
   let hit = cache.get(key);
   if (!hit) {
-    hit = optimizeStrategy(structuredClone(plan), goal, opts);
+    hit = optimizeFresh(plan, goal, opts);
     cache.set(key, hit);
   }
   return structuredClone(hit);

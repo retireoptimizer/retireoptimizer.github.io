@@ -1,8 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import * as golden from './__golden/plans';
 import type { Plan } from '../schemas/plan';
-import { optimizeStrategy } from './optimizer';
-import { optimizeCached } from './__testutil__/optimizeCached';
+import { optimizeCached, optimizeFresh } from './__testutil__/optimizeCached';
 import { assertProjectionInvariants } from './__invariants__/assertions';
 import { enc, pinDate, unpinDate } from './__regression__/snapshotUtil';
 
@@ -48,8 +47,8 @@ describe('optimizer with QCD-eligible giving', () => {
   it('is deterministic with QCD giving (two independent runs agree exactly)', () => {
     const base = golden.planG_californiaCouple(); // fixed bracket-fill mode: the cheap path
     const plan = withGiving(base, 'charitable');
-    const a = optimizeStrategy(structuredClone(plan), 'max-end-balance', { thorough: false });
-    const b = optimizeStrategy(structuredClone(plan), 'max-end-balance', { thorough: false });
+    const a = optimizeFresh(plan, 'max-end-balance', { thorough: false });
+    const b = optimizeFresh(plan, 'max-end-balance', { thorough: false });
     expect(enc(a.perYearPolicy)).toBe(enc(b.perYearPolicy));
     expect(enc(a.metric)).toBe(enc(b.metric));
     expect(a.projection.rows.some((r) => r.qcd > 0)).toBe(true);

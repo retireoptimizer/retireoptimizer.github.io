@@ -4,6 +4,7 @@ import { samplePlan as defaultPlan } from '../schemas/plan';
 import type { Plan } from '../schemas/plan';
 import { optimizeCached } from './__testutil__/optimizeCached';
 import { planP_tightPlan } from './__golden/plans';
+import { TEST_ENGINE } from './__testutil__/testEngine';
 
 // Calls go through optimizeCached: the thorough test reuses the max-end-balance run above.
 // Related smoke tests live elsewhere so they share cached runs or run in parallel: samplePlan
@@ -56,7 +57,8 @@ describe('optimizeStrategy (smoke)', () => {
     expect(r.ranOut).toBe(false);
   }, 120_000);
 
-  it('thorough mode is at least as good as non-thorough on the same plan', () => {
+  // v1 only (P5.2): `thorough` is a v1 search option; v2 ignores it.
+  it.runIf(TEST_ENGINE === 'v1')('thorough mode is at least as good as non-thorough on the same plan', () => {
     // Cheap fixture: samplePlan took ~106s of the 120s limit and timed out on CI.
     const plan = planP_tightPlan();
     const fast = optimizeCached(plan, 'max-end-balance', { useNelderMead: false, thorough: false });

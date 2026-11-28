@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { runProjection, effectiveBracketCeiling } from './projection';
-import { optimizeStrategy, CONVERSION_MIN_GAIN, rowsToSeed } from './optimizer';
-import { optimizeCached } from './__testutil__/optimizeCached';
+import { CONVERSION_MIN_GAIN, rowsToSeed } from './optimizer';
+import { optimizeCached, optimizeFresh } from './__testutil__/optimizeCached';
+import { TEST_ENGINE } from './__testutil__/testEngine';
 import { applyResultToPlan } from './applyOptimizerResult';
 import { planP_tightPlan, planG_californiaCouple, planF_allTradCouple } from './__golden/plans';
 import { runMonteCarlo } from './monteCarlo';
@@ -11,8 +12,6 @@ import { findWindow, type BlendPolicy } from './blendPolicy';
 import { assertProjectionInvariants, assertNoRoundTrippedConversions, assertNoConcurrentConversionAndRothDraw } from './__invariants__/assertions';
 
 import { FED_BRACKETS_MFJ } from './taxConstants';
-// 24% bracket top — the optimizer's per-year conversion cap.
-const BRACKET_24_TOP = FED_BRACKETS_MFJ[3][0];
 
 /** Deep sweeps (`thorough: true`) multiply optimizer evaluations several-fold and dominated the
  *  default `pnpm test` wall time. The assertions below hold for the fast search too, so the deep
@@ -23,21 +22,21 @@ const THOROUGH = process.env.HEAVY === '1';
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 describe('Optimizer ↔ Projection coordination', () => {
-  it('honors the convAmt cap — actual rothConv ≤ BRACKET_24_TOP × inflF', () => {
-    // The optimizer's per-year conversion cap is BRACKET_24_TOP (24% bracket top, ~$403K today's $).
+  it('realized rothConv never exceeds the policy convAmt × inflF', () => {
     // The projection multiplies stored convAmt (today's $) by inflationFactor to get nominal $.
-    // The actual rothConv in any year must not exceed that nominal cap (within $1 rounding).
-    // Catches units mismatches and row-indexing offsets that historically inflated late-year conv.
+    // The actual rothConv in any year must not exceed what the shipped policy asks for that year
+    // (within $1 rounding; less when traditional runs short). Catches units mismatches and
+    // row-indexing offsets that historically inflated late-year conv. (P5.2: was v1's 24%-bracket
+    // search cap, which v2 doesn't impose.)
     const plan = defaultPlan();
     plan.conversion.mode = 'off'; // ensure no legacy fallback inflation
     const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
     for (const row of r.projection.rows) {
-      const capNominal = BRACKET_24_TOP * row.inflationFactor;
-      // Tolerance: $1 for rounding. Also bound by begTraditional in case trad is depleted.
+      const asked = (findWindow(r.perYearPolicy, row.ageA)?.convAmt ?? 0) * row.inflationFactor;
       expect(
         row.rothConv,
-        `Year ${row.year} ageA=${row.ageA}: rothConv $${row.rothConv} exceeds 24%-bracket cap $${capNominal.toFixed(0)}`
-      ).toBeLessThanOrEqual(capNominal + 1);
+        `Year ${row.year} ageA=${row.ageA}: rothConv $${row.rothConv} exceeds the policy's $${asked.toFixed(0)}`
+      ).toBeLessThanOrEqual(asked + 1);
     }
   }, 120_000);
 
@@ -471,12 +470,13 @@ describe('MC-aware optimizer (P2)', () => {
     // Verifies that the MC path generation is deterministic and the accept gate is pure.
     // r2 bypasses the cache on purpose: this test is about two independent runs agreeing.
     const r1 = optimizeCached(plan, 'max-end-balance', MC_OPTS);
-    const r2 = optimizeStrategy(plan, 'max-end-balance', MC_OPTS);
+    const r2 = optimizeFresh(plan, 'max-end-balance', MC_OPTS);
     expect(JSON.stringify(r1.perYearPolicy.windows)).toBe(JSON.stringify(r2.perYearPolicy.windows));
     expect(r1.projection.endTaxAdjustedReal).toBeCloseTo(r2.projection.endTaxAdjustedReal, 0);
   }, 300_000);
 
-  it('MC-aware optimization improves or maintains 100-path success rate on planP_tightPlan (balanced)', () => {
+  // v1 only (P5.2): v2 has no MC refine, so under v2 `detResult` would be v2 and `mcResult` v1's fallback.
+  it.runIf(TEST_ENGINE === 'v1')('MC-aware optimization improves or maintains 100-path success rate on planP_tightPlan (balanced)', () => {
     const equityPct = 0.6;
     // 100 trials, paired on `seed`, so the same paths score both policies.
     const TRIALS = 100;

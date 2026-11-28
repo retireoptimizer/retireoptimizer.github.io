@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import * as golden from './__golden/plans';
 import type { Plan } from '../schemas/plan';
-import { optimizeStrategy } from './optimizer';
-import { optimizeCached } from './__testutil__/optimizeCached';
+import type { OptimizeResult } from './optimizer';
+import { optimizeCached, optimizeFresh } from './__testutil__/optimizeCached';
 import { assertProjectionInvariants } from './__invariants__/assertions';
 import { enc, pinDate, unpinDate } from './__regression__/snapshotUtil';
 import { ladderRungs, thisYear, withTips } from './__testutil__/tipsPlans';
@@ -32,12 +32,12 @@ const ladderPlanP = (): Plan => withTips(golden.planP_tightPlan(), [
   ...ladderRungs({ firstYear: Y + 5, years: 2, principal: 20_000, couponRate: 0.02, account: 'roth' }),
 ]);
 
-const windowKeys = (r: ReturnType<typeof optimizeStrategy>) => [...new Set(r.perYearPolicy.windows.flatMap((w) => Object.keys(w)))].sort();
+const windowKeys = (r: OptimizeResult) => [...new Set(r.perYearPolicy.windows.flatMap((w) => Object.keys(w)))].sort();
 
 describe('optimizer with a TIPS ladder', () => {
   it('is deterministic (two independent runs agree exactly)', () => {
-    const a = optimizeStrategy(structuredClone(ladderPlanF()), 'max-end-balance', { thorough: false });
-    const b = optimizeStrategy(structuredClone(ladderPlanF()), 'max-end-balance', { thorough: false });
+    const a = optimizeFresh(ladderPlanF(), 'max-end-balance', { thorough: false });
+    const b = optimizeFresh(ladderPlanF(), 'max-end-balance', { thorough: false });
     expect(enc(a.perYearPolicy)).toBe(enc(b.perYearPolicy));
     expect(enc(a.metric)).toBe(enc(b.metric));
     expect(a.projection.rows.some((r) => r.tipsToTrad > 0)).toBe(true);

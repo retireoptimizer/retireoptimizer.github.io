@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import * as golden from './__golden/plans';
 import type { Plan } from '../schemas/plan';
-import { optimizeStrategy } from './optimizer';
-import { optimizeCached } from './__testutil__/optimizeCached';
+import type { OptimizeResult } from './optimizer';
+import { optimizeCached, optimizeFresh } from './__testutil__/optimizeCached';
 import { assertProjectionInvariants } from './__invariants__/assertions';
 import { enc, pinDate, unpinDate } from './__regression__/snapshotUtil';
 import { medicalRow, withExpenses, withHsa } from './__testutil__/hsaPlans';
@@ -25,12 +25,12 @@ const hsaPlanF = (): Plan => {
   );
 };
 
-const windowKeys = (r: ReturnType<typeof optimizeStrategy>) => [...new Set(r.perYearPolicy.windows.flatMap((w) => Object.keys(w)))].sort();
+const windowKeys = (r: OptimizeResult) => [...new Set(r.perYearPolicy.windows.flatMap((w) => Object.keys(w)))].sort();
 
 describe('optimizer with an HSA', () => {
   it('is deterministic (two independent runs agree exactly)', () => {
-    const a = optimizeStrategy(structuredClone(hsaPlanF()), 'max-end-balance', { thorough: false });
-    const b = optimizeStrategy(structuredClone(hsaPlanF()), 'max-end-balance', { thorough: false });
+    const a = optimizeFresh(hsaPlanF(), 'max-end-balance', { thorough: false });
+    const b = optimizeFresh(hsaPlanF(), 'max-end-balance', { thorough: false });
     expect(enc(a.perYearPolicy)).toBe(enc(b.perYearPolicy));
     expect(enc(a.metric)).toBe(enc(b.metric));
     expect(a.projection.rows.some((r) => r.hsaQualifiedWD > 0)).toBe(true);
