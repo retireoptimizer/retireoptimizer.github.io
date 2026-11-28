@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:fast": "vitest run --project fast",
     "test:opt": "vitest run --project opt",
+    "test:opt:engines": "echo '== opt tier, engine v1'; OPTIMIZER_ENGINE=v1 vitest run --project opt; v1=$?; echo '== opt tier, engine v2'; OPTIMIZER_ENGINE=v2 vitest run --project opt; v2=$?; echo \"== v1 exit $v1, v2 exit $v2\"; [ $v1 -eq 0 ] && [ $v2 -eq 0 ]",
     "test:heavy": "HEAVY=1 vitest run",
     "test:e2e": "playwright test",
     "scorecard": "node scripts/scorecard.mjs"
