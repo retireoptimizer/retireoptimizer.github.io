@@ -9,7 +9,7 @@ import { calendarYearAge } from '../../../lib/ageUtils';
 import { FED_BRACKETS_MFJ } from '../../taxConstants';
 import { mulberry32 } from '../../returnModels';
 import type { OptimizeResult } from '../../optimizer';
-import { auditPolicy, expandPerYear, type AuditOptions } from './audit';
+import { auditPolicy, contractClean, expandPerYear, policyStartAge, type AuditOptions } from './audit';
 
 /**
  * Independent verifier for the optimizer scorecard (redesign-plan §4.4).
@@ -23,6 +23,11 @@ import { auditPolicy, expandPerYear, type AuditOptions } from './audit';
  *   boundary    — Max Spending: can the verifier fund spend + tolerance? Earliest Retire: can it fund
  *                 one year earlier under the pre-59 lock? Either "yes" means the goal stopped short.
  * The gap is max(audit, perturb) − metric: a lower bound on how far the result is from optimal.
+ *
+ * P5.5 (redesign-plan §0.7 2026-11-27): only contract-clean policies count (`contractClean`: no
+ * conversion + Roth draw in one year when the policy owns conversions, no pre-59 pre-tax draw under
+ * the lock), for the audit, the perturbations, the floor and both boundary checks; and the policy
+ * is read from its earliest window (`policyStartAge`), not from person A's retirement age.
  */
 
 export interface VerifyOptions {
@@ -74,7 +79,7 @@ const PRE_TAX_LOCK_AGE = 59;
 const VERIFIER_AUDIT: AuditOptions = { shiftDeltas: [20000, 5000, 1000, 500, 250], maxRounds: 20 };
 
 const perYear = (plan: Plan, policy: BlendPolicy) =>
-  expandPerYear(policy, plan.personA.retirementAge, householdPlanThroughAgeA(plan));
+  expandPerYear(policy, policyStartAge(plan, policy), householdPlanThroughAgeA(plan));
 
 const project = (plan: Plan, windows: BlendWindow[]) => runProjection(plan, { policy: { windows, source: 'optimizer' } });
 
@@ -94,7 +99,7 @@ export function floorScore(plan: Plan, ownsConv: boolean, lockAge = -Infinity): 
     }
     const p = project(plan, windows);
     evaluations++;
-    if (!p.ranOut) best = Math.max(best, score(p));
+    if (!p.ranOut && contractClean(p, false, lockAge)) best = Math.max(best, score(p));
   }
   if (lockAge === -Infinity) {
     const conversion = ownsConv ? { ...plan.conversion, mode: 'off' as const, optimize: false } : plan.conversion;
@@ -154,12 +159,12 @@ export function verifyResult(livePlan: Plan, result: OptimizeResult, opts: Verif
 
   let perturbScore = -Infinity;
   const rand = mulberry32(opts.seed ?? 7);
-  const lockIdx = lockAge - applied.personA.retirementAge;
+  const lockIdx = lockAge - windows[0].fromAge;
   for (let k = 0; k < (opts.perturbations ?? 12); k++) {
     const start = perturb(main.policy.windows, rand, lockIdx);
     const a = auditPolicy(applied, { windows: start, source: 'optimizer' }, { ...VERIFIER_AUDIT, ...lock, maxEvaluations: opts.perturbBudget ?? 4000 });
     evaluations += a.evaluations;
-    if (!a.auditedRanOut) perturbScore = Math.max(perturbScore, a.auditedScore);
+    if (!a.auditedRanOut && contractClean(a.projection, ownsConv, lockAge)) perturbScore = Math.max(perturbScore, a.auditedScore);
   }
 
   const floor = floorScore(applied, ownsConv, lockAge);
@@ -179,20 +184,21 @@ export function verifyResult(livePlan: Plan, result: OptimizeResult, opts: Verif
       const seedWindows = main.auditedRanOut ? windows : main.policy.windows;
       const f = bestFeasible(up, seedWindows, -Infinity, opts.auditBudget ?? 20000);
       evaluations += f.evaluations;
-      boundary = { probe, feasible: !f.proj.ranOut && f.proj.endTaxAdjustedReal >= legacy, endValue: f.proj.endTaxAdjustedReal };
+      boundary = { probe, feasible: !f.proj.ranOut && f.proj.endTaxAdjustedReal >= legacy && contractClean(f.proj, ownsConv), endValue: f.proj.endTaxAdjustedReal };
     } else if (result.goal === 'min-retirement-age' && result.solvedRetirementAge != null) {
       const probe = result.solvedRetirementAge - 1;
       const floorAge = Math.max(calendarYearAge(livePlan.personA.dob), 40);
       if (probe >= floorAge) {
         const earlier = shiftRetirementAge(livePlan, probe);
         // Seed: the shipped schedule, the new first year taxable-first, pre-59 pre-tax moved to Roth.
-        const seed = expandPerYear(policy, probe, householdPlanThroughAgeA(earlier)).map((w) =>
+        const seed = expandPerYear(policy, Math.min(probe, policyStartAge(earlier, policy)), householdPlanThroughAgeA(earlier)).map((w) =>
           w.fromAge < PRE_TAX_LOCK_AGE ? { ...w, pctRoth: w.pctRoth + w.pctTraditional, pctTraditional: 0 } : w);
         const f = bestFeasible(earlier, seed, PRE_TAX_LOCK_AGE, opts.auditBudget ?? 20000);
         evaluations += f.evaluations;
         const fl = floorScore(earlier, ownsConv, PRE_TAX_LOCK_AGE);
         evaluations += fl.evaluations;
-        boundary = { probe, feasible: !f.proj.ranOut || Number.isFinite(fl.score), endValue: Math.max(f.proj.ranOut ? -Infinity : f.proj.endTaxAdjustedReal, fl.score) };
+        const clean = !f.proj.ranOut && contractClean(f.proj, ownsConv, PRE_TAX_LOCK_AGE);
+        boundary = { probe, feasible: clean || Number.isFinite(fl.score), endValue: Math.max(clean ? f.proj.endTaxAdjustedReal : -Infinity, fl.score) };
       }
     }
   }

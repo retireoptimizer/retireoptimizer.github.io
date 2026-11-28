@@ -3,8 +3,11 @@
  *
  * The optimizer v2 improver reuses the audit's move ideas, so the scorecard judges results with
  * this frozen copy instead. Do not change it without review and an entry in redesign-plan §0.7:
- * weakening it would make every later "no regression" claim meaningless. The only change from the
- * source is the `shiftDeltas` option (the scorecard runs finer shifts than the audit default).
+ * weakening it would make every later "no regression" claim meaningless. Changes from the source:
+ *   - the `shiftDeltas` option (the scorecard runs finer shifts than the audit default);
+ *   - P5.5 (§0.7 2026-11-27): the policy is expanded from its earliest window (`policyStartAge`), so
+ *     windows before person A retires (a spouse already retired) are scored and audited; and a move
+ *     is adopted only when its projection keeps the contract (`contractClean`).
  */
 import type { Plan } from '../../../schemas/plan';
 import type { BlendPolicy, BlendWindow } from '../../blendPolicy';
@@ -122,6 +125,19 @@ export function expandPerYear(policy: BlendPolicy, retireAge: number, planToAge:
   return out;
 }
 
+/** First age the policy covers: person A's retirement age, or an earlier window's age (the engine
+ *  converts and draws once either person is retired). P5.5. */
+export function policyStartAge(plan: Plan, policy: BlendPolicy): number {
+  return Math.min(plan.personA.retirementAge, ...policy.windows.map((w) => w.fromAge));
+}
+
+/** The optimizer contract on a projection (copied from the scorecard's contract checks, not
+ *  imported): no conversion and Roth draw in the same year when the policy owns conversions, and
+ *  no pre-tax draw before `lockAge` (Earliest Retire). P5.5. */
+export function contractClean(p: ProjectionResult, ownsConv: boolean, lockAge = -Infinity): boolean {
+  return !p.rows.some((r) => (ownsConv && r.rothConv > 1 && r.wdRth > 1) || (r.ageA < lockAge && r.netSpend > 0 && r.wdTrd > 1));
+}
+
 /** Size of the probe used to measure a year's marginal rate (today's $). */
 const RATE_PROBE = 1000;
 
@@ -141,7 +157,7 @@ export interface MarginalRates { up?: number; down?: number; }
  * ACA subsidy taper and IRMAA. The probe uses the year's conversion when the policy owns it, else a
  * pre-tax draw displacing Roth, then taxable. A direction with no lever is left undefined.
  */
-function measureRates(windows: BlendWindow[], proj: ProjectionResult, retireAge: number, project: Project): Map<number, MarginalRates> {
+function measureRates(windows: BlendWindow[], proj: ProjectionResult, startAge: number, project: Project): Map<number, MarginalRates> {
   const rates = new Map<number, MarginalRates>();
   const rowAt = (p: ProjectionResult, age: number) => p.rows.find((r) => r.ageA === age);
   const cost = (p: ProjectionResult, age: number) => {
@@ -150,7 +166,7 @@ function measureRates(windows: BlendWindow[], proj: ProjectionResult, retireAge:
   };
   const base = new Map<number, number>();
   for (let i = 0; i < windows.length; i++) {
-    const age = retireAge + i;
+    const age = startAge + i;
     const r = rowAt(proj, age);
     if (!r) continue;
     base.set(age, cost(proj, age));
@@ -176,12 +192,12 @@ function measureRates(windows: BlendWindow[], proj: ProjectionResult, retireAge:
   return rates;
 }
 
-/** Measured marginal rates per retirement year for a policy (see measureRates). */
+/** Measured marginal rates per policy year for a policy (see measureRates). */
 export function effectiveMarginalRates(plan: Plan, policy: BlendPolicy): Map<number, MarginalRates> {
-  const retireAge = plan.personA.retirementAge;
-  const windows = expandPerYear(policy, retireAge, householdPlanThroughAgeA(plan));
+  const startAge = policyStartAge(plan, policy);
+  const windows = expandPerYear(policy, startAge, householdPlanThroughAgeA(plan));
   const project: Project = (w) => runProjection(plan, { policy: { windows: w, source: 'optimizer' } });
-  return measureRates(windows, project(windows), retireAge, project);
+  return measureRates(windows, project(windows), startAge, project);
 }
 
 /** Pairs (high, low) where taking ordinary income out of year `high` saves more than putting it
@@ -261,7 +277,7 @@ export function auditPolicy(plan: Plan, policy: BlendPolicy, opts: AuditOptions 
   const maxRounds = opts.maxRounds ?? 12;
   const lockAge = opts.lockPreTaxBeforeAge ?? -Infinity;
 
-  const retireAge = plan.personA.retirementAge;
+  const startAge = policyStartAge(plan, policy);
   const planToAge = householdPlanThroughAgeA(plan);
 
   let evaluations = 0;
@@ -271,12 +287,13 @@ export function auditPolicy(plan: Plan, policy: BlendPolicy, opts: AuditOptions 
   };
   const budgetLeft = () => evaluations < maxEvaluations;
 
-  let windows = expandPerYear(policy, retireAge, planToAge);
+  let windows = expandPerYear(policy, startAge, planToAge);
   const inputWindows = windows;
+  const ownsAny = windows.some((w) => w.convAmt != null);
   let proj = project(windows);
   const baseScore = score(proj);
   const baseRanOut = proj.ranOut;
-  const baseInversions = bracketInversions(measureRates(windows, proj, retireAge, project));
+  const baseInversions = bracketInversions(measureRates(windows, proj, startAge, project));
   let best = baseScore;
   const moves: AuditMove[] = [];
   const gainByKind: Record<AuditMoveKind, number> = { anchor: 0, shift: 0, polish: 0 };
@@ -289,6 +306,7 @@ export function auditPolicy(plan: Plan, policy: BlendPolicy, opts: AuditOptions 
     if (!budgetLeft()) return false;
     if (cand.some((w, i) => w.fromAge < lockAge && w.pctTraditional > inputWindows[i].pctTraditional + 1e-9)) return false;
     const p = project(cand);
+    if (!contractClean(p, ownsAny, lockAge)) return false;
     const s = score(p);
     const better = proj.ranOut && !p.ranOut ? true : (!p.ranOut || proj.ranOut) && s > best + minGain;
     if (!better) return false;
@@ -305,7 +323,7 @@ export function auditPolicy(plan: Plan, policy: BlendPolicy, opts: AuditOptions 
    *  pre-tax draw is not exactly 1:1 (tax gross-up, SS taxability), so correct up to 3 times using
    *  the trial projection's own row before scoring. */
   const anchorYear = (i: number, anchor: Anchor, lever: 'conv' | Bucket): boolean => {
-    const age = retireAge + i;
+    const age = startAge + i;
     let cand = windows;
     let row = rowAt(proj, age);
     if (!row) return false;
@@ -336,7 +354,7 @@ export function auditPolicy(plan: Plan, policy: BlendPolicy, opts: AuditOptions 
   const runAnchors = (): boolean => {
     let improved = false;
     for (let i = 0; i < windows.length && budgetLeft(); i++) {
-      const row = rowAt(proj, retireAge + i);
+      const row = rowAt(proj, startAge + i);
       if (!row || row.begTraditional < 1000) continue;
       for (const a of anchorsFor(plan, row)) {
         if (ownsConv(i) && anchorYear(i, a, 'conv')) improved = true;
@@ -349,11 +367,11 @@ export function auditPolicy(plan: Plan, policy: BlendPolicy, opts: AuditOptions 
   const SHIFT_DELTAS = opts.shiftDeltas ?? [20000, 5000, 1000];
   const runShifts = (): boolean => {
     let improved = false;
-    const rates = measureRates(windows, proj, retireAge, project);
+    const rates = measureRates(windows, proj, startAge, project);
     const pairs: Array<[number, number, number]> = [];
     for (let i = 0; i < windows.length; i++) {
       for (let j = 0; j < windows.length; j++) {
-        const rateI = rates.get(retireAge + i)?.down, rateJ = rates.get(retireAge + j)?.up;
+        const rateI = rates.get(startAge + i)?.down, rateJ = rates.get(startAge + j)?.up;
         if (i === j || rateI === undefined || rateJ === undefined || Math.abs(i - j) > maxShiftDistance) continue;
         const diff = rateI - rateJ;
         if (diff > 0.005) pairs.push([i, j, diff]);
@@ -362,7 +380,7 @@ export function auditPolicy(plan: Plan, policy: BlendPolicy, opts: AuditOptions 
     pairs.sort((a, b) => b[2] - a[2] || a[0] - b[0] || a[1] - b[1]);
     for (const [i, j] of pairs) {
       if (!budgetLeft()) break;
-      const ageI = retireAge + i, ageJ = retireAge + j;
+      const ageI = startAge + i, ageJ = startAge + j;
       const ri = rowAt(proj, ageI), rj = rowAt(proj, ageJ);
       if (!ri || !rj) continue;
       const wdI = ri.wdTax + ri.wdTrd + ri.wdRth;
@@ -402,7 +420,7 @@ export function auditPolicy(plan: Plan, policy: BlendPolicy, opts: AuditOptions 
   const runPolish = (): boolean => {
     let improved = false;
     for (let i = 0; i < windows.length && budgetLeft(); i++) {
-      const age = retireAge + i;
+      const age = startAge + i;
       if (ownsConv(i)) {
         for (const d of CONV_STEPS) {
           const c = (windows[i].convAmt ?? 0) + d;
@@ -447,7 +465,7 @@ export function auditPolicy(plan: Plan, policy: BlendPolicy, opts: AuditOptions 
     policy: { windows, source: 'optimizer' },
     projection: proj,
     baseInversions,
-    auditedInversions: bracketInversions(measureRates(windows, proj, retireAge, project)),
+    auditedInversions: bracketInversions(measureRates(windows, proj, startAge, project)),
     evaluations,
     converged,
   };
