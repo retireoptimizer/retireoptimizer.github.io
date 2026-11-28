@@ -52,7 +52,7 @@ describe('Optimizer ↔ Projection coordination', () => {
       `Optimizer-reported endTaxAdjustedReal ${r.projection.endTaxAdjustedReal} does not match re-projection ${verify.endTaxAdjustedReal}`
     ).toBeCloseTo(r.projection.endTaxAdjustedReal, 0);
     expect(verify.endTaxAdjustedReal).toBeCloseTo(r.metric, 0);
-  }, 60_000);
+  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
 
   it('strict dominance: optimizer beats every preset baseline on tax-adjusted balance', () => {
     // The optimizer's policy space strictly subsumes the presets, so it should never lose
@@ -104,7 +104,7 @@ describe('Optimizer ↔ Projection coordination', () => {
     const applied = runProjection(planWithCustom, { policy: r.perYearPolicy });
     expect(applied.endTaxAdjustedReal).toBeCloseTo(r.projection.endTaxAdjustedReal, 0);
     expect(applied.lifetimeFedTax).toBeCloseTo(r.projection.lifetimeFedTax, -1);
-  }, 60_000);
+  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
 
   it('shipped policy never asks for a bucket that was exhausted all year', () => {
     // An exhausted bucket's percentage is a free variable: applyBlendPolicy clamps the draw to
@@ -146,7 +146,7 @@ describe('Optimizer ↔ Projection coordination', () => {
     // modelling that faithfully; the conv-roth-first-incoherent warning covers that case.
     assertNoRoundTrippedConversions(r.projection);
     assertNoConcurrentConversionAndRothDraw(r.projection);
-  }, 60_000);
+  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
 
   it('round-trip collapse leaves no residual Roth draw in any conversion year', () => {
     // Regression: the collapse originally adjusted pctRoth by subtracting roundTrip/totalWD, but
@@ -222,7 +222,7 @@ describe('Custom BlendPolicy ↔ Projection', () => {
     const projA = runProjection(plan, { policy: opt.perYearPolicy });
     const projB = runProjection(plan, { policy: manualPolicy });
     expect(JSON.stringify(projA.rows)).toBe(JSON.stringify(projB.rows));
-  }, 60_000);
+  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
 
   it('rowsToSeed carries the realized conversion schedule, not convAmt: 0', () => {
     // Regression: rowsToSeed hardcoded convAmt: 0 in both branches. Competitors 4–8 screen each
@@ -348,7 +348,7 @@ describe('conversion.optimize gate', () => {
       expect(w.convAmt, `window ${w.fromAge}-${w.toAge} convAmt must be undefined`).toBeUndefined();
     }
     expect(r.projection.lifetimeConversion).toBe(0);
-  }, 60_000);
+  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
 
   it('optimizeConversions=false, mode=bracket-fill → conversions follow the mode', () => {
     // When optimize=false, the optimizer must NOT set explicit convAmt on any window
@@ -366,7 +366,7 @@ describe('conversion.optimize gate', () => {
     // Withdrawals still optimized: end balance beats the all-taxable, mode-driven baseline.
     const baseline = runProjection(plan); // no policy → all-taxable withdrawals + same mode conversions
     expect(r.projection.endTotalReal).toBeGreaterThanOrEqual(baseline.endTotalReal - 1);
-  }, 60_000);
+  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
 
   it('optimizeConversions=true (default) → optimizer populates numeric convAmt', () => {
     // An all-pre-tax couple, where conversions clearly pay; on samplePlan they gain too little to pass the
@@ -388,7 +388,7 @@ describe('conversion.optimize gate', () => {
     const applied = applyResultToPlan(plan, r);
     const verify = runProjection(applied);
     expect(verify.endTotalReal).toBeCloseTo(r.projection.endTotalReal, 0);
-  }, 60_000);
+  }, 120_000); // v2 samplePlan ~60 s in process (P5.2)
 });
 
 describe('Monte Carlo basic sanity', () => {
