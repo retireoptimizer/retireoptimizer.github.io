@@ -12,6 +12,7 @@ import { pillStyle, selectPillStyle, editLinkStyle } from './strategy/pillStyles
 import Chk from './strategy/Chk';
 import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../engine/taxConstants';
 import { GOAL_LABELS as GOAL_SHORT_LABELS } from '../engine/goalLabels';
+import { engineOverride } from '../engine/engineOverride';
 
 const inlineLabelStyle: React.CSSProperties = {
   fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1,
@@ -26,6 +27,10 @@ export default function StrategyChooser() {
   const setPendingPlan = useOptimizerStore((s) => s.setPendingPlan);
   const setPendingGoal = useOptimizerStore((s) => s.setPendingGoal);
   const pendingPlan = useOptimizerStore((s) => s.pendingPlan);
+  const lastRun = useOptimizerStore((s) => s.result);
+  // Dev / RC engine switch (?optimizer=v1|v2, §9.1): name the engine behind the last run.
+  const switchEngine = engineOverride();
+  const lastEngine = lastRun && 'engine' in lastRun ? String(lastRun.engine) : null;
 
   const [sheetMode, setSheetMode] = useState<null | 'blend' | 'conversion' | 'chart'>(null);
   const [optimizing, setOptimizing] = useState(false);
@@ -189,6 +194,11 @@ export default function StrategyChooser() {
                 </button>
                 {stale && (
                   <div style={{ fontSize: 11, color: 'var(--warning)', fontWeight: 600 }}>Your plan changed. Re-optimize to update the strategy.</div>
+                )}
+                {switchEngine && (
+                  <div data-testid="engine-switch" style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+                    ?optimizer={switchEngine}{lastEngine ? ` · last run: engine ${lastEngine}` : ''}
+                  </div>
                 )}
               </div>
 

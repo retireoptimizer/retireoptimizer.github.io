@@ -6,6 +6,7 @@ import type { UserGoal } from '../engine/recommender';
 import type { OptimizeWorkerOptions } from '../engine/worker';
 import { optimizerView, applyResult } from '../engine/strategy/savedPlan';
 import { getEngineWorker } from '../engine/workerClient';
+import { engineOverride } from '../engine/engineOverride';
 import { usePlanStore, type StrategySlot } from './usePlanStore';
 import { useOptimizerStore } from './useOptimizerStore';
 import { useWhatIfStore } from './useWhatIfStore';
@@ -86,8 +87,16 @@ export function discardPending(): void {
   if (savedGoal && savedGoal !== plan.strategy.optimizer.goal) usePlanStore.getState().editOptimizer({ goal: savedGoal });
 }
 
-const workerOptimize: OptimizeFn = (plan, goal, options, onProgress) =>
-  getEngineWorker().optimize(plan, goal, options, onProgress ? Comlink.proxy(onProgress) : undefined);
+/** The worker call. `?optimizer=v1|v2` (dev / RC builds, `engineOverride`) picks the engine of a
+ *  run that names none; those runs log the engine and wall time. */
+const workerOptimize: OptimizeFn = async (plan, goal, options, onProgress) => {
+  const engine = options.engine ?? engineOverride();
+  if (!engine) return getEngineWorker().optimize(plan, goal, options, onProgress ? Comlink.proxy(onProgress) : undefined);
+  const t0 = performance.now();
+  const result = await getEngineWorker().optimize(plan, goal, { ...options, engine }, onProgress ? Comlink.proxy(onProgress) : undefined);
+  console.info(`[optimizer] engine ${result.engine} · ${goal} · ${Math.round((performance.now() - t0) / 100) / 10} s`);
+  return result;
+};
 
 /** The one way to run the optimizer. Every caller gets the same apply rule (see applyRule).
  *  A Monte Carlo run returns a preview and leaves the plan and pending result alone. */
