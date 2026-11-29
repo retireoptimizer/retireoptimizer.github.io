@@ -1,15 +1,15 @@
 /** Node worker pool for v2's seed improves (P3.4 D3: parallel seeds), an `ImproveRunner` for
  *  `solveParallel`; its `passes` runs the solve's second LP chain on worker 0 and its `solve` a
- *  whole solve (Max End's speculative baseline) on worker 1 (P5.10). Jobs go to the next free
- *  worker; results are stored by job index, so the solve's output is the same as `solve`'s for any pool size or scheduling. The worker entry is bundled
+ *  whole solve (Max End's speculative baseline) on worker 1 (P5.10). Scheduling and protocol are
+ *  `optimizer2/pool/protocol.ts`, shared with the browser pool (P6.1a). The worker entry is bundled
  *  once per process with Vite (SSR, every dependency inlined) because Node cannot load the
- *  engine's extensionless TypeScript imports directly. The browser pool is separate (P6). */
+ *  engine's extensionless TypeScript imports directly. */
 import { mkdirSync, mkdtempSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { build } from 'vite';
-import type { ImproveOutcome, ImproveRunner, PassOutcome, PassRunner, SolveResult, SolveRunner } from '../optimizer2/core/solve';
-import type { ImproveMessage } from './improveWorker';
+import type { ImproveRunner } from '../optimizer2/core/solve';
+import { poolRunner, type PoolEndpoint } from '../optimizer2/pool/protocol';
 
 let bundled: Promise<string> | null = null;
 
@@ -34,52 +34,17 @@ function workerFile(): Promise<string> {
 
 export interface ImprovePool { runner: ImproveRunner; size: number; close(): Promise<void> }
 
+const endpoint = (w: Worker): PoolEndpoint => ({
+  post: (m) => w.postMessage(m),
+  listen: (onReply, onError) => {
+    w.on('message', onReply);
+    w.on('error', onError);
+    return () => { w.off('message', onReply); w.off('error', onError); };
+  },
+});
+
 export async function createImprovePool(size: number): Promise<ImprovePool> {
   const file = await workerFile();
   const workers = Array.from({ length: size }, () => new Worker(file));
-  let calls = 0;
-  const improveRunner = (...[plan, jobs, onDone]: Parameters<ImproveRunner>) => new Promise<ImproveOutcome[]>((resolveAll, reject) => {
-    const call = ++calls;
-    const out: ImproveOutcome[] = new Array(jobs.length);
-    let next = 0, finished = 0;
-    if (!jobs.length) { resolveAll(out); return; }
-    const now = Date.now();
-    const feed = (w: Worker) => {
-      if (next >= jobs.length) return;
-      const k = next++;
-      w.postMessage({ kind: 'improve', call, k, plan, job: jobs[k], now } satisfies ImproveMessage);
-    };
-    const cleanup = () => workers.forEach((w) => { w.off('message', onMessage.get(w)!); w.off('error', reject); });
-    const onMessage = new Map<Worker, (m: { call: number; k: number } & ImproveOutcome) => void>();
-    for (const w of workers) {
-      const h = ({ call: c, k, result, seconds }: { call: number; k: number } & ImproveOutcome) => {
-        if (c !== call) return;
-        out[k] = { result, seconds };
-        onDone?.(k);
-        if (++finished === jobs.length) { cleanup(); resolveAll(out); } else feed(w);
-      };
-      onMessage.set(w, h);
-      w.on('message', h);
-      w.once('error', reject);
-      feed(w);
-    }
-  });
-  /** One message to worker `i`, answered by `outcome`. */
-  const one = <T>(i: number, msg: (call: number) => ImproveMessage) => new Promise<T>((resolveOne, reject) => {
-    const call = ++calls;
-    const w = workers[i];
-    const h = (m: { call: number; outcome: T }) => {
-      if (m.call !== call) return;
-      w.off('message', h); w.off('error', reject);
-      resolveOne(m.outcome);
-    };
-    w.on('message', h);
-    w.once('error', reject);
-    w.postMessage(msg(call));
-  });
-  const passes: PassRunner = (plan, job) => one<PassOutcome>(0, (call) => ({ kind: 'passes', call, plan, job, now: Date.now() }));
-  const solve: SolveRunner = (plan, opts, lp) =>
-    one<SolveResult>(Math.min(1, size - 1), (call) => ({ kind: 'solve', call, plan, opts, lp, now: Date.now() }));
-  const runner: ImproveRunner = Object.assign(improveRunner, { passes, solve });
-  return { runner, size, close: async () => { await Promise.all(workers.map((w) => w.terminate())); } };
+  return { runner: poolRunner(workers.map(endpoint)), size, close: async () => { await Promise.all(workers.map((w) => w.terminate())); } };
 }

@@ -2,11 +2,12 @@
 import * as Comlink from 'comlink';
 import type { Plan } from '../schemas/plan';
 import { runMonteCarlo, runHistoricalSweep, type MonteCarloOptions, type MonteCarloResult, type HistoricalSweepResult } from './monteCarlo';
-import { optimizeWith, prepareEngine, type Engine, type EngineResult } from './optimizeEngine';
+import { optimizeWith, optimizeWithParallel, prepareEngine, resolveEngine, type Engine, type EngineOptions, type EngineResult } from './optimizeEngine';
 import { previewAllPresets, type PresetPreviewResult } from './presetPreview';
 import type { UserGoal } from './recommender';
 import { loadHighs, setHighsLoader, solveLp } from './optimizer2/propose/lp/solve';
 import { browserHighsLoader } from './optimizer2/propose/lp/highsBrowser';
+import { createBrowserPool, poolSize, type BrowserPool } from './optimizer2/pool/browserPool';
 // Asset URLs only: the HiGHS glue and wasm are fetched on the first LP solve, never bundled here.
 import highsGlueUrl from 'highs?url';
 import highsWasmUrl from 'highs/runtime?url';
@@ -22,6 +23,9 @@ export interface OptimizeWorkerOptions {
   mcSeed?: number;
   /** Optimizer engine (P4.5, internal). Absent = `DEFAULT_ENGINE`. */
   engine?: Engine;
+  /** v2 on the improve pool (P6.1a, internal). Absent = true; false runs v2 in process (same
+   *  result; dev timing / equality checks). */
+  pool?: boolean;
 }
 
 export interface EngineWorkerAPI {
@@ -43,6 +47,35 @@ export interface EngineWorkerAPI {
 let assetBase: string | null = null;
 setHighsLoader(browserHighsLoader(highsGlueUrl, highsWasmUrl, () => assetBase ?? self.location.href));
 
+/** The improve pool, created on the first v2 run and kept (`null`: none, run in process). */
+let pool: BrowserPool | null | undefined;
+function improvePool(): BrowserPool | null {
+  if (pool === undefined) {
+    try {
+      pool = createBrowserPool(poolSize(self.navigator.hardwareConcurrency), assetBase ?? self.location.href);
+    } catch (err) {
+      console.warn('[engine] improve pool unavailable, v2 runs in process:', err);
+      pool = null;
+    }
+  }
+  return pool;
+}
+
+/** v2 on the pool when there is one; a pool failure falls back to in process for this and later
+ *  runs (the result is the same either way). */
+async function optimizeV2(plan: Plan, goal: UserGoal, opts: EngineOptions, usePool: boolean): Promise<EngineResult> {
+  const p = usePool ? improvePool() : null;
+  if (!p) return optimizeWith(plan, goal, opts);
+  try {
+    return await optimizeWithParallel(plan, goal, opts, p.runner);
+  } catch (err) {
+    console.error('[engine] improve pool failed, re-running in process:', err);
+    p.dispose();
+    pool = null;
+    return optimizeWith(plan, goal, opts);
+  }
+}
+
 const api: EngineWorkerAPI = {
   monteCarlo(plan, opts) {
     return runMonteCarlo(plan, opts);
@@ -52,7 +85,7 @@ const api: EngineWorkerAPI = {
   },
   async optimize(plan, goal, options, onProgress) {
     await prepareEngine(options ?? {});
-    return optimizeWith(plan, goal, {
+    const opts: EngineOptions = {
       engine: options?.engine,
       useNelderMead: options?.useNelderMead,
       thorough: options?.thorough,
@@ -61,11 +94,13 @@ const api: EngineWorkerAPI = {
       mcPosture: options?.mcPosture,
       mcSeed: options?.mcSeed,
       onProgress: onProgress ? (frac, msg) => onProgress(frac, msg) : undefined,
-    });
+    };
+    return resolveEngine(opts) === 'v2' ? optimizeV2(plan, goal, opts, options?.pool !== false) : optimizeWith(plan, goal, opts);
   },
   previewPresets(plan) {
     return previewAllPresets(plan);
   },
+
   configureAssets(baseUrl) {
     assetBase = baseUrl;
   },
