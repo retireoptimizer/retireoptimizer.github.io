@@ -20,7 +20,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Phase | 7 — release (§10). Phase 6 exited 2026-11-29 (P6.1–P6.5 ✅; UAT 45/45 pass / accepted) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
 | Last updated | 2026-11-29 |
-| Next action | Phase 7 (plan §10): P7.1 RC1 — pre-RC checks, then Release N with you (`phase7-session-prompt.md`). P6.5 ✅ 2026-11-29 (45/45 rows pass / accepted) |
+| Next action | P7.0 pre-59½ rule across goals (moved from §11 item 2, your call), then P7.1 RC1 and P7.2 Release N (`phase7-session-prompt.md`). P6.5 ✅ 2026-11-29 (45/45 rows pass / accepted) |
 | Blockers | None. G9 browser ✅ under D15 (Max End 1.84× ratio waived at N; p95 36.2 s, 0 breaches). D3 passes in Node on all goals (`phase4-timing-pool4.md`). G4 v2 full 207/244 under the amended rule (P5.7, §0.7 2026-11-28): Earliest Retire 25 class A fails (P5.8), Max End 11 small (≤ 0.16 %), S Max Spending boundary open (+$500). G5 ✅. G6 / G7 unmeasured for v2 (P5.9, core). G10: v1 fallback accepted at Release N (D13). Browser improve pool before P6.2 (D14). v1 verifier numbers pre-P5.5 (your call 2026-11-28) |
 
 ### 0.2 Tasks
@@ -79,6 +79,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | P6.4 | Browser timing table | 9.3 | `uat/signoff.md` timing columns | ✅ | `aaa7e7a`; `uat/signoff.md` (metrics + timing, 44 pairs), `phase6/p6.4-browser-timing.md` | 2026-11-29. Table done; **G9 browser: Max End fails D3** (median per-run v2 / v1 1.84× vs 1.02×; p95 36.2 vs 20.9 s; 0 cap breaches, slowest v2 43.5 s); MS 0.55× ✅, ER 0.20× ✅. RC build `0f7bb94`, pool 4, warm-up then v1 → v2 back to back per pair. Results identical to Node where a corpus run exists; v2 ME better on 14/16, equal 2. D15 (your call): browser ME judged by cap + p95 ≤ 60 s → G9 browser ✅. D16: separate asset (P6.4a) |
 | P6.4a | Pool worker as a separate asset fetched into a blob URL on the first v2 run (D16) | 9.3 | `check:bundle`, main chunk before / after, browser pool run equal to in process | ✅ | `760e608`; `phase6/p6.4-browser-timing.md` § Bundle; `browserPool.test.ts` | 2026-11-29. `poolWorkerSpawner.ts` (`?worker&url` → fetch text → blob URL on the first v2 run; dev `?worker`); single-file build aliased to `poolWorkerSpawner.inline.ts` (relative URL in a blob worker throws; one file has no assets). RC main chunk 1,759.3 → 1,334.5 KB (gzip 520 → 408 KB), pool worker 173.9 KB asset; single-file unchanged (16,686.8 KB). Pool = in process JSON-identical in RC (U1 ME), dev (U1 ER), single-file RC (U1 ER); no console warnings |
 | P6.5 | UAT sign-off by you | 9.4 | `uat/signoff.md` all rows pass/accepted | ✅ | `c40827b`, `5114458`, `4a457fa`, `90cef3d`; `uat/signoff.md` | owner: you. 2026-11-29, all 45 rows your calls: 44 pass, 1 accepted (U11b MS: browser −$104 within G2, Node boundary open = known S MS G4 item). Evidence in each row's notes (Node dumps: per-year rows, measured rates, verifier; browser RC build for runtime checks; U13 MC via the RC UI). Side findings, all accepted in §0.5: browser ≠ Node in the last ULP of `Math.pow` / `exp` / `log` (U5), which can move v2 between MS basins (U7, S / U11b) → §11 item 5 (MS restart, §0.7). U10: bracket-fill conversion amounts follow withdrawals by design (manual-schedule variant identical on both engines). U12: v2 deterministic within a runtime on all goals (browser and Node) |
+| P7.0 | Pre-59½ rule consistent across goals (moved from §11 item 2, before RC1) | 11 (item 2), 8.2 | your call on the approach; contract check + verifier for all goals; affected scorecard runs and UAT rows re-checked | ⬜ | | Your call 2026-11-29: address before the merge. Today: the projection does not model the 10% early-withdrawal penalty; the pre-59 lock (age 59, Person A's age) applies to Earliest Retire only (v1 clamp `optimizer.ts:1703`, v2 `earliestRetire.ts` `LOCK_AGE`, verifier `PRE_TAX_LOCK_AGE`, `metrics.ts` `pre-59-pre-tax`), so Max End / Max Spending draw pre-tax before 59½ penalty-free (e.g. U7 at 45–58). Options in `phase7-session-prompt.md` |
 | P7.1 | RC1: v2 default behind switch, e2e green, scorecard + sign-off attached | 10 | tag / commit | ⬜ | | |
 | P7.2 | Release N: local merge `optimizer-v2` → `main` (no PR), v2 default, release notes | 10 | merge commit on `main` | ⬜ | | push is your call |
 | P7.3 | Release N+1: delete v1 code and the `test:opt:engines` script | 10 | commit | ⬜ | | |
@@ -232,6 +233,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | 2026-11-29 (17) | P6.5 🟨 | U12 with you: 3 rows pass (imports stale; v2 twice identical in browser and Node on all goals; ±0.5% spend keeps the shape, ER −0.5% legitimately moves to 53) | U13 |
 | 2026-11-29 (18) | P6.5 🟨 | U13 with you: 4 rows pass (ER now +$4.7K vs v1; MC-aware via the RC UI: `?optimizer=v2` logs engine v1, 93.3% → 93.4%, identical to `?optimizer=v1`) | U14 |
 | 2026-11-29 (19) | P6.5 ✅ | U14 with you: 3 rows pass (ME tie by construction at $851,000; MS legacy target met exactly; ER current-age floor 66). Sign-off complete: 44 pass + 1 accepted. Throwaway UAT test files deleted | P7.1 (`phase7-session-prompt.md`) |
+| 2026-11-29 (20) | P7.0 (new) | Your call: pre-59½ consistency (§11 item 2) before the merge → P7.0 ahead of RC1 (§0.7); prompt rewritten to start there | P7.0 (`phase7-session-prompt.md`) |
 
 ### 0.7 Plan change log
 
@@ -265,6 +267,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | 2026-11-29 | 0.3 D3, D15, 3 (D3), 8.1 G9 | Browser Max End at Release N is judged by the per-case cap max(1.2× v1, 60 s) and p95 v2 ≤ 60 s; the median-ratio and p95-vs-v1 criteria do not apply to it. Node (all goals) and browser MS / ER keep D3 as written | P6.4: UAT pack browser ME 1.84× / p95 36.2 vs 20.9 s (v1's JS runs relatively faster in the page than v2's wasm LP + pool); v2 never worse on ME, slowest 43.5 s. Your call 2026-11-29 |
 | 2026-11-29 | 11 (item 5), 0.5 | Later candidate after cut-over: Max Spending restart when the leftover is far above zero. Cross-runtime result differences (browser vs Node, last-ULP `Math.*`) recorded as a known property; they can move v2 between basins (U7 MS ±$359/yr), so Node predicts the browser within the G2 tolerance, not to the dollar | P6.5 U5 / U7; your calls 2026-11-29 |
 | 2026-11-29 | 11 (item 5), 0.5 | Item 5 trigger widened: leftover far above zero **or** boundary open. §0.5 row added for the S Max Spending G4 boundary item (open since P5.7, no row until now) | P6.5 U11b; your call 2026-11-29 |
+| 2026-11-29 | 11 (item 2), 0.2 P7.0 (new), 10 | Pre-59½ consistency moves from after cut-over to before RC1 (P7.0). Approach (optimizer-side lock vs modeled penalty vs hybrid) still open: your call at the start of P7.0 | Your call after P6.5: address it before the merge |
 | 2026-11-27 | 4.4, P5.5 (new) | Frozen verifier reviewed and changed (option (b)): (1) policies are expanded and audited from their earliest window, not from person A's retirement age (v2 converts while only the spouse is retired); (2) the audit adopts a move, and the floor and boundary checks count a policy, only when its projection passes the contract: no conversion + Roth draw in one year when the policy owns conversions, no pre-tax draw before the lock age (Earliest Retire). The gap becomes "best contract-clean policy found − metric". v1 results that already break the contract (G3 triage) get gap ≈ 0 from a dirty base | P5.3: on v2 the frozen verifier scored K-owned on a different policy ($1.345M vs metric $1.724M) and reached B-owned / Z65 gains and B-owned's "feasible at 54" only through round-trips and pre-59 draws; your call |
 | 2026-11-14 | P2.3s (new) | Solve-time spike (warm start + trust region) inserted before P2.4 | Free-mode MILP over 20 s on 10/19 plans vs spec G4 ≤ 5 s; your call at the P2.3 check-in |
 
@@ -615,8 +618,9 @@ Rollback: flip `DEFAULT_ENGINE` back to `v1` (one-line change) while v1 exists.
 
 1. **F10 explanations** — single-filer ceilings, "optimizer chose zero" text, measured marginal rates in the Why column. Can
    start in parallel with Phase 4 (UI only).
-2. **Pre-59½ rule consistent across goals** — the lock (or a modeled 10% penalty) for Max End and Max Spending too. Changes
-   results for early retirees; golden CSVs must not regenerate, so penalty modeling needs a gated engine flag.
+2. **Pre-59½ rule consistent across goals** — moved before Release N as P7.0 (your call 2026-11-29, §0.7). The lock (or a
+   modeled 10% penalty) for Max End and Max Spending too. Changes results for early retirees; golden CSVs must not
+   regenerate, so penalty modeling needs a gated engine flag.
 3. **End-balance haircut** — state tax in the haircut, default heir rate.
 4. **Parallel seeds** across 2–4 workers if runtime is tight.
 5. **Max Spending restart** — when the shipped MS result ends far above zero (U7 in Node: $60K at +$500 infeasible)
