@@ -198,3 +198,36 @@ median v2 / v1 today 0.977×; the middle of the distribution is sparse: … 0.97
 
 The extra passes on the 7 winning runs (10–36 s) push ~7 runs across the sparse middle. Pass 1 alone keeps D3 but
 leaves K-owned at ≈ $1,729,353 + improve vs the G6 bar $1,729,933 (best start $1,730,106 − $173): likely still short.
+
+### P5.10 option A — built and measured (2026-11-28)
+
+Your call: option A. `SolveOptions.secondReference` (step 4b in `core/solve.ts`): one LP pass from the best improved seed
+other than the reference, started before the main chain (on the pool's `passes` runner, HiGHS in pool workers; in
+process otherwise); improved with `lpBudget` when it beats the best by > $1; both candidates join only when the improved
+one beats the best by > min($250, 0.01 %). Max End's main solve only (baseline, Earliest Retire, Max Spending unchanged).
+
+**Max End full re-run** (verifier on, `--only` 89 runs, workers 2, nice 19, 38 min, in process): 0 errors, **0 worse**
+than P5.7, 11 better, 78 identical; G-C 244/244; G1 86/89 (the same 3 triaged); G4 ME 78 → 80/89 (full 219 → 221/244).
+
+| Run | Δ metric | verifier gap P5.7 → now |
+|---|---|---|
+| S-owned | +$5,815 | $596 → $12 |
+| K-owned | +$5,455 | $2,609 → $57 |
+| R-owned | +$3,984 | $1,125 → $2,312 |
+| T | +$2,388 | $568 → $84 |
+| H-owned | +$1,687 | $12 → $0 |
+| X-retirement-optimizer-2026-07-31 | +$1,600 | $111 → $433 |
+| J | +$1,498 | $221 → $0 |
+| T-owned | +$1,421 | $452 → $450 |
+| A-owned | +$728 | $356 → $300 |
+| X-fireopt-2026-05-29 | +$547 | $273 → $33 |
+| C-owned | +$443 | $437 → $0 |
+
+K-owned $1,729,553 vs the G6 bar $1,729,933 (best start $1,730,106 − $173): **G6 still fails by $380** (as predicted
+for pass 1 only). Ratchet: K-owned re-recorded (gap $2,609 → $57, cert inversions 2 → 32, as the G6 starts' policies).
+
+**D3, paired pool-4 re-time (Max End, 1 process, alone, `phase3-timing-pool4.md`):** outputs match the scorecard v1
+89/89, v2 89/89; v1 median 9.3 s / p95 48.3; v2 16.7 / 43.4; **per-run v2 / v1 median 1.09× → FAIL** (was 0.977× on
+2026-11-27); p95 pass; 0 per-case breaches. Cost by group (v2 s vs 2026-11-27, median): LP ran, no gain (59) +0.44 s;
+gained (11) +1.13 s; no LP (19) −0.02 s; v1 0.98× of its 2026-11-27 times. The 11 gainers sit in the sparse middle
+(their ratio 0.88× → 1.00×), so a ~1 s cost on them moves the median by 11 %: … 1.00 1.05 1.07 1.07 **1.09** 1.09 1.10 1.16 …
