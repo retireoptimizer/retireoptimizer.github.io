@@ -1,0 +1,125 @@
+{
+  "app": "retirement-optimizer",
+  "version": 1,
+  "exportedAt": "2026-06-15T12:00:00Z",
+  "planVersion": 38,
+  "plan": {
+    "personA": {
+      "name": "A",
+      "dob": "1971-03-01",
+      "retirementAge": 60,
+      "planThroughAge": 92,
+      "ssPIA": 36000,
+      "ssClaimAge": 70
+    },
+    "personB": {
+      "name": "B",
+      "dob": "1981-03-01",
+      "retirementAge": 50,
+      "planThroughAge": 92,
+      "ssPIA": 20000,
+      "ssClaimAge": 70
+    },
+    "assumptions": {
+      "taxableReturn": 0.07,
+      "taxableDivYield": 0,
+      "taxableQualifiedPct": 0.85,
+      "taxableExemptYield": 0,
+      "taxableExemptStatePct": 1,
+      "taxableDistributePct": 0,
+      "taxAdjOrdRate": 0.22,
+      "taxAdjLtcgRate": 0,
+      "tradReturn": 0.07,
+      "rothReturn": 0.07,
+      "inflation": 0.03,
+      "modelACA": false,
+      "acaHouseholdSize": 1,
+      "acaBenchmarkPremium": 0,
+      "acaNoSubsidy": false
+    },
+    "portfolio": {
+      "personA": {
+        "taxable": 120000,
+        "taxableBasis": 72000,
+        "traditional": 960000,
+        "roth": 120000,
+        "annualContribution": 25000,
+        "contribGrowth": {
+          "mode": "fixed",
+          "rate": 0.03
+        },
+        "contribSplit": {
+          "taxable": 0.3,
+          "traditional": 0.5,
+          "roth": 0.2
+        }
+      },
+      "personB": {
+        "taxable": 80000,
+        "taxableBasis": 48000,
+        "traditional": 640000,
+        "roth": 80000,
+        "annualContribution": 15000,
+        "contribGrowth": {
+          "mode": "fixed",
+          "rate": 0.03
+        },
+        "contribSplit": {
+          "taxable": 0.3,
+          "traditional": 0.5,
+          "roth": 0.2
+        }
+      }
+    },
+    "incomeStreams": [],
+    "lumpSumEvents": [],
+    "expenseStreams": [
+      {
+        "id": "core",
+        "description": "Core spending",
+        "whose": "Household",
+        "startAge": 60,
+        "end": {
+          "mode": "lastSurvivor"
+        },
+        "survivorPct": 0.75,
+        "annualAmount": 85000,
+        "inflationPct": {
+          "mode": "cpi"
+        }
+      }
+    ],
+    "state": "NY",
+    "goals": [],
+    "strategy": {
+      "active": "optimizer",
+      "manual": {
+        "preset": "taxfirst",
+        "withdrawalBracketCeiling": 100800,
+        "conversion": {
+          "mode": "off",
+          "startAge": 65,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": true
+      },
+      "optimizer": {
+        "goal": "max-end-balance",
+        "optimizerDecidesConversions": true,
+        "conversion": {
+          "mode": "off",
+          "startAge": 65,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": true,
+        "legacyTargetTaxAdjReal": 500000
+      }
+    }
+  }
+}
