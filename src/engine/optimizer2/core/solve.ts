@@ -10,8 +10,15 @@
  *     output stays f(plan, goal). Under a pre-tax lock the model holds it too (`lockAge`, P4.2).
  *     Skipped without HiGHS, or when every seed runs out (the model is infeasible there too).
  *  4. The LP's best realized pass is improved with `lpBudget` projections.
+ *  4b. With `secondReference` (Max End, P5.10): one LP pass from the best improved seed other than
+ *     the reference, run beside step 3 (on the pool's `passes` runner when there is one). A pass
+ *     from the strongest seed can realize below it at the node limit and stop the chain while
+ *     another seed's pass climbs. When its realized policy beats the best by > $1 it is improved
+ *     with `lpBudget`; both join the candidates only when the improved one beats the best by more
+ *     than canonicalize's loss budget, so the shipped result never moves for less.
  *  5. Best candidate: lock-respecting first, then not running out, then a strict gain > $1, in the
- *     fixed order above (raw seeds, improved seeds, LP, improved LP), so ties keep the earlier one.
+ *     fixed order above (raw seeds, improved seeds, LP, improved LP, second LP, its improve), so
+ *     ties keep the earlier one.
  *
  *  `plan` must already be `optimizerInput(plan)`. The engine is the only judge: every score is a
  *  projection's `endTaxAdjustedReal`. */
@@ -22,7 +29,7 @@ import { runProjection, type ProjectionResult } from '../../projection';
 import { improve, type ImproveOptions, type ImproveResult } from '../moves/improve';
 import { applyLock, seeds } from '../propose/seeds';
 import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
-import { linearizationPasses, type PassesOptions, type PassesStop } from '../propose/lp/passes';
+import { linearizationPasses, type PassesOptions, type PassesStop, type PassRecord } from '../propose/lp/passes';
 import { expandPerYear } from './years';
 
 export interface SolveOptions {
@@ -39,6 +46,8 @@ export interface SolveOptions {
   /** Projections for the LP proposal's improve. */
   lpBudget?: number;
   passes?: PassesOptions;
+  /** One LP pass from a second reference beside the main chain (step 4b, P5.10). Default false. */
+  secondReference?: boolean;
   /** Start from this policy instead of the seed set (G6, P5.9; scorecard only). Fitted to the plan's
    *  decision years, conversions as the plan owns them, the lock applied. */
   start?: BlendWindow[];
@@ -52,7 +61,7 @@ export interface SolveOptions {
 /** seedBudget = crude+'s audit budget (P1.3), so v2 never scores below crude+ on a seed it shares. */
 export const SOLVE_DEFAULTS = { seedBudget: 60000, gridSeeds: 3, gridBudget: 12000, lpBudget: 20000 };
 
-export type CandidateSource = `seed:${string}` | `improved:${string}` | 'lp' | 'improved:lp';
+export type CandidateSource = `seed:${string}` | `improved:${string}` | 'lp' | 'improved:lp' | 'lp2' | 'improved:lp2';
 
 export interface SolveCandidate {
   source: CandidateSource;
@@ -85,6 +94,8 @@ export interface SolveResult {
      *  no pass beat the reference. A bound on the model inside that pass's trust region at its
      *  linearization, only meaningful when `frozen` is empty (`certify.ts`). */
     bound?: number;
+    /** Step 4b: the second reference, its pass's engine score and whether it joined the candidates. */
+    second?: { reference: CandidateSource; score: number; ranOut: boolean; adopted: boolean; seconds: number };
   };
   /** Wall seconds per stage. */
   seconds: { seeds: number; lp: number; improveLp: number; total: number };
@@ -115,11 +126,33 @@ export interface ImproveOutcome {
   rounds?: Array<{ round: number; key: string; evaluations: number; score: number }>;
 }
 
-/** Runs the seed improves, results in job order (the solve's output never depends on scheduling).
- *  `onDone(k)` after each job finishes, in any order. */
-export type ImproveRunner = (plan: Plan, jobs: ImproveJob[], onDone?: (k: number) => void) => Promise<ImproveOutcome[]>;
+/** One LP chain from a reference (step 4b), self-contained so a worker with HiGHS can run it. */
+export interface PassJob { windows: BlendWindow[]; opts: PassesOptions }
 
-type Steps = Generator<ImproveJob[], SolveResult, ImproveOutcome[]>;
+/** What step 4b reads of `linearizationPasses`. */
+export interface PassOutcome {
+  best: { windows: BlendWindow[]; proj: ProjectionResult; score: number; ranOut: boolean; pass: number };
+  passes: PassRecord[];
+  seconds: number;
+}
+
+/** Runs one LP chain; the promise starts the work at once. */
+export type PassRunner = (plan: Plan, job: PassJob) => Promise<PassOutcome>;
+
+/** Runs the seed improves, results in job order (the solve's output never depends on scheduling).
+ *  `onDone(k)` after each job finishes, in any order. With `passes`, step 4b runs there, beside
+ *  the main chain; without it, in process. */
+export type ImproveRunner = ((plan: Plan, jobs: ImproveJob[], onDone?: (k: number) => void) => Promise<ImproveOutcome[]>) & { passes?: PassRunner };
+
+export function runPassJob(highs: Highs, plan: Plan, job: PassJob): PassOutcome {
+  const r = linearizationPasses(highs, plan, { windows: job.windows, source: 'optimizer' }, job.opts);
+  const b = r.best;
+  return { best: { windows: b.policy.windows, proj: b.proj, score: b.score, ranOut: b.ranOut, pass: b.pass }, passes: r.passes, seconds: r.seconds };
+}
+
+/** The solve asks its driver for the seed improves, to start step 4b's chain, and for its outcome. */
+type Request = { kind: 'improve'; jobs: ImproveJob[] } | { kind: 'spawn'; job: PassJob } | { kind: 'join' };
+type Steps = Generator<Request, SolveResult, ImproveOutcome[] | PassOutcome | undefined>;
 
 /** The solve with the seed improves done in process, one after the other. */
 export function solve(plan: Plan, opts: SolveOptions = {}): SolveResult {
@@ -127,7 +160,7 @@ export function solve(plan: Plan, opts: SolveOptions = {}): SolveResult {
   let lastFrac = -1;
   const progress = progressTicker(o, () => lastFrac, (f) => { lastFrac = f; });
   const steps = solveSteps(plan, o, progress);
-  const jobs = steps.next().value as ImproveJob[];
+  const jobs = (steps.next().value as Extract<Request, { kind: 'improve' }>).jobs;
   const outcomes = jobs.map((job, k) => {
     const at = STAGES[0] * (k / jobs.length), span = STAGES[0] / jobs.length;
     const rounds: NonNullable<ImproveOutcome['rounds']> = [];
@@ -139,7 +172,14 @@ export function solve(plan: Plan, opts: SolveOptions = {}): SolveResult {
     });
     return { result, seconds: (performance.now() - ti) / 1000, rounds };
   });
-  return steps.next(outcomes).value as SolveResult;
+  let pending: PassOutcome | undefined;
+  let r = steps.next(outcomes);
+  while (!r.done) {
+    const req = r.value;
+    if (req.kind === 'spawn') pending = runPassJob(o.highs!, plan, req.job);
+    r = steps.next(req.kind === 'join' ? pending : undefined);
+  }
+  return r.value;
 }
 
 /** The solve with the seed improves handed to `runner` (e.g. a worker pool). Same result as
@@ -149,10 +189,17 @@ export async function solveParallel(plan: Plan, runner: ImproveRunner, opts: Sol
   let lastFrac = -1;
   const progress = progressTicker(o, () => lastFrac, (f) => { lastFrac = f; });
   const steps = solveSteps(plan, o, progress);
-  const jobs = steps.next().value as ImproveJob[];
+  const jobs = (steps.next().value as Extract<Request, { kind: 'improve' }>).jobs;
   let done = 0;
   const outcomes = await runner(plan, jobs, () => progress(STAGES[0] * (++done / jobs.length), 'Improving starting points…'));
-  return steps.next(outcomes).value as SolveResult;
+  let pending: Promise<PassOutcome> | undefined;
+  let r = steps.next(outcomes);
+  while (!r.done) {
+    const req = r.value;
+    if (req.kind === 'spawn') pending = runner.passes ? runner.passes(plan, req.job) : Promise.resolve(runPassJob(o.highs!, plan, req.job));
+    r = steps.next(req.kind === 'join' ? await pending : undefined);
+  }
+  return r.value;
 }
 
 function progressTicker(o: SolveOptions, last: () => number, set: (f: number) => void) {
@@ -201,7 +248,7 @@ function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progre
     ...raw.filter((c) => !isGrid(c)).map((c) => [c, o.seedBudget] as const),
     ...grid.map((c) => [c, o.gridBudget] as const),
   ].map(([c, budget]) => ({ source: `improved:${c.source.slice('seed:'.length)}`, windows: c.windows, opts: jobOpts(budget) }));
-  const outcomes = yield jobs;
+  const outcomes = (yield { kind: 'improve', jobs }) as ImproveOutcome[];
   const improvedSeeds = jobs.map((j, k) => adopt(j.source, outcomes[k]));
   const tSeeds = performance.now();
 
@@ -209,9 +256,12 @@ function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progre
   const reference = pick(improvedSeeds.length ? improvedSeeds : raw);
   const lp: SolveResult['lp'] = { ran: false, seconds: 0 };
   let lpBest: SolveCandidate | null = null;
+  const passOpts = o.lockAge != null ? { ...o.passes, lockAge: o.lockAge } : o.passes;
+  // 4b. Second reference, started now so it runs beside the main chain.
+  const second = o.secondReference && o.highs && !reference.ranOut ? secondReference(improvedSeeds, reference) : undefined;
+  if (second) yield { kind: 'spawn', job: { windows: second.windows, opts: { ...passOpts, maxPasses: 1 } } };
   if (o.highs && !reference.ranOut) {
     progress(STAGES[0], 'Solving the tax model…');
-    const passOpts = o.lockAge != null ? { ...o.passes, lockAge: o.lockAge } : o.passes;
     const r = linearizationPasses(o.highs, plan, { windows: reference.windows, source: 'optimizer' }, passOpts);
     evaluations += 1 + r.passes.reduce((s, p) => s + p.realizeIters, 0);
     const boundPass = r.passes[r.best.pass > 0 ? r.best.pass - 1 : 0];
@@ -235,6 +285,28 @@ function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progre
     });
     adopt('improved:lp', { result, seconds: (performance.now() - ti) / 1000 });
   }
+
+  // 4b. Second reference: joined, improved when it beats the best, kept only beyond the budget.
+  if (second) {
+    const r2 = (yield { kind: 'join' }) as PassOutcome;
+    evaluations += 1 + r2.passes.reduce((s, p) => s + p.realizeIters, 0);
+    const cur = pick(cands);
+    const lp2: SolveCandidate = { source: 'lp2', windows: r2.best.windows, proj: r2.best.proj, score: r2.best.score, ranOut: r2.best.ranOut, valid: lockHolds(r2.best.proj, o.lockAge) };
+    let adopted = false;
+    if (r2.best.pass > 0 && lp2.valid && better(lp2, cur)) {
+      const ti = performance.now();
+      const result = improve(plan, expandPerYearPolicy(plan, lp2.windows), jobOpts(o.lpBudget));
+      evaluations += result.evaluations;
+      const imp: SolveCandidate = { source: 'improved:lp2', windows: result.windows, proj: result.proj, score: result.score, ranOut: result.ranOut, valid: lockHolds(result.proj, o.lockAge) };
+      if (imp.valid && !imp.ranOut && imp.score > cur.score + canonBudget(cur.score)) {
+        adopted = true;
+        add(lp2);
+        o.onImprove?.('improved:lp2', result, [], (performance.now() - ti) / 1000);
+        add(imp, { evaluations: result.evaluations, converged: result.converged });
+      }
+    }
+    lp.second = { reference: second.source, score: r2.best.score, ranOut: r2.best.ranOut, adopted, seconds: r2.seconds };
+  }
   const tEnd = performance.now();
   progress(1, 'Done');
 
@@ -242,6 +314,19 @@ function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progre
     best: pick(cands), candidates: summaries, pool: cands, evaluations, lp,
     seconds: { seeds: (tSeeds - t0) / 1000, lp: (tLp - tSeeds) / 1000, improveLp: (tEnd - tLp) / 1000, total: (tEnd - t0) / 1000 },
   };
+}
+
+/** Canonicalize's total loss budget (`canonicalize.ts` `lossBudget`, not imported: it imports this
+ *  module): step 4b's candidates must beat the best by more than canonicalize can take back. */
+const canonBudget = (metric: number): number => Math.min(250, Math.abs(metric) * 1e-4);
+
+/** Step 4b's reference: the best improved seed other than `reference` (lock-respecting, funded), or
+ *  none when it is the same policy. */
+function secondReference(improved: SolveCandidate[], reference: SolveCandidate): SolveCandidate | undefined {
+  const rest = improved.filter((c) => c !== reference && c.valid && !c.ranOut);
+  if (!rest.length) return undefined;
+  const next = rest.reduce((b, c) => (better(c, b) ? c : b));
+  return JSON.stringify(next.windows) === JSON.stringify(reference.windows) ? undefined : next;
 }
 
 /** A caller's start policy as a seed at `plan`. */

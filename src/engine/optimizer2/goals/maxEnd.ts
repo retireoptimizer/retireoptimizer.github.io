@@ -1,7 +1,7 @@
 /** v2 Max End Balance (redesign §7.3, P4.3): solve → no-conversion baseline → canonicalize →
  *  adoption guard.
  *
- *  1. `solve` / `solveParallel` on the plan.
+ *  1. `solve` / `solveParallel` on the plan, with the second LP reference (`secondReference`, P5.10).
  *  2. Lifetime conversion > $1,000 (v1's skip rule, optimizer.ts:1322): the no-conversion baseline,
  *     a solve on the plan with conversions off (light budgets, `BASELINE_SOLVE`) plus an improve of the
  *     with-conversion ordering stripped of conversions (v1's warm competitor); the better one.
@@ -46,6 +46,7 @@ export const BASELINE_MIN_CONVERSION = 1000;
  *  (`phase4-canonicalize.md`). */
 export const BASELINE_SOLVE: Omit<SolveOptions, 'highs' | 'onProgress' | 'lockAge'> = {
   seedBudget: 8000, gridSeeds: 1, gridBudget: 4000, lpBudget: 8000, passes: { maxPasses: 1, propose: { widths: [1], maxPasses: 1 } },
+  secondReference: false,
 };
 export const MAX_END_DEFAULTS = { baseline: BASELINE_SOLVE, warmBudget: 8000 };
 
@@ -101,7 +102,7 @@ function* maxEndSteps(plan: Plan, opts: MaxEndOptions): Steps {
   const highs = o.highs ? { highs: o.highs } : {};
 
   // 1. Solve.
-  const s = yield { plan, opts: { ...o.solve, ...highs, onProgress: (f) => progress(0.75 * f, 'Optimizing withdrawals and conversions…') } };
+  const s = yield { plan, opts: { secondReference: true, ...o.solve, ...highs, onProgress: (f) => progress(0.75 * f, 'Optimizing withdrawals and conversions…') } };
   let evaluations = s.evaluations;
   const tSolve = performance.now();
 

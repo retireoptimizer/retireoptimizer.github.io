@@ -4,9 +4,12 @@ import { fullScenarios } from './scenarios';
 import { optimizerInput } from '../strategy/optimizerInput';
 import { solve, solveParallel } from '../optimizer2/core/solve';
 import { createImprovePool, type ImprovePool } from './improvePool';
+import { loadHighs, setHighsLoader } from '../optimizer2/propose/lp/solve';
+import { nodeHighsLoader } from '../optimizer2/propose/lp/highsNode';
 
-/** Parallel seeds (P3.4 D3): a worker pool changes wall time only. Seeds only (no HiGHS), so the
- *  comparison is not blurred by the LP's wall-clock limit. Opt tier: bundles the worker. */
+/** Parallel seeds (P3.4 D3): a worker pool changes wall time only. Seeds only (no HiGHS) except
+ *  the second-reference case (P5.10), where the LP is node-limited (D11). Opt tier: bundles the
+ *  worker. */
 
 let pool: ImprovePool;
 beforeAll(async () => { pinDate(); pool = await createImprovePool(3); }, 120_000);
@@ -23,6 +26,19 @@ describe('solveParallel', () => {
     expect(b.best.score).toBe(a.best.score);
     expect(b.evaluations).toBe(a.evaluations);
     expect(ticks).toBeGreaterThan(0);
+  }, 300_000);
+
+  it('T: the second LP reference on the pool gives the in-process result (P5.10)', async () => {
+    setHighsLoader(nodeHighsLoader);
+    const highs = await loadHighs();
+    const plan = optimizerInput(fullScenarios().find((s) => s.id === 'T')!.plan());
+    const a = solve(plan, { highs, secondReference: true });
+    const b = await solveParallel(plan, pool.runner, { highs, secondReference: true });
+    expect(a.lp.second?.adopted).toBe(true);
+    expect(b.lp.second).toEqual({ ...a.lp.second, seconds: b.lp.second!.seconds });
+    expect(b.candidates).toEqual(a.candidates);
+    expect(b.best.windows).toEqual(a.best.windows);
+    expect(b.evaluations).toBe(a.evaluations);
   }, 300_000);
 
   it('workers use the caller\'s clock (the projection reads the current year)', async () => {

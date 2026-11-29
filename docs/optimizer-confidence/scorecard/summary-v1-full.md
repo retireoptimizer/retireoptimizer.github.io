@@ -1,6 +1,6 @@
 # Scorecard — v1, full set
 
-Generated 2026-11-25 02:38 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. Wall time median 24.2s, p95 256.3s, total 24771s.
+Generated 2026-11-28 23:26 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. Wall time median 24.2s, p95 256.3s, total 24771s.
 
 - **gap**: what the independent verifier recovers (lower bound on suboptimality). **floor − metric > 0**: a constant split or preset beats the result.
 - **boundary**: Max Spending at spend + tolerance / Earliest Retire one year earlier. "feasible" = the goal stopped short.
@@ -13,10 +13,10 @@ Generated 2026-11-25 02:38 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. W
 | G1 Max End quality | — | 0 | 0 | needs a baseline engine |
 | G2 Max Spending quality | — | 0 | 0 | needs a baseline engine |
 | G3 Earliest Retire quality | — | 0 | 0 | needs a baseline engine |
-| G4 Local optimality | ❌ | 244 | 187 |  |
+| G4 Local optimality | ❌ | 244 | 107 |  |
 | G5 Floor | ❌ | 156 | 18 |  |
-| G6 Start independence | — | 0 | 0 | needs v2 start hooks |
-| G7 Stability | ❌ | 244 | 187 |  |
+| G6 Start independence | — | 0 | 0 |  |
+| G7 Stability | ❌ | 244 | 167 |  |
 | G8 Determinism | — | 0 | 0 |  |
 | G9 Runtime | — | 0 | 0 | needs a baseline engine |
 | G10 MC-aware | — | 0 | 0 | MC subset not built yet |
@@ -29,46 +29,46 @@ Generated 2026-11-25 02:38 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. W
 **G4 Local optimality**
 
 - A · max-end-balance: gap $1.8K (0.077%) > $0.2K
-- A · max-sustainable-spending: gap $3.7K (17.153%) > $0.1K
 - A · min-retirement-age: gap $5.9K (13.640%) > $0.1K
 - A-owned · max-end-balance: gap $6.4K (0.277%) > $0.2K
-- A-owned · max-sustainable-spending: gap $3.0K (15.244%) > $0.1K
 - A-owned · min-retirement-age: gap $7.9K (18.617%) > $0.1K
-- B · max-sustainable-spending: gap $1.0K (8.422%) > $0.1K
 - B · min-retirement-age: gap $94.6K (5.726%) > $0.2K
 - B-owned · max-end-balance: gap $36.0K (0.638%) > $0.6K
-- B-owned · max-sustainable-spending: gap $0.9K (4.409%) > $0.1K
 - B-owned · min-retirement-age: gap $43.0K (2.378%) > $0.2K
-- C · max-sustainable-spending: gap $8.2K (57.475%) > $0.1K
 - C · min-retirement-age: gap $69.2K (11.465%) > $0.1K
 - C-owned · max-end-balance: gap $2.9K (0.052%) > $0.5K
-- C-owned · max-sustainable-spending: gap $8.0K (52.407%) > $0.1K
 - C-owned · min-retirement-age: gap $77.2K (11.816%) > $0.1K
-- D · max-sustainable-spending: gap $20.9K (262.691%) > $0.1K
 - D · min-retirement-age: gap $40.5K (2.044%) > $0.2K
 - D-owned · max-end-balance: gap $30.1K (0.497%) > $0.6K
-- D-owned · max-sustainable-spending: gap $14.7K (101.584%) > $0.1K
 - D-owned · min-retirement-age: gap $75.4K (3.029%) > $0.2K
 - F · max-end-balance: gap $15.1K (0.219%) > $0.7K
-- F · max-sustainable-spending: gap $7.0K (44.488%) > $0.1K
 - F-owned · max-end-balance: gap $41.1K (0.590%) > $0.7K
-- F-owned · max-sustainable-spending: gap $1.2K (4.235%) > $0.1K
 - F-owned · min-retirement-age: gap $0.9K (0.180%) > $0.1K
 - G · max-end-balance: gap $13.6K (0.222%) > $0.6K
-- G · max-sustainable-spending: gap $12.6K (121.517%) > $0.1K
 - G · min-retirement-age: gap $132.4K (28.767%) > $0.1K
 - G-owned · max-end-balance: gap $2.1K (0.034%) > $0.6K
-- G-owned · max-sustainable-spending: gap $3.2K (13.608%) > $0.1K
 - G-owned · min-retirement-age: gap $137.4K (25.956%) > $0.1K
 - H · max-end-balance: gap $1.0K (0.036%) > $0.3K
-- H · max-sustainable-spending: gap $11.1K (1035.596%) > $0.1K
 - H · min-retirement-age: gap $3.6K (1.562%) > $0.1K
 - H-owned · max-end-balance: gap $1.0K (0.036%) > $0.3K
-- H-owned · max-sustainable-spending: gap $4.5K (40.409%) > $0.1K
 - H-owned · min-retirement-age: gap $2.7K (1.109%) > $0.1K
 - I · max-end-balance: gap $0.9K (0.036%) > $0.2K
-- I · max-sustainable-spending: gap $2.5K (40.257%) > $0.1K
-- … 147 more
+- I · min-retirement-age: gap $2.6K (1.668%) > $0.1K
+- I-owned · max-end-balance: gap $0.9K (0.036%) > $0.2K
+- I-owned · min-retirement-age: gap $7.1K (4.453%) > $0.1K
+- J · max-end-balance: gap $4.0K (0.035%) > $1.1K
+- J · min-retirement-age: gap $6.1K (0.084%) > $0.7K
+- J-owned · max-end-balance: gap $25.6K (0.220%) > $1.2K
+- J-owned · min-retirement-age: gap $29.4K (0.370%) > $0.8K
+- K · max-end-balance: gap $0.6K (0.047%) > $0.1K
+- K · min-retirement-age: gap $1.0K (0.107%) > $0.1K
+- K-owned · max-end-balance: gap $5.2K (0.372%) > $0.1K
+- K-owned · min-retirement-age: gap $4.7K (0.359%) > $0.1K
+- M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned · max-end-balance: gap $7.9K (0.131%) > $0.6K
+- M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned · max-sustainable-spending: spend $164.4K is feasible
+- M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned · min-retirement-age: gap $135.4K (4.574%) > $0.3K
+- M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned · max-end-balance: gap $5.2K (0.065%) > $0.8K
+- … 67 more
 
 **G5 Floor**
 
@@ -93,47 +93,47 @@ Generated 2026-11-25 02:38 by `pnpm scorecard`. 244 runs, 0 errors, 0 missing. W
 
 **G7 Stability**
 
-- A · max-end-balance: spend×0.995 dist 0.126; spend×1.005 dist 0.066; ret−0.25pt dist 0.098; ret+0.25pt dist 0.058
-- A · max-sustainable-spending: ret−0.25pt dist 0.090; ret+0.25pt dist 0.059
+- A · max-end-balance: spend×0.995 dist 0.126
 - A · min-retirement-age: spend×0.995 dist 0.144; spend×1.005 dist 0.145; ret−0.25pt dist 0.186; ret+0.25pt dist 0.108
-- A-owned · max-end-balance: spend×0.995 dist 0.351; spend×1.005 dist 0.077; ret−0.25pt dist 0.228; ret+0.25pt dist 0.454
+- A-owned · max-end-balance: spend×0.995 dist 0.351; ret−0.25pt dist 0.228; ret+0.25pt dist 0.454
 - A-owned · max-sustainable-spending: ret−0.25pt dist 0.658; ret+0.25pt dist 0.810
 - A-owned · min-retirement-age: spend×0.995 dist 0.567; spend×1.005 dist 0.454; ret−0.25pt dist 0.698; ret+0.25pt dist 0.396
 - B · max-sustainable-spending: ret−0.25pt dist 0.258; ret+0.25pt dist 0.219
 - B-owned · max-end-balance: spend×0.995 dist 0.520; spend×1.005 dist 0.556; ret−0.25pt dist 0.278; ret+0.25pt dist 0.160; spend×0.995/spend×1.005 asymmetric $37.4K / -$6.5K
 - B-owned · max-sustainable-spending: ret−0.25pt dist 0.674; ret+0.25pt dist 0.742
 - B-owned · min-retirement-age: spend×0.995 dist 0.550; spend×1.005 dist 0.439; ret−0.25pt dist 0.547; ret+0.25pt dist 0.466
-- C · max-end-balance: spend×1.005 dist 0.107; ret−0.25pt dist 0.084
+- C · max-end-balance: spend×1.005 dist 0.107
 - C · max-sustainable-spending: spend×0.995 dist 0.322; spend×1.005 dist 0.315; ret−0.25pt dist 0.341; ret+0.25pt dist 0.375
 - C · min-retirement-age: spend×0.995 dist 0.234; spend×1.005 dist 0.237; ret−0.25pt dist 0.283; ret+0.25pt dist 0.394
 - C-owned · max-end-balance: spend×0.995 dist 0.750; spend×1.005 dist 0.725; ret−0.25pt dist 0.466; ret+0.25pt dist 0.677; spend×0.995/spend×1.005 asymmetric $68.7K / -$14.7K
 - C-owned · max-sustainable-spending: ret−0.25pt dist 0.946; ret+0.25pt dist 0.793
 - C-owned · min-retirement-age: spend×0.995 dist 0.675; spend×1.005 dist 0.479; ret−0.25pt dist 0.762; ret+0.25pt dist 0.760
-- D · max-end-balance: ret−0.25pt dist 0.135; ret+0.25pt dist 0.083
+- D · max-end-balance: ret−0.25pt dist 0.135
 - D · max-sustainable-spending: ret−0.25pt dist 0.126; ret+0.25pt dist 0.159
-- D · min-retirement-age: ret−0.25pt dist 0.094; ret+0.25pt dist 0.068
-- D-owned · max-end-balance: spend×0.995 dist 0.407; spend×1.005 dist 0.084; ret−0.25pt dist 0.285; ret+0.25pt dist 0.360; spend×0.995/spend×1.005 asymmetric $73.7K / -$31.3K
+- D-owned · max-end-balance: spend×0.995 dist 0.407; ret−0.25pt dist 0.285; ret+0.25pt dist 0.360; spend×0.995/spend×1.005 asymmetric $73.7K / -$31.3K
 - D-owned · max-sustainable-spending: ret−0.25pt dist 0.299; ret+0.25pt dist 0.223
 - D-owned · min-retirement-age: spend×0.995 dist 0.223; spend×1.005 dist 0.194; ret−0.25pt dist 0.164; ret+0.25pt dist 0.296
 - F · max-end-balance: spend×0.995 dist 0.670; spend×0.995/spend×1.005 asymmetric $49.7K / -$26.2K
-- F · max-sustainable-spending: spend×0.995 dist 0.060; ret−0.25pt dist 0.184; ret+0.25pt dist 0.606
-- F · min-retirement-age: spend×0.995 dist 0.078; spend×1.005 dist 0.079; ret−0.25pt dist 0.125; ret+0.25pt dist 0.193
+- F · max-sustainable-spending: ret−0.25pt dist 0.184; ret+0.25pt dist 0.606
+- F · min-retirement-age: ret−0.25pt dist 0.125; ret+0.25pt dist 0.193
 - F-owned · max-end-balance: spend×0.995 dist 0.729; spend×1.005 dist 1.001; ret−0.25pt dist 0.961; ret+0.25pt dist 0.689; spend×0.995/spend×1.005 asymmetric $54.0K / -$43.5K
 - F-owned · max-sustainable-spending: spend×0.995 dist 1.492; spend×1.005 dist 0.309; ret−0.25pt dist 1.920; ret+0.25pt dist 1.568
 - F-owned · min-retirement-age: spend×0.995 dist 0.686; spend×1.005 dist 0.680; ret−0.25pt dist 0.523; ret+0.25pt dist 0.781
 - G · max-end-balance: spend×1.005 dist 0.535; ret−0.25pt dist 0.114; ret+0.25pt dist 0.133; spend×0.995/spend×1.005 asymmetric $43.0K / -$35.3K
 - G · max-sustainable-spending: ret−0.25pt dist 0.106; ret+0.25pt dist 0.161
-- G · min-retirement-age: spend×0.995 dist 0.075; spend×1.005 dist 0.500; ret−0.25pt dist 0.281; ret+0.25pt dist 0.196
+- G · min-retirement-age: spend×1.005 dist 0.500; ret−0.25pt dist 0.281; ret+0.25pt dist 0.196
 - G-owned · max-end-balance: spend×0.995 dist 0.567; spend×1.005 dist 0.561; ret−0.25pt dist 0.236; ret+0.25pt dist 0.116; spend×0.995/spend×1.005 asymmetric $33.0K / -$48.9K
 - G-owned · max-sustainable-spending: spend×0.995 dist 0.193; spend×1.005 dist 0.193; ret−0.25pt dist 1.034; ret+0.25pt dist 1.132
 - G-owned · min-retirement-age: spend×0.995 dist 0.462; spend×1.005 dist 0.577; ret−0.25pt dist 0.649; ret+0.25pt dist 0.741
-- H · max-end-balance: spend×0.995 dist 0.073; spend×1.005 dist 0.098; ret−0.25pt dist 0.100; ret+0.25pt dist 0.107
-- H · max-sustainable-spending: spend×1.005 dist 0.064; ret−0.25pt dist 0.087; ret+0.25pt dist 0.090
-- H · min-retirement-age: spend×0.995 dist 0.069; spend×1.005 dist 0.051; ret−0.25pt dist 0.191; ret+0.25pt dist 0.083
-- H-owned · max-end-balance: spend×0.995 dist 0.073; spend×1.005 dist 0.098; ret−0.25pt dist 0.100; ret+0.25pt dist 0.107
+- H · max-end-balance: ret−0.25pt dist 0.100; ret+0.25pt dist 0.107
+- H · min-retirement-age: ret−0.25pt dist 0.191
+- H-owned · max-end-balance: ret−0.25pt dist 0.100; ret+0.25pt dist 0.107
 - H-owned · max-sustainable-spending: spend×1.005 dist 0.272; ret−0.25pt dist 0.508; ret+0.25pt dist 0.718
 - H-owned · min-retirement-age: spend×0.995 dist 0.341; spend×1.005 dist 0.474; ret−0.25pt dist 0.352; ret+0.25pt dist 0.381
-- … 147 more
+- I · max-end-balance: ret−0.25pt dist 0.136
+- I · max-sustainable-spending: ret−0.25pt dist 0.125
+- I · min-retirement-age: spend×0.995 dist 0.113
+- … 127 more
 
 **G-C Contracts**
 

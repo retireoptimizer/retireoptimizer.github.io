@@ -67,7 +67,7 @@ export async function v2OptimizeParallel(livePlan: Plan, goal: UserGoal, runner:
 function toResult(goal: UserGoal, m: MaxEndResult): V2Result {
   const s = m.solve;
   const src = s.best.source;
-  const source = src === 'improved:lp' ? 3 : src === 'lp' ? 2 : src.startsWith('improved:') ? 1 : 0;
+  const source = src === 'improved:lp' || src === 'improved:lp2' ? 3 : src === 'lp' || src === 'lp2' ? 2 : src.startsWith('improved:') ? 1 : 0;
   return {
     ...maxEndResult(goal, m),
     v2: {

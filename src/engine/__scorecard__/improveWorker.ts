@@ -1,11 +1,14 @@
-/** Node worker for `improvePool.ts`: runs one seed improve per message. Bundled by the pool (Vite
- *  SSR build, everything inlined), never imported directly. The clock is pinned to the parent's
+/** Node worker for `improvePool.ts`: runs one seed improve, or one LP chain (`passes`, HiGHS
+ *  loaded on first use, P5.10), per message. Bundled by the pool (Vite SSR build, everything
+ *  inlined but `highs`), never imported directly. The clock is pinned to the parent's
  *  `now` for every job: the projection reads `new Date().getFullYear()`, and a solve must see one
  *  "today" whichever thread runs it. */
 import { parentPort } from 'node:worker_threads';
 import type { Plan } from '../../schemas/plan';
-import type { ImproveJob } from '../optimizer2/core/solve';
+import { runPassJob, type ImproveJob, type PassJob } from '../optimizer2/core/solve';
 import { improve } from '../optimizer2/moves/improve';
+import { loadHighs, setHighsLoader } from '../optimizer2/propose/lp/solve';
+import { nodeHighsLoader } from '../optimizer2/propose/lp/highsNode';
 
 const RealDate = Date;
 let pinned = NaN;
@@ -18,11 +21,22 @@ class PinnedDate extends RealDate {
 }
 globalThis.Date = PinnedDate as DateConstructor;
 
-export interface ImproveMessage { k: number; plan: Plan; job: ImproveJob; now: number }
+/** `call` tags each runner call so a reply never reaches another call's handler. */
+export type ImproveMessage =
+  | { kind: 'improve'; call: number; k: number; plan: Plan; job: ImproveJob; now: number }
+  | { kind: 'passes'; call: number; plan: Plan; job: PassJob; now: number };
 
-parentPort!.on('message', ({ k, plan, job, now }: ImproveMessage) => {
-  pinned = now;
+setHighsLoader(nodeHighsLoader);
+
+parentPort!.on('message', async (m: ImproveMessage) => {
+  if (m.kind === 'passes') {
+    const highs = await loadHighs();
+    pinned = m.now;
+    parentPort!.postMessage({ call: m.call, outcome: runPassJob(highs, m.plan, m.job) });
+    return;
+  }
+  pinned = m.now;
   const t = performance.now();
-  const result = improve(plan, { windows: job.windows, source: 'optimizer' }, job.opts);
-  parentPort!.postMessage({ k, result, seconds: (performance.now() - t) / 1000 });
+  const result = improve(m.plan, { windows: m.job.windows, source: 'optimizer' }, m.job.opts);
+  parentPort!.postMessage({ call: m.call, k: m.k, result, seconds: (performance.now() - t) / 1000 });
 });
