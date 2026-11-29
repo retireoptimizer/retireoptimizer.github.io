@@ -12,7 +12,7 @@ with the scorecard's app options; v2 = `v2OptimizeParallel`, seed improves on a 
 - v1: median 9.0 s, p95 48.7, max 80.1 (recorded in v1-full.json: median 19.5, p95 159.6, max 1937.8).
 - v2: median 14.4 s, p95 37.4, max 48.7; seeds stage median 2.2 s, LP stage median 9.6 s. Total v1 1276.3 s, v2 1374.8 s.
 - v2 / v1 per run: median 1.01×, p95 7.50×; v2 faster on 44/89.
-- D3 (per-run v2 / v1 median ≤ 1.0×: FAIL; p95 ≤ v1: pass; per-case max(1.2× v1, 60 s): 0 breach(es)).
+- D3 (per-run v2 / v1 median ≤ 1.02×: pass; p95 ≤ v1: pass; per-case max(1.2× v1, 60 s): 0 breach(es)).
 
 ## Every run
 

@@ -103,6 +103,9 @@ const quantile = (xs: number[], q: number) => {
 };
 const median = (xs: number[]) => quantile(xs, 0.5);
 
+/** D3's median cap on Max End timings alone (amended 2026-11-28, §0.7). */
+export const D3_MEDIAN_MAX_END = 1.02;
+
 export interface Pair { runId: string; base: RunRecord; cand: RunRecord; }
 
 export function pairRecords(base: RunRecord[], cand: RunRecord[]): Pair[] {
@@ -135,12 +138,14 @@ export function comparativeGates(pairs: Pair[]): GateResult[] {
     return null;
   });
 
-  // D3 as amended (2026-11-15, 2026-11-21): median of per-run candidate / base ≤ 1.0, p95 ≤ base p95,
-  // per run ≤ max(1.2 × base, 60 s). Only meaningful on paired timings taken under the same load.
+  // D3 as amended (2026-11-15, 2026-11-21, 2026-11-28): median of per-run candidate / base ≤ 1.0
+  // (Max End alone ≤ 1.02), p95 ≤ base p95, per run ≤ max(1.2 × base, 60 s). Only meaningful on
+  // paired timings taken under the same load.
   const bs = okPairs.map((p) => p.base.seconds), cs = okPairs.map((p) => p.cand.seconds);
   const ratio = median(okPairs.map((p) => p.cand.seconds / Math.max(p.base.seconds, 1e-9)));
+  const ratioCap = okPairs.every((p) => p.cand.goal === 'max-end-balance') ? D3_MEDIAN_MAX_END : 1;
   const g9fail: GateResult['failures'] = [];
-  if (ratio > 1) g9fail.push({ runId: '(all)', detail: `median per-run ratio ${ratio.toFixed(2)}× > 1.0×` });
+  if (ratio > ratioCap) g9fail.push({ runId: '(all)', detail: `median per-run ratio ${ratio.toFixed(2)}× > ${ratioCap.toFixed(2)}×` });
   if (quantile(cs, 0.95) > quantile(bs, 0.95)) g9fail.push({ runId: '(all)', detail: `p95 ${quantile(cs, 0.95).toFixed(1)}s > ${quantile(bs, 0.95).toFixed(1)}s` });
   for (const p of okPairs) {
     const cap = Math.max(1.2 * p.base.seconds, 60);

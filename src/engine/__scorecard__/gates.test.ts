@@ -123,6 +123,18 @@ describe('comparative gates', () => {
     expect(gs.find((g) => g.id === 'G9')!.failures.map((f) => f.detail)).toEqual(['p95 50.0s > 2.0s']);
   });
 
+  it('G9: Max End timings alone pass a median up to 1.02× (D3 amended 2026-11-28)', () => {
+    // Ratios r, r, 0.5 (median r); p95 10r s ≤ 100 s.
+    const me = (r: number) => {
+      const run = (id: string, seconds: number) => rec({ runId: `${id} · max-end-balance`, goal: 'max-end-balance', seconds });
+      const b = [run('a', 10), run('b', 10), run('c', 100)];
+      const c = [run('a', 10 * r), run('b', 10 * r), run('c', 50)];
+      return comparativeGates(pairRecords(b, c)).find((g) => g.id === 'G9')!.failures.map((f) => f.detail);
+    };
+    expect(me(1.01)).toEqual([]);
+    expect(me(1.03)).toEqual(['median per-run ratio 1.03× > 1.02×']);
+  });
+
   it('allGates lists every gate once, comparative ones n/a without a baseline', () => {
     const gs = allGates(base);
     expect(gs.map((g) => g.id)).toEqual(['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G-C']);

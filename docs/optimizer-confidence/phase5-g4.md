@@ -231,3 +231,25 @@ for pass 1 only). Ratchet: K-owned re-recorded (gap $2,609 → $57, cert inversi
 2026-11-27); p95 pass; 0 per-case breaches. Cost by group (v2 s vs 2026-11-27, median): LP ran, no gain (59) +0.44 s;
 gained (11) +1.13 s; no LP (19) −0.02 s; v1 0.98× of its 2026-11-27 times. The 11 gainers sit in the sparse middle
 (their ratio 0.88× → 1.00×), so a ~1 s cost on them moves the median by 11 %: … 1.00 1.05 1.07 1.07 **1.09** 1.09 1.10 1.16 …
+
+## P5.10 D3 — baseline scheduling and close-out (2026-11-28)
+
+**Your call: option 1** (win the time back by scheduling, output unchanged). Measured first (pool 4, 89 Max End runs,
+58 with a baseline; scratch study, deleted): today 1.06×; projected median with the baseline solve hidden beside the
+main LP stage — (a) whole baseline solve in one pool worker, its seed improves serial there: **0.94×**; (b) main thread as
+a pure scheduler over a shared job queue: 0.87×. (a) built (`b4f4614`): `ImproveRunner.solve` (`SolveRunner`, pool worker
+1, HiGHS in the worker); `maxEndParallel` starts the baseline solve when step 1's seed improves return, awaits it at step 2,
+discards it when the trigger (lifetime conversion > $1,000) is false. In-process `maxEnd` unchanged.
+`improvePool.test.ts` `maxEndParallel`: a baseline run and a discarded run equal `maxEnd` (candidates, windows, score,
+certificate, evaluations).
+
+**Paired pool-4 re-time (alone, `phase3-timing-pool4.md`):** outputs 89/89 match (v1 and v2); v1 median 9.0 s / p95
+48.7; v2 14.4 / 37.4 (was 16.7 / 43.4); **per-run median 1.09× → 1.01×**; 0 breaches; v2 faster on 44/89. The
+projection missed by 0.07: the median run (G-owned) is 19.1 s vs v1 19.0; its baseline (3.2 s) is hidden (2.7 s saved),
+and the rest of its post-solve tail is the warm improve (0.3 s, needs step 1's best) and certify (0.1 s). Nothing left to
+schedule. **Your call: D3 amended for Max End** (median ≤ 1.02×, §0.7 2026-11-28; `gates.ts` `D3_MEDIAN_MAX_END`) → pass.
+
+**Core close-out** (`SCORECARD_V2_VERIFY=1 SCORECARD_V2_STARTS=1 SCORECARD_V2_STABILITY=1`, 35 min, `v2-core.json`):
+G4 10 → 11/12 (K-owned gap $2,609 → $57; F-owned $2,668 remains), **G6 11/12** (K-owned starts v1 / even / pretax
++$0.6K / +$0.5K / +$0.3K over the shipped $1,729,553, was +$6.0K; recorded as a §0.5 residual), G7 7 → 8/12
+(K-owned distance 0.135 → 0.039, no asymmetry), G5 / G8 / G-C ✅. P5.10 ✅.

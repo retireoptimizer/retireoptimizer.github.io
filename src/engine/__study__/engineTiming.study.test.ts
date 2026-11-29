@@ -16,6 +16,7 @@ import { engineById } from '../__scorecard__/engines';
 import { v2Optimize, v2OptimizeParallel, v2Setup } from '../__scorecard__/v2';
 import { createImprovePool, type ImprovePool } from '../__scorecard__/improvePool';
 import type { RunRecord } from '../__scorecard__/metrics';
+import { D3_MEDIAN_MAX_END } from '../__scorecard__/gates';
 
 const SHARDS = Number(process.env.TIMING_SHARDS ?? 2);
 const POOL = Number(process.env.TIMING_POOL ?? 0);
@@ -81,6 +82,7 @@ else if (shard != null) {
       const v1Same = rs.filter((r) => same(r, r.v1Metric, r.v1Answer, v1rec.get(key(r)))).length;
       const v2Same = rs.filter((r) => same(r, r.v2Metric, r.v2Answer, v2rec.get(key(r)))).length;
       const recV1 = rs.map((r) => v1rec.get(key(r))?.seconds ?? NaN);
+      const cap1 = rs.every((r) => r.goal === 'max-end-balance') ? D3_MEDIAN_MAX_END : 1;
       return [
         `### ${label}`,
         '',
@@ -88,7 +90,7 @@ else if (shard != null) {
         `- v1: median ${f1(quant(v1, 0.5))} s, p95 ${f1(quant(v1, 0.95))}, max ${f1(Math.max(...v1))} (recorded in v1-full.json: median ${f1(quant(recV1, 0.5))}, p95 ${f1(quant(recV1, 0.95))}, max ${f1(Math.max(...recV1))}).`,
         `- v2: median ${f1(quant(v2, 0.5))} s, p95 ${f1(quant(v2, 0.95))}, max ${f1(Math.max(...v2))}; seeds stage median ${f1(quant(rs.map((r) => r.v2Seeds), 0.5))} s, LP stage median ${f1(quant(rs.map((r) => r.v2Lp), 0.5))} s. Total v1 ${f1(v1.reduce((a, b) => a + b, 0))} s, v2 ${f1(v2.reduce((a, b) => a + b, 0))} s.`,
         `- v2 / v1 per run: median ${quant(ratio, 0.5).toFixed(2)}×, p95 ${quant(ratio, 0.95).toFixed(2)}×; v2 faster on ${ratio.filter((x) => x < 1).length}/${rs.length}.`,
-        `- D3 (per-run v2 / v1 median ≤ 1.0×: ${quant(ratio, 0.5) <= 1 ? 'pass' : 'FAIL'}; p95 ≤ v1: ${quant(v2, 0.95) <= quant(v1, 0.95) ? 'pass' : 'FAIL'}; per-case max(1.2× v1, 60 s): ${breaches.length} breach(es)${breaches.length ? ` — ${breaches.map((r) => `${key(r)} ${f1(r.v2)} s vs ${f1(cap(r))}`).join('; ')}` : ''}).`,
+        `- D3 (per-run v2 / v1 median ≤ ${cap1.toFixed(2)}×: ${quant(ratio, 0.5) <= cap1 ? 'pass' : 'FAIL'}; p95 ≤ v1: ${quant(v2, 0.95) <= quant(v1, 0.95) ? 'pass' : 'FAIL'}; per-case max(1.2× v1, 60 s): ${breaches.length} breach(es)${breaches.length ? ` — ${breaches.map((r) => `${key(r)} ${f1(r.v2)} s vs ${f1(cap(r))}`).join('; ')}` : ''}).`,
         '',
       ];
     };
