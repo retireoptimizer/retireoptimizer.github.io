@@ -22,9 +22,9 @@ Machine: your Mac (8 cores → browser pool 4), Claude desktop browser pane (Chr
 | U4 | ME | $5,643,367 | $5,687,350 | +$43,983 (better) | 11.7 | 43.5 | 3.72 | pass | You, 2026-11-29. Measured rates (v2 `measureRates`, $1K probe): no v2 year with down ≥ 40% (max 31.6%); v2 lands every year just under an IRMAA tier top. v1 parks 67 / 70 over an IRMAA tier (down 205%) and 86 over another (137%) |
 | U4 | MS | $171,071 | $171,507 | +$436 (better) | 18.8 | 10.6 | 0.56 | pass | You, 2026-11-29. No year with down ≥ 40% on either engine (v2 max 31.6%) |
 | U4 | ER | 53 | 55 | +2 yr (worse) | 67.1 | 5.2 | 0.08 | pass | You, 2026-11-29. G3 triaged: v1's age 53 breaks the contract, §0.4; Node identical. v2 no year with down ≥ 40% (max 28.2%). Age 58 converts nothing (0% room unused): probed, forced by the contract (taxable exhausted, pre-tax locked before 59½, so Roth funds 58 and a conversion would be a round-trip) |
-| U5 | ME | $2,825,636 | $2,846,592 | +$20,957 (better) | 10.4 | 13.9 | 1.34 | |  |
-| U5 | MS | $191,834 | $192,329 | +$495 (better) | 16.7 | 7.2 | 0.43 | |  |
-| U5 | ER | 60 | 60 | +0 yr (better) | 19.6 | 4.9 | 0.25 | |  |
+| U5 | ME | $2,825,636 | $2,846,592 | +$20,957 (better) | 10.4 | 13.9 | 1.34 | pass | You, 2026-11-29. All conversions in MFJ years ($345K Node / $291K browser, ages 65–77; 71–77 filled to the MFJ 22% top, $193.4K taxable); none after B's death; single years 78–92 at 22% from RMDs alone. Measured 28.2% in conversion years = 22% grossed up for tax paid from pre-tax (22 / 0.78), not an inversion. Verifier gap $0. v1 converts nothing. Browser ≠ Node by −$61 (last-ULP `Math.pow`/`exp`/`log` differences, §0.5) |
+| U5 | MS | $191,834 | $192,329 | +$495 (better) | 16.7 | 7.2 | 0.43 | pass | You, 2026-11-29. v2 conversions only in MFJ years ($88K Node / $100K browser), $0 after the death; v1 converts $278K single-filer, incl. 91–92 in the 32% bracket (measured 38%). Verifier gap $9 Node / $0 browser; +$500 infeasible on both. Node spend $192,285 (browser +$44, §0.5) |
+| U5 | ER | 60 | 60 | +0 yr (better) | 19.6 | 4.9 | 0.25 | pass | You, 2026-11-29. End $246,742 (v1 $243,058). Conversions only in MFJ years ($329K Node / $286K browser; v1 $812K); single years measured 19–22% vs 22% at the conversions; verifier gap $15 Node / $18 browser (≤ 0.007%) |
 | U6 | ME | $3,185,623 | $3,198,613 | +$12,989 (better) | 4.4 | 30.7 | 7.05 | |  |
 | U6 | MS | $221,575 | $221,814 | +$239 (better) | 12.1 | 9.6 | 0.80 | |  |
 | U7 | ME | $5,996,311 | $6,015,501 | +$19,191 (better) | 26.7 | 24.2 | 0.91 | |  |
