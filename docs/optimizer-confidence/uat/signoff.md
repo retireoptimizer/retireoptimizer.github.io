@@ -30,31 +30,31 @@ Machine: your Mac (8 cores → browser pool 4), Claude desktop browser pane (Chr
 | U7 | ME | $5,996,311 | $6,015,501 | +$19,191 (better) | 26.7 | 24.2 | 0.91 | pass | You, 2026-11-29. Stacked taxable (ordinary taxable + LTCG) $49.4–50.7K at 45–69 and flat $49.5K at 70–88 = the single 0% LTCG top ($49,450); fed tax $0–4K. v1 creeps to $51–58K at 47–64 (gains at 15%). Verifier $103 (v1 $17,910). No sell-and-rebuy lever in the engine: harvest = taxable draws filling the 0% band |
 | U7 | MS | $93,664 | $93,826 | +$162 (better) | 25.3 | 11.4 | 0.45 | pass | You, 2026-11-29. Browser: leftover $3.9K; stacked taxable at the 0% top ($49.4–49.5K) in 35 of 41 years (52–92); 45–50 realize $76–83K (all spending from taxable before 51; v1 the same); verifier $6, +$500 infeasible. Node v2 lands in a worse basin ($93,467, −$197 vs v1, $60K stranded): runtime numerics, browser policy feasible in Node (§0.5) |
 | U7 | ER | 41 | 41 | +0 yr (better) | 16.8 | 2.2 | 0.13 | pass | You, 2026-11-29. End $2.56M (v1 $2.36M). Stacked taxable $44.7–52.1K at 41–58, fed ≤ $400; 0 inversions; verifier $0 |
-| U8 | ME | $0 | $0 | +$0 (equal) | 3.4 | 0.6 | 0.19 | | Tight plan: both end at $0 |
-| U8 | MS | $98,819 | $99,245 | +$425 (better) | 13.0 | 7.1 | 0.54 | |  |
-| U8 | ER | 62 | 62 | +0 yr (equal) | 1.5 | 0.7 | 0.49 | |  |
-| U9 | ME | $6,797,080 | $6,807,182 | +$10,102 (better) | 18.4 | 33.8 | 1.84 | |  |
-| U9 | MS | $143,740 | $143,874 | +$134 (better) | 33.5 | 15.6 | 0.46 | |  |
-| U9 | ER | 55 | 55 | +0 yr (worse) | 43.0 | 17.3 | 0.40 | | Same age, end balance −$48.6K: G3 triaged (Node −$47.8K) |
-| U10 | ME | $5,430,276 | $5,430,629 | +$352 (better) | 2.4 | 13.5 | 5.64 | |  |
-| U10 | MS | $227,731 | $227,470 | −$261 (worse) | 3.5 | 13.0 | 3.68 | | −$261, within the G2 tolerance ($500) |
-| U10 | ER | 57 | 57 | +0 yr (better) | 7.0 | 4.5 | 0.65 | |  |
-| U11a | ME | $1,962,361 | $1,965,448 | +$3,087 (better) | 2.0 | 19.4 | 9.75 | |  |
-| U11a | MS | $108,185 | $108,540 | +$355 (better) | 4.7 | 21.1 | 4.52 | |  |
-| U11b | ME | $3,023,684 | $3,024,875 | +$1,191 (better) | 1.2 | 12.4 | 9.90 | |  |
-| U11b | MS | $122,995 | $122,891 | −$104 (worse) | 4.4 | 14.6 | 3.33 | | −$104, within the G2 tolerance ($500) |
-| U11c | ME | $1,059,040 | $1,061,760 | +$2,720 (better) | 1.6 | 8.0 | 4.91 | |  |
-| U11c | MS | $265,425 | $265,555 | +$130 (better) | 2.5 | 7.7 | 3.10 | |  |
-| U12 | ME | $12,749,370 | $12,808,775 | +$59,405 (better) | 18.9 | 20.5 | 1.08 | |  |
-| U12 | MS | $227,900 | $227,861 | −$39 (worse) | 44.3 | 43.5 | 0.98 | | −$39, within the G2 tolerance ($500) |
-| U12 | ER | 54 | 54 | +0 yr (better) | 59.1 | 13.0 | 0.22 | |  |
-| U13 | ME | $2,293,634 | $2,302,392 | +$8,758 (better) | 17.1 | 20.6 | 1.20 | |  |
-| U13 | MS | $177,885 | $178,125 | +$240 (better) | 15.2 | 5.8 | 0.38 | |  |
-| U13 | ER | 61 | 61 | +0 yr (better) | 21.5 | 3.3 | 0.15 | |  |
-| U13 | MC-aware | | | | | | | | Runs on v1 at Release N (D13): `?optimizer=v2` falls back to v1; record the engine reported, success rate and tail outcome |
-| U14 | ME | $851,000 | $851,000 | +$0 (equal) | 5.4 | 1.5 | 0.28 | |  |
-| U14 | MS | $73,420 | $73,556 | +$136 (better) | 5.4 | 1.7 | 0.31 | |  |
-| U14 | ER | 66 | 66 | +0 yr (better) | 1.3 | 0.7 | 0.56 | | Retired: both report 66 (current-age floor) |
+| U8 | ME | $0 | $0 | +$0 (equal) | 3.4 | 0.6 | 0.19 | pass | You, 2026-11-29. Tight plan: both deplete at A 78 (spending $130K unfundable); equal |
+| U8 | MS | $98,819 | $99,245 | +$425 (better) | 13.0 | 7.1 | 0.54 | pass | You, 2026-11-29. +$425/yr; never runs out; leftover $1,227 (v1 $7,799); +$500 infeasible; verifier $2 |
+| U8 | ER | 62 | 62 | +0 yr (equal) | 1.5 | 0.7 | 0.49 | pass | You, 2026-11-29. No feasible age on either engine (61 infeasible); both keep 62 and deplete at A 78 |
+| U9 | ME | $6,797,080 | $6,807,182 | +$10,102 (better) | 18.4 | 33.8 | 1.84 | pass | You, 2026-11-29. +$10.1K; verifier $1 (v1 $10,006); 0 inversions |
+| U9 | MS | $143,740 | $143,874 | +$134 (better) | 33.5 | 15.6 | 0.46 | pass | You, 2026-11-29. Legacy met within one bisection step: after-tax end $500,684 Node / $501,490 browser vs target $500,000 (v1 $510,054); +$500/yr ends at $443K; leftover held in pre-tax at the 22% haircut. Node spend $143,851 (browser +$23, §0.5) |
+| U9 | ER | 55 | 55 | +0 yr (worse) | 43.0 | 17.3 | 0.40 | pass | Same age, end balance −$48.6K: G3 triaged (Node −$47.8K). You, 2026-11-29. Same age; −$47.8K = accepted G3 triage (v1 round-trip), §0.5; verifier $76 |
+| U10 | ME | $5,430,276 | $5,430,629 | +$352 (better) | 2.4 | 13.5 | 5.64 | pass | You, 2026-11-29. No window overrides the mode (no `convAmt`); bracket-fill amounts move with withdrawals by design (headroom = ceiling − other income, `conversion.ts`). Manual variant ($30K × 14, A 60–73, Node): conversions identical on both engines (v2 $5,569,654 vs v1 $5,567,309). Verifier $34 (v1 $122) |
+| U10 | MS | $227,731 | $227,470 | −$261 (worse) | 3.5 | 13.0 | 3.68 | pass | −$261, within the G2 tolerance ($500). You, 2026-11-29. Mode untouched; verifier $6.8K (v1 $8.2K) = known mode-owned bracket-fill drift (§0.5). Manual variant: conversions identical (v2 $230,808 vs v1 $229,942) |
+| U10 | ER | 57 | 57 | +0 yr (better) | 7.0 | 4.5 | 0.65 | pass | You, 2026-11-29. Same age, end +$71K ($674,407 vs $603,371); verifier $1 (v1 $69,174); 56 infeasible; mode untouched |
+| U11a | ME | $1,962,361 | $1,965,448 | +$3,087 (better) | 2.0 | 19.4 | 9.75 | pass | You, 2026-11-29. HSA contributions, qualified draws, receipts and end balance identical every year; +$3.1K; verifier $52 (v1 $3,065) |
+| U11a | MS | $108,185 | $108,540 | +$355 (better) | 4.7 | 21.1 | 4.52 | pass | You, 2026-11-29. HSA contributions identical; qualified draws follow the medical stream, which scales with the higher spend; last-resort non-qualified draw only at 94 on both (no penalty); verifier $50 (v1 $15,126); +$500 infeasible. Node spend $108,465 (browser +$75, §0.5) |
+| U11b | ME | $3,023,684 | $3,024,875 | +$1,191 (better) | 1.2 | 12.4 | 9.90 | pass | You, 2026-11-29. TIPS flows (maturities, coupons, accrual, cash, flows to pre-tax / Roth, end rungs) identical every year; verifier $66 (v1 $1,142) |
+| U11b | MS | $122,995 | $122,891 | −$104 (worse) | 4.4 | 14.6 | 3.33 | accepted | −$104, within the G2 tolerance ($500). You, 2026-11-29. Browser: boundary closed (+$500 infeasible), verifier $1,833 (v1 $448), TIPS flows identical; leftover is held-to-maturity rungs. Node: v2 $122,311 vs v1 $122,725 (−$414) with the boundary open (+$500 feasible, verifier $7,811) = the known S MS G4 item, runtime-dependent (§0.5, §11 item 5); not the date (Node at 11-29 identical) |
+| U11c | ME | $1,059,040 | $1,061,760 | +$2,720 (better) | 1.6 | 8.0 | 4.91 | pass | You, 2026-11-29. QCD total identical ($3.093M); A / B split follows IRA balances; +$2.7K; verifier $95 (v1 $1,955) |
+| U11c | MS | $265,425 | $265,555 | +$130 (better) | 2.5 | 7.7 | 3.10 | pass | You, 2026-11-29. QCDs follow the charitable stream, which scales with spend (+$894 for +$130/yr); verifier $446 (v1 $2,876); boundary closed. Node −$202, within G2 (§0.5) |
+| U12 | ME | $12,749,370 | $12,808,775 | +$59,405 (better) | 18.9 | 20.5 | 1.08 | pass | You, 2026-11-29. Imports stale (`resultStatus` stale); re-optimize twice identical (browser 387,256 evaluations both; Node too); ±0.5% spend: same shape (Roth bridge 59–66, pre-tax 67–74, no conversions), one same-bracket swap 67↔70; Node $12,801,770 (−$7K vs browser, §0.5) |
+| U12 | MS | $227,900 | $227,861 | −$39 (worse) | 44.3 | 43.5 | 0.98 | pass | −$39, within the G2 tolerance ($500). You, 2026-11-29. Twice identical (browser, Node); −0.5% base spend → byte-identical schedule; +0.5% → same spend to the cent, late-year (81–93) mix reshuffled on a plateau (leftover −$591) |
+| U12 | ER | 54 | 54 | +0 yr (better) | 59.1 | 13.0 | 0.22 | pass | You, 2026-11-29. Twice identical (browser, Node: $2,728,354); −0.5% → age 53 (legit); +0.5% → 54, schedule identical 54–66, 67 / 68 swap |
+| U13 | ME | $2,293,634 | $2,302,392 | +$8,758 (better) | 17.1 | 20.6 | 1.20 | pass | You, 2026-11-29. +$8.8K; verifier $300 (v1 $5,901) |
+| U13 | MS | $177,885 | $178,125 | +$240 (better) | 15.2 | 5.8 | 0.38 | pass | You, 2026-11-29. +$240/yr; leftover $2.8K (v1 $19.8K); +$500 infeasible |
+| U13 | ER | 61 | 61 | +0 yr (better) | 21.5 | 3.3 | 0.15 | pass | You, 2026-11-29. Same age; end $46,965 vs $42,265 (+$4.7K, now ahead of the §0.5 −$1,076 entry); 60 infeasible |
+| U13 | MC-aware | 93.3% → 93.4% | 93.3% → 93.4% (engine v1) | equal | | 18.5 | | pass | Runs on v1 at Release N (D13): `?optimizer=v2` falls back to v1; record the engine reported, success rate and tail outcome. You, 2026-11-29. RC UI (import → Monte Carlo → Run Simulation → Optimize for Robustness), seed 42, 5,000 trials, 60/40: `?optimizer=v2` logs `engine v1` (D13 fallback); 93.3% → 93.4%, typical end $6.73M → $6.84M, no meaningful gain; identical with `?optimizer=v1`; 10th percentile $772K |
+| U14 | ME | $851,000 | $851,000 | +$0 (equal) | 5.4 | 1.5 | 0.28 | pass | You, 2026-11-29. Zero returns, zero inflation, $0 tax on both every year → end fixed at $851,000; equal by construction; verifier $0 |
+| U14 | MS | $73,420 | $73,556 | +$136 (better) | 5.4 | 1.7 | 0.31 | pass | You, 2026-11-29. +$136/yr; after-tax end $350,000 = the legacy target exactly (v1 $353,083); +$500 infeasible |
+| U14 | ER | 66 | 66 | +0 yr (better) | 1.3 | 0.7 | 0.56 | pass | Retired: both report 66 (current-age floor). You, 2026-11-29. End +$1.2K ($850,993 vs $849,757); verifier $7 |
 
 ## G9 (browser) — filled at P6.4
 
