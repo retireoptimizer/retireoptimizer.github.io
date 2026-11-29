@@ -10,18 +10,18 @@ Machine: your Mac (8 cores → browser pool 4), Claude desktop browser pane (Chr
 
 | # | Goal | v1 metric | v2 metric | Δ | v1 s | v2 s | v2 / v1 | Check | Notes |
 |---|---|---|---|---|---|---|---|---|---|
-| U1 | ME | $1,132,714 | $1,134,733 | +$2,019 (better) | 5.4 | 17.8 | 3.32 | |  |
-| U1 | MS | $150,068 | $150,602 | +$534 (better) | 10.8 | 13.8 | 1.27 | |  |
-| U1 | ER | 58 | 58 | +0 yr (better) | 12.5 | 1.7 | 0.13 | |  |
-| U2 | ME | $2,034,365 | $2,050,807 | +$16,442 (better) | 15.4 | 28.4 | 1.85 | |  |
-| U2 | MS | $128,493 | $127,809 | −$684 (worse) | 16.5 | 7.6 | 0.46 | | G2 triaged (v1 baseline violates the goal, §0.4); same as Node |
-| U2 | ER | 55 | 55 | +0 yr (better) | 22.7 | 4.3 | 0.19 | |  |
-| U3 | ME | $6,963,513 | $7,020,846 | +$57,334 (better) | 10.9 | 15.0 | 1.38 | |  |
-| U3 | MS | $252,686 | $253,385 | +$699 (better) | 22.8 | 4.7 | 0.20 | |  |
-| U3 | ER | 54 | 59 | +5 yr (worse) | 54.4 | 5.7 | 0.10 | | G3 triaged: v1's age 54 breaks the contract (pre-59 pre-tax / round-trip), §0.4; Node identical |
-| U4 | ME | $5,643,367 | $5,687,350 | +$43,983 (better) | 11.7 | 43.5 | 3.72 | |  |
-| U4 | MS | $171,071 | $171,507 | +$436 (better) | 18.8 | 10.6 | 0.56 | |  |
-| U4 | ER | 53 | 55 | +2 yr (worse) | 67.1 | 5.2 | 0.08 | | G3 triaged: v1's age 53 breaks the contract, §0.4; Node identical |
+| U1 | ME | $1,132,714 | $1,134,733 | +$2,019 (better) | 5.4 | 17.8 | 3.32 | pass | You, 2026-11-29 |
+| U1 | MS | $150,068 | $150,602 | +$534 (better) | 10.8 | 13.8 | 1.27 | pass | You, 2026-11-29 |
+| U1 | ER | 58 | 58 | +0 yr (better) | 12.5 | 1.7 | 0.13 | pass | You, 2026-11-29. End $598,500 (v1 $589,688). Age 58: conversion $70,500, no pre-tax draw, taxable $54,400 (12% room filled; v1 left it empty). Verifier gap $20 (0.003%); LP bound +$22. Later 12%-bracket years are SS-taxation years (effective 22.2%), not cheaper |
+| U2 | ME | $2,034,365 | $2,050,807 | +$16,442 (better) | 15.4 | 28.4 | 1.85 | pass | You, 2026-11-29. ACA MAGI flat $28,591 (132% FPL) every ACA year: $0 premium, no conversions (v1 pays $1.1–2.5K in 5 years) |
+| U2 | MS | $128,493 | $127,809 | −$684 (worse) | 16.5 | 7.6 | 0.46 | pass | You, 2026-11-29. −$684 = G2 triaged (v1 round-trip conversion, ages 67–92; §0.5); same as Node. Conversions at 60–62 ($16.5K/$16.4K/$13.9K) stop at 99.9% of 400% FPL; subsidy kept |
+| U2 | ER | 55 | 55 | +0 yr (better) | 22.7 | 4.3 | 0.19 | pass | You, 2026-11-29. End +$150,067. v2 MAGI 126–132% FPL, $0 premium, no conversions; v1 drops below 100% FPL at 56–57 and pays $36K premium each year. Note: 100–133% FPL = $0 premium is the engine's Medicaid-range model (`aca.ts`) |
+| U3 | ME | $6,963,513 | $7,020,846 | +$57,334 (better) | 10.9 | 15.0 | 1.38 | pass | You, 2026-11-29. Conversions 65–90; taxable flat $252K at 65–74 (22% filled, into 24%); RMD years 24% (one $1 over the single 24% top in B's last year, RMD-forced). Known G4 residual $2,668 (0.038%, §0.4). Checklist "lower than today" n/a: no wages, today = 0% bracket; RMD years at the conversion years' rate |
+| U3 | MS | $252,686 | $253,385 | +$699 (better) | 22.8 | 4.7 | 0.20 | pass | You, 2026-11-29. 10 conversion years at $394.5–396.6K taxable (24% top $403.6K); RMD years all 24% |
+| U3 | ER | 54 | 59 | +5 yr (worse) | 54.4 | 5.7 | 0.10 | pass | You, 2026-11-29. G3 triaged: v1's age 54 breaks the contract (pre-59 pre-tax / round-trip), §0.4; Node identical. v2 conversions at 59–62 land exactly at the 22% top ($211.4K); RMD years 22% |
+| U4 | ME | $5,643,367 | $5,687,350 | +$43,983 (better) | 11.7 | 43.5 | 3.72 | pass | You, 2026-11-29. Measured rates (v2 `measureRates`, $1K probe): no v2 year with down ≥ 40% (max 31.6%); v2 lands every year just under an IRMAA tier top. v1 parks 67 / 70 over an IRMAA tier (down 205%) and 86 over another (137%) |
+| U4 | MS | $171,071 | $171,507 | +$436 (better) | 18.8 | 10.6 | 0.56 | pass | You, 2026-11-29. No year with down ≥ 40% on either engine (v2 max 31.6%) |
+| U4 | ER | 53 | 55 | +2 yr (worse) | 67.1 | 5.2 | 0.08 | pass | You, 2026-11-29. G3 triaged: v1's age 53 breaks the contract, §0.4; Node identical. v2 no year with down ≥ 40% (max 28.2%). Age 58 converts nothing (0% room unused): probed, forced by the contract (taxable exhausted, pre-tax locked before 59½, so Roth funds 58 and a conversion would be a round-trip) |
 | U5 | ME | $2,825,636 | $2,846,592 | +$20,957 (better) | 10.4 | 13.9 | 1.34 | |  |
 | U5 | MS | $191,834 | $192,329 | +$495 (better) | 16.7 | 7.2 | 0.43 | |  |
 | U5 | ER | 60 | 60 | +0 yr (better) | 19.6 | 4.9 | 0.25 | |  |
