@@ -16,18 +16,18 @@
   }
  },
  "K-owned · max-end-balance": {
-  "headline": 1724099,
-  "metric": 1724099,
-  "gap": 2609,
+  "headline": 1729553,
+  "metric": 1729553,
+  "gap": 57,
   "baseMatches": true,
   "boundaryFeasible": null,
-  "floorMargin": -430314,
-  "verifierInversions": 2,
+  "floorMargin": -435769,
+  "verifierInversions": 32,
   "cert": {
-   "gapBound": 1449,
-   "inversions": 2,
-   "floorMargin": -420860,
-   "seedSpread": 1192,
+   "gapBound": 4,
+   "inversions": 32,
+   "floorMargin": -426315,
+   "seedSpread": 5693,
    "lpBound": 1770925
   }
  }
