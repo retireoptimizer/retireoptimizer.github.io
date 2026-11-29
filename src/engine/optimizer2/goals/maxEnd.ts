@@ -4,7 +4,9 @@
  *  1. `solve` / `solveParallel` on the plan, with the second LP reference (`secondReference`, P5.10).
  *  2. Lifetime conversion > $1,000 (v1's skip rule, optimizer.ts:1322): the no-conversion baseline,
  *     a solve on the plan with conversions off (light budgets, `BASELINE_SOLVE`) plus an improve of the
- *     with-conversion ordering stripped of conversions (v1's warm competitor); the better one.
+ *     with-conversion ordering stripped of conversions (v1's warm competitor); the better one. On a
+ *     pool with `solve`, the baseline solve starts beside step 1's LP stage (P5.10 D3: the other
+ *     workers sit idle there) and is discarded when the trigger is false; same result.
  *  3. Both canonicalized (`canonicalize.ts`).
  *  4. When the optimizer owns conversions, v1's guard on the canonical forms: conversions ship only
  *     when they beat the baseline by `CONVERSION_MIN_GAIN` (depletion first); otherwise the baseline
@@ -69,7 +71,7 @@ export interface MaxEndResult {
   seconds: { solve: number; baseline: number; canonicalize: number; certify: number; total: number };
 }
 
-type SolveRequest = { plan: Plan; opts: SolveOptions };
+type SolveRequest = { plan: Plan; opts: SolveOptions; baseline?: true };
 type Steps = Generator<SolveRequest, MaxEndResult, SolveResult>;
 
 export function maxEnd(plan: Plan, opts: MaxEndOptions = {}): MaxEndResult {
@@ -82,9 +84,38 @@ export function maxEnd(plan: Plan, opts: MaxEndOptions = {}): MaxEndResult {
 /** `maxEnd` with the seed improves on `runner` (a worker pool); same result. */
 export async function maxEndParallel(plan: Plan, runner: ImproveRunner, opts: MaxEndOptions = {}): Promise<MaxEndResult> {
   const steps = maxEndSteps(plan, opts);
+  const spec = speculativeBaseline(plan, runner, opts);
   let r = steps.next();
-  while (!r.done) r = steps.next(await solveParallel(r.value.plan, runner, r.value.opts));
+  let first = true;
+  while (!r.done) {
+    const req = r.value;
+    const res = req.baseline && spec.pending ? await spec.pending : await solveParallel(req.plan, first ? spec.runner : runner, req.opts);
+    first = false;
+    r = steps.next(res);
+  }
+  spec.pending?.catch(() => {});
   return r.value;
+}
+
+/** The baseline's plan and options (step 2), without HiGHS and progress. */
+function baselineRequest(plan: Plan, o: MaxEndOptions & typeof MAX_END_DEFAULTS): { plan: Plan; opts: NonNullable<MaxEndOptions['solve']> } {
+  return { plan: { ...plan, customPolicy: undefined, conversion: { ...plan.conversion, mode: 'off', optimize: false } }, opts: { ...o.solve, ...o.baseline } };
+}
+
+/** Step 1's runner that starts the baseline solve on `runner.solve` once step 1's seed improves are
+ *  back, so it runs on a free worker while the main thread does step 1's LP stage. Only its trigger
+ *  depends on step 1. Not with a trace (`onImprove` must see every improve in process). */
+function speculativeBaseline(plan: Plan, runner: ImproveRunner, opts: MaxEndOptions): { runner: ImproveRunner; pending?: Promise<SolveResult> } {
+  const o = { ...MAX_END_DEFAULTS, ...opts };
+  const { plan: bPlan, opts: { onImprove, ...bOpts } } = baselineRequest(plan, o);
+  const spec: { runner: ImproveRunner; pending?: Promise<SolveResult> } = { runner };
+  if (!runner.solve || onImprove) return spec;
+  const start = runner.solve;
+  spec.runner = Object.assign((...a: Parameters<ImproveRunner>) => runner(...a).then((x) => {
+    spec.pending ??= start(bPlan, bOpts, o.highs != null);
+    return x;
+  }), { passes: runner.passes });
+  return spec;
 }
 
 /** v1's `conversionsEarnTheirPlace` (optimizer.ts:1299): depletion first, then a strict gain
@@ -108,10 +139,10 @@ function* maxEndSteps(plan: Plan, opts: MaxEndOptions): Steps {
 
   // 2. No-conversion baseline.
   let baseline: { cand: SolveCandidate; solve: SolveResult; warm: boolean } | undefined;
-  const baselinePlan: Plan = { ...plan, customPolicy: undefined, conversion: { ...plan.conversion, mode: 'off', optimize: false } };
+  const { plan: baselinePlan, opts: baselineOpts } = baselineRequest(plan, o);
   if (s.best.proj.lifetimeConversion > BASELINE_MIN_CONVERSION) {
     progress(0.75, 'Measuring conversion benefit…');
-    const b = yield { plan: baselinePlan, opts: { ...o.solve, ...o.baseline, ...highs, onProgress: (f) => progress(0.75 + 0.2 * f, 'Measuring conversion benefit…') } };
+    const b = yield { plan: baselinePlan, opts: { ...baselineOpts, ...highs, onProgress: (f) => progress(0.75 + 0.2 * f, 'Measuring conversion benefit…') }, baseline: true };
     evaluations += b.evaluations;
     const warmSeed = s.best.windows.map((w) => ({ ...w, convAmt: undefined }));
     const r = improve(baselinePlan, { windows: warmSeed, source: 'optimizer' }, { ...o.solve?.moves, maxEvaluations: o.warmBudget });

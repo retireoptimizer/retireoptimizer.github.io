@@ -139,10 +139,15 @@ export interface PassOutcome {
 /** Runs one LP chain; the promise starts the work at once. */
 export type PassRunner = (plan: Plan, job: PassJob) => Promise<PassOutcome>;
 
+/** Runs one whole solve, the LP with the runner's own HiGHS when `lp`; the promise starts the work at
+ *  once. Options must be data (no callbacks). */
+export type SolveRunner = (plan: Plan, opts: Omit<SolveOptions, 'highs' | 'onProgress' | 'onImprove'>, lp: boolean) => Promise<SolveResult>;
+
 /** Runs the seed improves, results in job order (the solve's output never depends on scheduling).
  *  `onDone(k)` after each job finishes, in any order. With `passes`, step 4b runs there, beside
- *  the main chain; without it, in process. */
-export type ImproveRunner = ((plan: Plan, jobs: ImproveJob[], onDone?: (k: number) => void) => Promise<ImproveOutcome[]>) & { passes?: PassRunner };
+ *  the main chain; without it, in process. With `solve`, a goal can run a whole solve beside
+ *  another (Max End's baseline, P5.10). */
+export type ImproveRunner = ((plan: Plan, jobs: ImproveJob[], onDone?: (k: number) => void) => Promise<ImproveOutcome[]>) & { passes?: PassRunner; solve?: SolveRunner };
 
 export function runPassJob(highs: Highs, plan: Plan, job: PassJob): PassOutcome {
   const r = linearizationPasses(highs, plan, { windows: job.windows, source: 'optimizer' }, job.opts);
