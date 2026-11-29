@@ -5,6 +5,8 @@ import { runMonteCarlo, runHistoricalSweep, type MonteCarloOptions, type MonteCa
 import { optimizeWith, optimizeWithParallel, prepareEngine, resolveEngine, type Engine, type EngineOptions, type EngineResult } from './optimizeEngine';
 import { previewAllPresets, type PresetPreviewResult } from './presetPreview';
 import type { UserGoal } from './recommender';
+import type { OptimizeResult } from './optimizer';
+import type { VerifyResult } from './__scorecard__/verifier/verify';
 import { loadHighs, setHighsLoader, solveLp } from './optimizer2/propose/lp/solve';
 import { browserHighsLoader } from './optimizer2/propose/lp/highsBrowser';
 import { createBrowserPool, poolSize, type BrowserPool } from './optimizer2/pool/browserPool';
@@ -38,6 +40,9 @@ export interface EngineWorkerAPI {
     onProgress?: (frac: number, message?: string) => void,
   ): Promise<EngineResult>;
   previewPresets(plan: Plan): PresetPreviewResult;
+  /** Dev compare panel (P6.2): the scorecard's independent verifier (`verifyResult`, its defaults) on
+   *  a result, against the plan it was optimized on. */
+  verify(plan: Plan, result: OptimizeResult): Promise<VerifyResult>;
   /** Page base URL for worker-loaded assets (a blob-URL worker can't resolve relative URLs). */
   configureAssets(baseUrl: string): void;
   /** Diagnostic: load HiGHS and solve a 2-variable LP (max 3x + 2y → 11 at x = 3, y = 1). */
@@ -100,7 +105,10 @@ const api: EngineWorkerAPI = {
   previewPresets(plan) {
     return previewAllPresets(plan);
   },
-
+  async verify(plan, result) {
+    const { verifyResult } = await import('./__scorecard__/verifier/verify');
+    return verifyResult(plan, result);
+  },
   configureAssets(baseUrl) {
     assetBase = baseUrl;
   },

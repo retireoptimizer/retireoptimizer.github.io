@@ -4,6 +4,7 @@ import type { SavedPlan, OptimizerStrategy, ConversionSettings } from '../schema
 import type { OptimizeResult } from '../engine/optimizer';
 import type { UserGoal } from '../engine/recommender';
 import type { OptimizeWorkerOptions } from '../engine/worker';
+import type { Engine, EngineResult } from '../engine/optimizeEngine';
 import { optimizerView, applyResult } from '../engine/strategy/savedPlan';
 import { getEngineWorker } from '../engine/workerClient';
 import { engineOverride } from '../engine/engineOverride';
@@ -39,14 +40,17 @@ export function applyRule(goal: UserGoal): 'applied' | 'pending' {
   return goal === 'max-sustainable-spending' || goal === 'min-retirement-age' ? 'pending' : 'applied';
 }
 
+/** The optimizer options of every app run (Monte Carlo runs add their own). */
+const APP_RUN_OPTIONS: OptimizeWorkerOptions = { useNelderMead: true, thorough: true };
+
 /** Pure core: runs the optimizer on the optimizer view and decides what the result is. No store access. */
 export async function runOptimizerCore(optimize: OptimizeFn, args: RunOptimizerArgs): Promise<RunOutcome> {
   const goal = args.goal ?? args.plan.strategy.optimizer.goal;
   const s = args.plan.strategy;
   const input: SavedPlan = { ...args.plan, strategy: { ...s, optimizer: { ...s.optimizer, ...args.patch, goal } } };
   const options: OptimizeWorkerOptions = args.mc
-    ? { useNelderMead: true, thorough: true, mcAware: true, ...args.mc }
-    : { useNelderMead: true, thorough: true };
+    ? { ...APP_RUN_OPTIONS, mcAware: true, ...args.mc }
+    : { ...APP_RUN_OPTIONS };
   const result = await optimize(optimizerView(input), goal, options, args.onProgress);
   const plan = applyResult(input, result);
   return { kind: args.mc ? 'preview' : applyRule(goal), goal, plan, result };
@@ -139,3 +143,19 @@ export function chooseConversion(slot: StrategySlot, choice: ConversionChoice, e
     store.setConversion('manual', { ...extra, mode: choice });
   }
 }
+
+/** Dev compare panel (§9.1, P6.2): the run `runOptimizer({ plan })` would make (saved goal, same
+ *  input and options) on one engine; nothing is applied. */
+export async function compareRun(
+  plan: SavedPlan, engine: Engine, onProgress?: (frac: number, message?: string) => void,
+): Promise<{ input: Plan; result: EngineResult; seconds: number }> {
+  const input = optimizerView(plan);
+  const t0 = performance.now();
+  const result = await getEngineWorker().optimize(input, plan.strategy.optimizer.goal, { ...APP_RUN_OPTIONS, engine }, onProgress ? Comlink.proxy(onProgress) : undefined);
+  return { input, result, seconds: (performance.now() - t0) / 1000 };
+}
+
+/** "Apply v2": a `compareRun` result through the normal `runOptimizer` path (same plan and goal, so
+ *  the stored result stands in for the run). */
+export const applyCompared = (plan: SavedPlan, result: OptimizeResult): Promise<RunOutcome> =>
+  runOptimizer({ plan }, async () => result);

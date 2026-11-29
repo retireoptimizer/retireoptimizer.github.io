@@ -21,6 +21,8 @@ import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, IRA_CONTRIB_LIMIT, IRA_CATCHUP, 
 import StrategyCustomizeSheet from '../components/strategy/StrategyCustomizeSheet';
 import { HsaBlock, HsaPolicyRow } from '../components/inputs/HsaBlock';
 import { TipsLadderCard } from '../components/inputs/TipsLadderCard';
+import EngineComparePanel from '../components/strategy/EngineComparePanel';
+import { engineSwitchEnabled } from '../engine/engineOverride';
 
 const headerStyle: React.CSSProperties = { fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', whiteSpace: 'nowrap' };
 
@@ -1041,6 +1043,9 @@ export default function InputsPage() {
               </div>
             </div>
 
+
+            {/* Dev / RC engine compare panel (§9.1, P6.2) */}
+            {engineSwitchEnabled(import.meta.env) && <EngineComparePanel />}
           </div>
         </div>
 
