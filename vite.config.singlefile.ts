@@ -17,6 +17,8 @@ function inlineFavicon(): import('vite').Plugin {
 
 export default mergeConfig(baseConfig, defineConfig({
   plugins: [inlineFavicon(), viteSingleFile()],
+  // One file, no assets to fetch: the improve pool worker is inlined (D16).
+  resolve: { alias: [{ find: /^\.\/poolWorkerSpawner$/, replacement: './poolWorkerSpawner.inline' }] },
   build: {
     outDir: 'dist-singlefile',
     copyPublicDir: false,

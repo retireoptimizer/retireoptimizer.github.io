@@ -13,8 +13,8 @@ describe('browser improve pool', () => {
     expect(poolSize(0)).toBe(4);
   });
 
-  it('no Worker in this runtime → null (v2 runs in process)', () => {
+  it('no Worker in this runtime → null (v2 runs in process)', async () => {
     expect(typeof Worker).toBe('undefined');
-    expect(createBrowserPool(2, 'http://localhost/')).toBeNull();
+    expect(await createBrowserPool(2, 'http://localhost/')).toBeNull();
   });
 });

@@ -5,8 +5,7 @@
 import type { ImproveRunner } from '../core/solve';
 import { poolRunner, type PoolEndpoint } from './protocol';
 import type { PoolWorkerMessage } from './poolWorker';
-// Inline like the engine worker: no separate chunk for a host to serve with the wrong MIME type.
-import PoolWorker from './poolWorker.ts?worker&inline';
+import { poolWorkerSpawner } from './poolWorkerSpawner';
 
 /** Pool size cap: 4 workers is the D3 evidence (`phase3-timing-pool4.md`, `phase4-timing-pool4.md`). */
 export const POOL_MAX = 4;
@@ -35,9 +34,13 @@ const endpoint = (w: Worker): PoolEndpoint => ({
 });
 
 /** `null` where a worker cannot spawn workers (the caller runs in process). */
-export function createBrowserPool(size: number, assetBase: string): BrowserPool | null {
+export async function createBrowserPool(size: number, assetBase: string): Promise<BrowserPool | null> {
   if (typeof Worker === 'undefined') return null;
-  const workers = Array.from({ length: size }, () => new PoolWorker());
+  const { spawn, release } = await poolWorkerSpawner(assetBase);
+  const workers = Array.from({ length: size }, spawn);
   for (const w of workers) w.postMessage({ kind: 'configure', assetBase } satisfies PoolWorkerMessage);
-  return { runner: poolRunner(workers.map(endpoint)), size, dispose: () => workers.forEach((w) => w.terminate()) };
+  return {
+    runner: poolRunner(workers.map(endpoint)), size,
+    dispose: () => { workers.forEach((w) => w.terminate()); release(); },
+  };
 }

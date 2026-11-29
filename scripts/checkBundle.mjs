@@ -1,6 +1,8 @@
 // D7 bundle guard. Run after `pnpm build`: `pnpm check:bundle`.
 // The engine worker is inlined into the main chunk (`?worker&inline`), so "worker-only" is not
 // enough: HiGHS must ship as separate assets (glue + wasm) that the worker fetches at runtime.
+// The improve pool worker is its own chunk (`poolWorker-*.js`, D16), fetched on the first v2 run;
+// it is checked like any other chunk.
 // Fails if any JS chunk contains HiGHS code (also inside base64-inlined workers), or if the
 // assets or the worker's references to them are missing.
 import { readdirSync, readFileSync } from 'node:fs';
