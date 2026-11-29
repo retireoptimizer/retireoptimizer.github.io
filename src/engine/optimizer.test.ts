@@ -348,7 +348,7 @@ describe('conversion.optimize gate', () => {
       expect(w.convAmt, `window ${w.fromAge}-${w.toAge} convAmt must be undefined`).toBeUndefined();
     }
     expect(r.projection.lifetimeConversion).toBe(0);
-  }, engineTimeout(60_000));
+  }, engineTimeout(90_000)); // v2 on samplePlan: 71 s alone, 152 s under opt-tier load (P5.10 step 4b in process)
 
   it('optimizeConversions=false, mode=bracket-fill → conversions follow the mode', () => {
     // When optimize=false, the optimizer must NOT set explicit convAmt on any window
