@@ -1,32 +1,32 @@
 {
  "B-owned · min-retirement-age": {
   "headline": 55,
-  "metric": 2616255,
-  "gap": 2,
+  "metric": 2616506,
+  "gap": 732,
   "baseMatches": true,
   "boundaryFeasible": false,
-  "floorMargin": -200020,
+  "floorMargin": -200270,
   "verifierInversions": 40,
   "cert": {
-   "gapBound": 0,
+   "gapBound": 25065,
    "inversions": 40,
-   "floorMargin": -118335,
-   "seedSpread": 20427,
-   "lpBound": 2652538
+   "floorMargin": -119325,
+   "seedSpread": 3872,
+   "lpBound": 2652537
   }
  },
  "D · max-sustainable-spending": {
-  "headline": 94557,
-  "metric": 0,
-  "gap": 0,
+  "headline": 92825,
+  "metric": 4451,
+  "gap": 596,
   "baseMatches": true,
   "boundaryFeasible": false,
   "floorMargin": null,
-  "verifierInversions": 20,
+  "verifierInversions": 25,
   "cert": {
    "gapBound": 0,
-   "inversions": 20,
-   "floorMargin": 0,
+   "inversions": 25,
+   "floorMargin": -4451,
    "seedSpread": 0,
    "lpBound": null
   }
@@ -64,34 +64,34 @@
   }
  },
  "S · max-end-balance": {
-  "headline": 3024875,
-  "metric": 3024875,
-  "gap": 66,
+  "headline": 3024921,
+  "metric": 3024921,
+  "gap": 49,
   "baseMatches": true,
   "boundaryFeasible": null,
-  "floorMargin": -14122,
+  "floorMargin": -13941,
   "verifierInversions": 13,
   "cert": {
    "gapBound": 0,
    "inversions": 13,
-   "floorMargin": -14122,
-   "seedSpread": 37,
+   "floorMargin": -13941,
+   "seedSpread": 116,
    "lpBound": null
   }
  },
  "Z58 · max-end-balance": {
-  "headline": 598207,
-  "metric": 598207,
-  "gap": 0,
+  "headline": 598173,
+  "metric": 598173,
+  "gap": 348,
   "baseMatches": true,
   "boundaryFeasible": null,
-  "floorMargin": -2892,
-  "verifierInversions": 3,
+  "floorMargin": -10329,
+  "verifierInversions": 9,
   "cert": {
-   "gapBound": 0,
-   "inversions": 3,
-   "floorMargin": -2892,
-   "seedSpread": 2,
+   "gapBound": 210,
+   "inversions": 9,
+   "floorMargin": -10329,
+   "seedSpread": 4,
    "lpBound": 598522
   }
  },
@@ -107,7 +107,7 @@
    "gapBound": 17,
    "inversions": 7,
    "floorMargin": -10657,
-   "seedSpread": 3,
+   "seedSpread": 4,
    "lpBound": 598522
   }
  }

@@ -32,18 +32,18 @@
   }
  },
  "R · max-end-balance": {
-  "headline": 1965448,
-  "metric": 1965448,
-  "gap": 52,
+  "headline": 1943993,
+  "metric": 1943993,
+  "gap": 6,
   "baseMatches": true,
   "boundaryFeasible": null,
-  "floorMargin": -9486,
-  "verifierInversions": 17,
+  "floorMargin": -59810,
+  "verifierInversions": 11,
   "cert": {
-   "gapBound": 46,
-   "inversions": 17,
-   "floorMargin": -9486,
-   "seedSpread": 54,
+   "gapBound": 6,
+   "inversions": 11,
+   "floorMargin": -59810,
+   "seedSpread": 2518,
    "lpBound": null
   }
  }
