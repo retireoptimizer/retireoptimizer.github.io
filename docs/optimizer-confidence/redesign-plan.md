@@ -20,7 +20,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Phase | 7 — release (§10). Phase 6 exited 2026-11-29 (P6.1–P6.5 ✅; UAT 45/45 pass / accepted) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`) |
 | Last updated | 2026-11-30 |
-| Next action | P7.0 pre-59½ rule across goals (moved from §11 item 2, your call; widened 2026-11-30 to Person B and Roth earnings), P7.0a fixed-amount expense rows in Max Spending (your call 2026-11-30), then P7.1 RC1 and P7.2 Release N (P7.0 steps 1–4 done; step 5 re-checks next, `phase7d-session-prompt.md`). P6.5 ✅ 2026-11-29 (45/45 rows pass / accepted) |
+| Next action | P7.0 pre-59½ rule across goals (moved from §11 item 2, your call; widened 2026-11-30 to Person B and Roth earnings), P7.0a fixed-amount expense rows in Max Spending (your call 2026-11-30), then P7.1 RC1 and P7.2 Release N (P7.0 steps 1–4 done, step 4 `cc827ec`; step 5 re-checks next, `phase7d-session-prompt.md`). P6.5 ✅ 2026-11-29 (45/45 rows pass / accepted) |
 | Blockers | None. G9 browser ✅ under D15 (Max End 1.84× ratio waived at N; p95 36.2 s, 0 breaches). D3 passes in Node on all goals (`phase4-timing-pool4.md`). G4 v2 full 207/244 under the amended rule (P5.7, §0.7 2026-11-28): Earliest Retire 25 class A fails (P5.8), Max End 11 small (≤ 0.16 %), S Max Spending boundary open (+$500). G5 ✅. G6 / G7 unmeasured for v2 (P5.9, core). G10: v1 fallback accepted at Release N (D13). Browser improve pool before P6.2 (D14). v1 verifier numbers pre-P5.5 (your call 2026-11-28) |
 
 ### 0.2 Tasks
