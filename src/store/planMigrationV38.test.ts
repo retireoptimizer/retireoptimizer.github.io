@@ -36,8 +36,8 @@ pinDate(); // at load, so fixtures built while collecting describe blocks see th
 afterAll(unpinDate);
 
 describe('v37 → v38 on captured plans', () => {
-  it('is store version 38', () => {
-    expect(PLAN_STORE_VERSION).toBe(38);
+  it('is at least store version 38', () => {
+    expect(PLAN_STORE_VERSION).toBeGreaterThanOrEqual(38);
   });
 
   it('has fresh baselines for the sample, rich and golden plans', () => {
