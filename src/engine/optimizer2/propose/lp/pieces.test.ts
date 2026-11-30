@@ -9,7 +9,7 @@ import { pinDate, unpinDate } from '../../../__regression__/snapshotUtil';
 import { handPlan, yearlyPolicy } from '../../../__golden/lpFidelityCases';
 import { runProjection } from '../../../projection';
 import { taxableSocialSecurity } from '../../../tax';
-import { acaNetPremium, federalPovertyLevel } from '../../../aca';
+import { ACA_MAGI_FLOOR, acaNetPremium, federalPovertyLevel } from '../../../aca';
 import { loadHighs, setHighsLoader } from './solve';
 import { nodeHighsLoader } from './highsNode';
 import { fidelity, type FidelityResult } from './fidelity';
@@ -72,6 +72,10 @@ describe('acaRegimes', () => {
           for (let r = -0.1; r <= 5; r += 0.0137) {
             const M = r * F;
             expect(at(P, F, M)).toBeCloseTo(acaNetPremium({ magi: M, householdSize: hh, annualBenchmarkPremium: P, inflationFactor: IF }), 6);
+          }
+          // Rounding dust under the floor counts as no income; the floor itself is below 100% FPL.
+          for (const M of [1e-12, ACA_MAGI_FLOOR - 1e-9, ACA_MAGI_FLOOR]) {
+            expect(at(P, F, M)).toBe(acaNetPremium({ magi: M, householdSize: hh, annualBenchmarkPremium: P, inflationFactor: IF }));
           }
           for (const r of [0, 1, 1.33, 1.5, 2, 2.5, 3, 4]) {
             expect(at(P, F, r * F)).toBeCloseTo(acaNetPremium({ magi: r * F, householdSize: hh, annualBenchmarkPremium: P, inflationFactor: IF }), 6);

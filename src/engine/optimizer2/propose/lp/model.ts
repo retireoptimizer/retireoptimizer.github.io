@@ -17,6 +17,7 @@ import {
 } from '../../../taxConstants';
 import { taxableSocialSecurity } from '../../../tax';
 import { STATE_PROFILES } from '../../../stateTax';
+import { ACA_MAGI_FLOOR } from '../../../aca';
 import { LpBuilder, type Terms } from './lpText';
 import type { FrozenKind, PlanConstants, YearConstants } from './constants';
 import type { ConvSizing } from './convSizing';
@@ -368,9 +369,9 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
 
     // Cash (P:1243-1246): every inflow and draw pays spending and all taxes; the rest is swept.
     lp.addRow(`cash_${t}`, [
-      [1, wT], [1, wTr], [1, wR], [k.dist, T], [y.rmdK, Tr],
+      [1, wT], [1 - y.earlyK, wTr], [1, wR], [k.dist, T], [y.rmdK, Tr],
       [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], ...acaTerm, [-1, V.sur(t)], [1, V.drift(t)], ...spendTerm(y),
-    ], '=', spendConst(y) + acaConst + rs.st - rs.cash - y.ss - y.otherGross);
+    ], '=', spendConst(y) + acaConst + rs.st + rs.early - rs.cash - y.ss - y.otherGross);
     if (decide && c.payTaxFromBrokerage) addTaxFromBrokerage(lp, t, c, y, ub[t], gTn, acaTerm, acaConst, sp);
   }
 
@@ -479,12 +480,14 @@ function addTaxFromBrokerage(lp: LpBuilder, t: number, c: PlanConstants, y: Year
 function addBrokeragePull(lp: LpBuilder, t: number, y: YearConstants, b: YearBounds, gTn: number, W: number, acaTerm: Terms, acaConst: number, A: string): void {
   const rs = y.resid;
   const pos = (x: number) => Math.max(0, x);
-  // Taxes: fed + st + irmaa + niit + ACA (a column, or a constant without APTC) + the state residual.
-  const taxConst = rs.st + acaConst;
-  const taxUb = b.magi + 12 * 2 * y.IF * 1_000 + (acaTerm.length ? y.aca.P : 0) + pos(taxConst);
+  // Taxes: fed + st + irmaa + niit + ACA (a column, or a constant without APTC) + the state residual, and the
+  // pre-59½ penalty (earlyK per pre-tax dollar plus its residual).
+  const taxConst = rs.st + acaConst + rs.early;
+  const taxUb = b.magi + 12 * 2 * y.IF * 1_000 + (acaTerm.length ? y.aca.P : 0) + y.earlyK * b.magi + pos(taxConst);
   const z = lp.addBinary(V.tfExhausted(t));
   // Not exhausted: wT ≥ taxes − A (wT ≥ 0 already). Exhausted: wT = availability (row avT bounds it above).
-  lp.addRow(`tfp_${t}`, [[1, V.wT(t)], [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], ...acaTerm, [1, A], [taxUb, z]], '>=', taxConst);
+  const earlyTerm: Terms = y.earlyK > 0 ? [[-y.earlyK, V.wTr(t)]] : [];
+  lp.addRow(`tfp_${t}`, [[1, V.wT(t)], [-1, V.fed(t)], [-1, V.st(t)], [-1, V.irmaa(t)], [-1, V.niit(t)], ...acaTerm, ...earlyTerm, [1, A], [taxUb, z]], '>=', taxConst);
   const avUb = W + y.cTax + pos(rs.avT);
   lp.addRow(`tfx_${t}`, [[1, V.wT(t)], [-gTn, V.T(t)], [-avUb, z]], '>=', y.cTax + rs.avT - avUb);
 }
@@ -580,18 +583,19 @@ function addNiit(lp: LpBuilder, t: number, y: YearConstants, magiUb: number, nii
 
 /** One regime of the ACA premium over ACA MAGI M, from `lo` up to the next regime's `lo`: a
  *  constant, or c(M) = M·(pL + s·(M/F − rL)) inside an applicable-percentage band. `lowerOwns`: M =
- *  lo still belongs to the regime below (only at 0: the engine charges 0 for MAGI ≤ 0). */
+ *  lo still belongs to the regime below (no regime does today: the engine charges 0 below ACA_MAGI_FLOOR,
+ *  P from it). */
 export interface AcaRegime { lo: number; lowerOwns: boolean; v?: number; quad?: { pL: number; s: number; rL: number; F: number } }
 
 export const acaRegimeValue = (g: AcaRegime, M: number): number =>
   g.quad ? M * (g.quad.pL + g.quad.s * (M / g.quad.F - g.quad.rL)) : g.v!;
 
-/** aca.ts as regimes: 0 up to M = 0, P below F, 0 in the Medicaid range, min(P, c(M)) across the
+/** aca.ts as regimes: 0 below ACA_MAGI_FLOOR, P below F, 0 in the Medicaid range, min(P, c(M)) across the
  *  bands from 1.33F (the band is cut at M* where c reaches P), P from min(M*, 4F) up. */
 export function acaRegimes(P: number, F: number): AcaRegime[] {
   const out: AcaRegime[] = [
     { lo: -Infinity, lowerOwns: false, v: 0 },
-    { lo: 0, lowerOwns: true, v: P },
+    { lo: ACA_MAGI_FLOOR, lowerOwns: false, v: P },
     { lo: F, lowerOwns: false, v: 0 },
   ];
   for (const [rL, rH, pL, pH] of ACA_PCT_BANDS) {

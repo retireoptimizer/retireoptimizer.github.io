@@ -3,6 +3,7 @@ import type { ProjectionRow, ProjectionResult } from '../projection';
 import { runProjection } from '../projection';
 import { rmdStartAgeForDob } from '../rmd';
 import { qcdLimit } from '../qcd';
+import { EARLY_WD_PENALTY_RATE, past59Half } from '../earlyWithdrawal';
 import { OBBBA_NONITEMIZER_CHARITY } from '../taxConstants';
 import { taxAdjustedRates } from '../taxAdjusted';
 
@@ -112,6 +113,17 @@ function checkRow(r: ProjectionRow, plan: Plan, tol: number, opts: { skipSpendin
   if (r.ageA >= 65 && (r.ageB === undefined || r.ageB >= 65) && hsaPenalty > tol) {
     out.push(`HSA penalty charged when every owner is 65+: ${hsaPenalty}`);
   }
+  // 2b'. Pre-59½ penalty: 10% of the penalized draws, which are never more than the draws themselves, and
+  //      nothing once everyone is past 59½.
+  const earlyPre = r.earlyWdPreTax ?? 0, earlyRoth = r.earlyWdRoth ?? 0, earlyPen = r.earlyWdPenalty ?? 0;
+  if (earlyPre < -tol || earlyRoth < -tol || earlyPre > r.wdTrd + tol || earlyRoth > r.wdRth + tol) {
+    out.push(`Early-draw base out of range: preTax=${earlyPre} (wdTrd ${r.wdTrd}), roth=${earlyRoth} (wdRth ${r.wdRth})`);
+  }
+  if (Math.abs(earlyPen - EARLY_WD_PENALTY_RATE * (earlyPre + earlyRoth)) > tol) {
+    out.push(`Early-draw penalty $${earlyPen.toFixed(2)} != 10% of $${(earlyPre + earlyRoth).toFixed(2)}`);
+  }
+  const allPast = past59Half(plan.personA.dob, r.ageA) && (!plan.personB || r.ageB === undefined || past59Half(plan.personB.dob, r.ageB));
+  if (allPast && earlyPen > tol) out.push(`Early-draw penalty charged when everyone is past 59½: ${earlyPen}`);
 
   // 2c. A retiree's contribution is part of the total, only before Medicare, and never negative.
   const hsaRet = r.hsaContribRet ?? 0;
@@ -192,7 +204,7 @@ function checkRow(r: ProjectionRow, plan: Plan, tol: number, opts: { skipSpendin
   if (semiRetired && r.endTotal > 1 && !opts.skipSpendingCoverage) {
     const cashIn = r.wdTax + r.wdTrd + r.wdRth + r.totalSS + r.otherIncome + (r.distributedCash ?? 0) + r.rmd + (r.qcdBeyondRmd ?? 0) + (r.lumpSumOrdinaryIncome ?? 0) + (r.lumpSumForcedRothDist ?? 0) + hsaDraws + tCash;
     // A retiree's HSA contribution is paid from the portfolio like spending.
-    const cashOut = r.netSpend + r.fedTax + r.stateTaxAmt + r.irmaa + hsaPenalty + (r.hsaContribRet ?? 0);
+    const cashOut = r.netSpend + r.fedTax + r.stateTaxAmt + r.irmaa + hsaPenalty + (r.earlyWdPenalty ?? 0) + (r.hsaContribRet ?? 0);
     // 5% slack: pathological first-retirement-year scenarios (high marginal-bracket
     // crossings combined with low starting balance) can have gross-up convergence
     // drift up to a few percent of cashOut. A missing tax category (e.g., forgetting
@@ -273,8 +285,8 @@ export function assertPortfolioConservation(
     // paid by a retiree comes out of the portfolio and nets to zero, so only the external part enters.
     const hsaContribExt = (r.hsaContrib ?? 0) - (r.hsaContribRet ?? 0);
     const inflows = r.totalSS + r.otherIncome + acctInjects + inheritedHsaCash + hsaContribExt;
-    // The 20% penalty leaves the household like a tax.
-    const outflows = r.netSpend + r.fedTax + r.stateTaxAmt + r.irmaa + r.niit + (r.acaPremium ?? 0) + (r.hsaPenalty ?? 0);
+    // The HSA 20% and the pre-59½ 10% penalties leave the household like a tax.
+    const outflows = r.netSpend + r.fedTax + r.stateTaxAmt + r.irmaa + r.niit + (r.acaPremium ?? 0) + (r.hsaPenalty ?? 0) + (r.earlyWdPenalty ?? 0);
     const expected = grown + inflows - outflows + (r.shortfall ?? 0);
     const leak = r.endTotal - expected;
     if (Math.abs(leak) > tol) {

@@ -18,7 +18,8 @@ beforeAll(async () => {
 });
 
 describe('LP pre-tax lock', () => {
-  // Retired at 56 with pre-tax money only beyond a small Roth: the free model draws pre-tax before 59.
+  // Retired at 56 with pre-tax money only beyond a small Roth. The model prices the 10% penalty before 59½
+  // (P7.0), so the free model draws pre-tax at the penalty-free ages 59–60 and a lock at 61 binds there.
   const plan = handPlan({ age: 56, years: 6, ss: 0, spend: 60_000, taxable: 50_000, traditional: 600_000, roth: 150_000 });
   const policy = yearlyPolicy(56, [0, 0, 0, 0, 0, 0], [0, 1, 0]);
   const proj = runProjection(plan, { policy });
@@ -31,12 +32,13 @@ describe('LP pre-tax lock', () => {
       return { r, val: (n: string) => lp.value(r.values, n) };
     };
     const free = solveAt();
-    const locked = solveAt(59);
+    const LOCK = 61;
+    const locked = solveAt(LOCK);
     expect(free.r.status).toBe('optimal');
     expect(locked.r.status).toBe('optimal');
-    expect(c.years.some((y, t) => y.ageA < 59 && free.val(V.wTr(t)) > 1)).toBe(true);
-    c.years.forEach((y, t) => { if (y.ageA < 59) expect(locked.val(V.wTr(t))).toBe(0); });
-    expect(c.years.some((y, t) => y.ageA >= 59 && locked.val(V.wTr(t)) > 1)).toBe(true);
+    expect(c.years.some((y, t) => y.ageA < LOCK && free.val(V.wTr(t)) > 1)).toBe(true);
+    c.years.forEach((y, t) => { if (y.ageA < LOCK) expect(locked.val(V.wTr(t))).toBe(0); });
+    expect(c.years.some((y, t) => y.ageA >= LOCK && locked.val(V.wTr(t)) > 1)).toBe(true);
     expect(modelScore(c, locked.val)).toBeLessThanOrEqual(modelScore(c, free.val) + 1e-6);
   });
 

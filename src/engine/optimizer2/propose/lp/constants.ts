@@ -62,6 +62,9 @@ export interface YearConstants {
   rmdK: number;
   /** Realized gain per dollar of taxable draw (linearized, spec §5.3). */
   gf: number;
+  /** Pre-59½ penalty per dollar of pre-tax draw (the engine's `earlyWdRate`, linearized at the reference).
+   *  The rest of the penalty (inherited exemption, Roth beyond the basis) stays in `resid.cash`. */
+  earlyK: number;
   numPersons: number;
   n65: number;
   /** Frozen-constant residuals (D8): engine row minus the model's formula at the reference. Balances
@@ -83,6 +86,8 @@ export interface YearResiduals {
   avT: number; avTr: number; avR: number;
   /** Extra cash in (QCD beyond RMD, inherited and HSA flows, TIPS cash, HSA draws − penalty − retiree contribution). */
   cash: number;
+  /** Pre-59½ penalty beyond earlyK × the pre-tax draw. */
+  early: number;
   ord: number; pi: number; ltcg: number; nii: number;
   /** State tax beyond the model's state function at the reference inputs. */
   st: number;
@@ -220,7 +225,7 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
         wT: r.wdTax, wTr: r.wdTrd, wR: r.wdRth, cv: r.rothConv, taxFromBrok: r.taxFromBrokerage,
         // Year-end residual (P:1243-1246), frozen cash flows included.
         deficit: Math.max(0, -(r.totalSS + r.otherIncome + r.distributedCash + r.rmd + r.wdTax + r.wdTrd + r.wdRth
-          - r.netSpend - r.fedTax - r.stateTaxAmt - r.irmaa - r.niit - r.acaPremium + resid.cash)),
+          - r.netSpend - r.fedTax - r.stateTaxAmt - r.irmaa - r.niit - r.acaPremium - r.earlyWdPenalty + resid.cash)),
         acaMagi: r.acaMagi,
       },
       stdD: r.stdDeduction - r.seniorBonus,
@@ -238,6 +243,7 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
       gT, gTr, gR,
       rmdK,
       gf,
+      earlyK: r.earlyWdRate,
       numPersons: (aliveA ? 1 : 0) + (aliveB ? 1 : 0),
       n65: (aliveA && r.ageA >= 65 ? 1 : 0) + (aliveB && r.ageB !== undefined && r.ageB >= 65 ? 1 : 0),
       resid,
@@ -315,8 +321,11 @@ function residuals(plan: Plan, r: ProjectionRow, x: ResidInputs, checks: { cash:
   // Cash the engine receives that the model's cash row does not (P:1239-1242).
   const cash = r.qcdBeyondRmd + r.lumpSumOrdinaryIncome + r.lumpSumForcedRothDist + r.hsaQualifiedWD + r.tipsCash
     + r.hsaReimbursed + r.hsaNonQualWD - r.hsaPenalty - r.hsaContribRet;
+  // The pre-59½ penalty is paid like a tax (P: taxBurden). The model charges earlyK per pre-tax dollar; the
+  // rest (inherited exemption, Roth beyond the basis, the reroute's kink) is this residual.
+  const early = r.earlyWdPenalty - r.earlyWdRate * r.wdTrd;
   const modelResidual = r.totalSS + r.otherIncome + dist + r.rmd + r.wdTax + r.wdTrd + r.wdRth
-    - r.netSpend - r.fedTax - r.stateTaxAmt - r.irmaa - r.niit - r.acaPremium;
+    - r.netSpend - r.fedTax - r.stateTaxAmt - r.irmaa - r.niit - r.acaPremium - r.earlyWdPenalty;
   if (r.cashSurplus > 0) checks.cash = Math.max(checks.cash, Math.abs(modelResidual + cash - r.cashSurplus));
 
   // Income channels. The engine's taxable SS follows from its ACA MAGI (P:1432).
@@ -338,6 +347,6 @@ function residuals(plan: Plan, r: ProjectionRow, x: ResidInputs, checks: { cash:
   return {
     T: resT, B: resB, Tr: resTr, R: resR,
     avT: Math.max(0, r.wdTax - tPre), avTr: Math.max(0, r.wdTrd + r.rothConv - trPre), avR: Math.max(0, r.wdRth - r.rothConv - rPre),
-    cash, ord, pi, ltcg, nii, st: r.stateTaxAmt - stModel,
+    cash, early, ord, pi, ltcg, nii, st: r.stateTaxAmt - stModel,
   };
 }

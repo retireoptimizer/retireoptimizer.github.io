@@ -89,7 +89,7 @@ describe('portfolio conservation: shortfall (depleting plans)', () => {
           expect(r.endTotal).toBeLessThan(1);
           const available = r.begTaxable * (1 + a.taxableReturn) + r.begTraditional * (1 + a.tradReturn) + r.begRoth * (1 + a.rothReturn);
           const cash = r.totalSS + r.otherIncome + (r.lumpSumOrdinaryIncome ?? 0) + (r.lumpSumForcedRothDist ?? 0) - (r.lumpSumForcedTradDist ?? 0);
-          const need = r.netSpend + r.fedTax + r.stateTaxAmt + r.irmaa + r.niit + (r.acaPremium ?? 0);
+          const need = r.netSpend + r.fedTax + r.stateTaxAmt + r.irmaa + r.niit + (r.acaPremium ?? 0) + (r.earlyWdPenalty ?? 0);
           expect(r.shortfall).toBeCloseTo(need - cash - available, 0);
         }
         expect(proj.rows.some((r) => r.ranOut)).toBe(true);
