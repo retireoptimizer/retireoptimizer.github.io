@@ -5,7 +5,8 @@ import { useOptimizerStore } from '../store/useOptimizerStore';
 import { STRATEGIES } from '../engine/strategyPresets';
 import { USER_GOALS, type UserGoal } from '../engine/recommender';
 import { runOptimizer, discardPending } from '../store/strategyActions';
-import { resultStatus, canReOptimize } from '../engine/strategy/savedPlan';
+import { resultStatus, canReOptimize, enginePlan } from '../engine/strategy/savedPlan';
+import { earlyRuleApplies } from '../engine/earlyWithdrawalWarnings';
 import StrategyCustomizeSheet from './strategy/StrategyCustomizeSheet';
 import ConversionPills from './strategy/ConversionPills';
 import { pillStyle, selectPillStyle, editLinkStyle } from './strategy/pillStyles';
@@ -276,6 +277,26 @@ export default function StrategyChooser() {
               </label>
             </div>
             <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: 8, marginTop: 2 }} />
+
+            {/* Pre-59½ rule (P7.0): an optimizer setting; unchecked is stored as absent (avoid). */}
+            {approach === 'optimize' && earlyRuleApplies(enginePlan(plan)) && (<>
+              <div style={inlineLabelStyle}>Before 59½</div>
+              <div>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, cursor: 'pointer', fontSize: 13, color: 'var(--text-primary)', userSelect: 'none' }}>
+                  <input
+                    type="checkbox"
+                    checked={plan.strategy.optimizer.allowEarlyWithdrawals === true}
+                    onChange={(e) => { dropPending(); editOptimizer({ allowEarlyWithdrawals: e.target.checked ? true : undefined }); }}
+                    style={{ accentColor: 'var(--gold)', width: 13, height: 13 }}
+                  />
+                  Allow withdrawals before 59½ (pays the 10% penalty)
+                </label>
+                <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', marginTop: 3, lineHeight: 1.4 }}>
+                  Off: the optimizer funds those years from brokerage and Roth contributions only. On: it may draw pre-tax money early when that leaves you better off after the penalty.
+                </span>
+              </div>
+              <div />
+            </>)}
 
           </div>
         </div>

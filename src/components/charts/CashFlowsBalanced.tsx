@@ -239,6 +239,14 @@ export default function CashFlowsBalanced({ proj, real = true, height = 280 }: P
         backgroundColor: palette.taxOther,
         stack: 'out',
       },
+      // The 10% penalty on retirement money withdrawn before 59½ (P7.0), paid like a tax.
+      ...(rows.some((r) => r.earlyWdPenalty > 0) ? [{
+        type: 'bar' as const,
+        label: 'Early-withdrawal penalty',
+        data: rows.map((r) => -scale(r.earlyWdPenalty, r.inflationFactor)),
+        backgroundColor: palette.danger,
+        stack: 'out',
+      }] : []),
       {
         type: 'line',
         // Total portfolio balance — plotted on a secondary y-axis (right side) so its

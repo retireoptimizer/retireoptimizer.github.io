@@ -5,6 +5,7 @@ import type { Plan, LumpSumEvent } from '../../schemas/plan';
 import * as G from '../../engine/__golden/plans';
 import { acaRetireePlan, hsaOnlyPlan, medicalPlan } from '../../engine/__testutil__/hsaPlans';
 import { ladderRungs, rung, thisYear, tipsRetireePlan, withTips } from '../../engine/__testutil__/tipsPlans';
+import { handPlan } from '../../engine/__golden/lpFidelityCases';
 
 const golden = (Object.entries(G).filter(([, f]) => typeof f === 'function') as [string, () => Plan][])
   .map(([name, make]) => [name, make()] as [string, Plan]);
@@ -57,6 +58,16 @@ function mixedTips(): Plan {
   ]);
 }
 
+/** Retired at 55 on pre-tax only (born March: penalized through 58); with Roth, a $50K basis caps
+ *  penalty-free Roth draws (P7.0). */
+const earlyRetiree = (roth = false): Plan => {
+  const p = handPlan({ age: 55, years: 8, ss: 0, spend: 40_000, taxable: 0, roth: roth ? 300_000 : 0 });
+  return {
+    ...p, withdrawalStrategy: roth ? 'rothfirst' : 'tradfirst', customPolicy: undefined,
+    portfolio: roth ? { ...p.portfolio, personA: { ...p.portfolio.personA, rothBasis: 50_000 } } : p.portfolio,
+  };
+};
+
 const extra: [string, Plan][] = [
   ['inherited HSA', withEvents([inherit('inheritedHSA', 50_000)])],
   ['inherited IRA taxfirst', withEvents([inherit('inheritedPreTaxIRA', 100_000)])],
@@ -75,6 +86,8 @@ const extra: [string, Plan][] = [
   ['HSA retiree contribution (ACA)', acaRetireePlan()],
   ['TIPS ladder in all three accounts', mixedTips()],
   ['TIPS taxable ladder, balances on top', withTips(tipsRetireePlan(), ladderRungs({ firstYear: thisYear(), years: 6, principal: 40_000, couponRate: 0.02 }), false)],
+  ['pre-tax before 59½ (early-withdrawal penalty)', earlyRetiree()],
+  ['Roth beyond the basis before 59½', earlyRetiree(true)],
 ];
 
 const TAX = new Set(['fed', 'state']);
@@ -223,6 +236,14 @@ describe('buildSankeyFlows', () => {
     expect(buildSankeyFlows(c, false).uses.find((u) => u.id === 'hsaContrib')?.value).toBeCloseTo(c.hsaContribRet, 6);
     const p = runProjection(hsaOnlyPlan(20_000)).rows.find((r) => r.hsaPenalty > 0)!;
     expect(buildSankeyFlows(p, false).uses.find((u) => u.id === 'hsaPenalty')?.value).toBeCloseTo(p.hsaPenalty, 6);
+  });
+
+  it('the early-withdrawal penalty is a use paid from the pool', () => {
+    for (const plan of [earlyRetiree(), earlyRetiree(true)]) {
+      const row = runProjection(plan).rows.find((r) => r.earlyWdPenalty > 0)!;
+      expect(row).toBeDefined();
+      expect(buildSankeyFlows(row, false).uses.find((u) => u.id === 'earlyPenalty')?.value).toBeCloseTo(row.earlyWdPenalty, 6);
+    }
   });
 
   it('a plan without an HSA has no HSA source or use', () => {

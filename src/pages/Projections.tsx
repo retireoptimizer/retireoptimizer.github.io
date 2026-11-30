@@ -132,6 +132,8 @@ const COLUMNS: Column[] = [
   { key: 'stateTaxAmt',  label: 'State Tax',   group: 'taxes', essential: false, fmt: 'money', get: (r) => r.stateTaxAmt,                            bg: BG.taxes },
   { key: 'irmaa',        label: 'IRMAA',       group: 'taxes', essential: false, fmt: 'money', get: (r) => r.irmaa,        tooltip: (r, $) => `IRMAA MAGI (AGI, 2-yr lookback): ${$(r.irmaaMagi)}`, bg: BG.taxes },
   { key: 'niit',         label: 'NIIT',        group: 'taxes', essential: false, fmt: 'money', get: (r) => r.niit,                                   bg: BG.taxes },
+  // Shown by default only when the plan pays it (see `earlyAuto`); always in the chooser and CSV.
+  { key: 'earlyWdPenalty', label: 'Early WD Penalty', group: 'taxes', essential: false, fmt: 'money', get: (r) => r.earlyWdPenalty, tooltip: (r, $) => r.earlyWdPenalty > 0 ? `10% penalty on retirement money withdrawn before 59½: ${[r.earlyWdPreTax > 0 ? `${$(r.earlyWdPreTax)} pre-tax` : '', r.earlyWdRoth > 0 ? `${$(r.earlyWdRoth)} Roth growth` : ''].filter(Boolean).join(' and ')}. Paid on top of income tax.` : '', bg: BG.taxes },
   { key: 'effRate',      label: 'Eff Rate',    group: 'taxes', essential: false, fmt: 'pct',   get: (r) => r.effRate * 100,                          bg: BG.taxes },
 
   // Giving — all Charitable-tagged spending, the part paid straight from an IRA as a QCD, and the cash-gift
@@ -214,6 +216,8 @@ const STORAGE_KEY = 'fireopt-projections-cols-v5';
 // Set once the user changes the column choice while the QCD columns were auto-shown, so their choice sticks.
 const QCD_TOUCHED_KEY = 'fireopt-projections-qcd-touched';
 const QCD_KEYS = COLUMNS.filter((c) => c.group === 'qcd').map((c) => c.key);
+const EARLY_TOUCHED_KEY = 'fireopt-projections-early-touched';
+const EARLY_KEYS = ['earlyWdPenalty'];
 
 const DEFAULT_VISIBLE = new Set([
   ...COLUMNS.filter(c => c.essential || c.group === 'identity').map(c => c.key),
@@ -239,9 +243,14 @@ export default function Projections() {
   // Giving columns are on by default only when this plan has charitable giving, until the user chooses otherwise.
   const lifetimeGiving = proj.rows.reduce((s, r) => s + r.charitableSpend, 0);
   const qcdAuto = lifetimeGiving > 0 && !qcdTouched;
+  // The early-withdrawal penalty column, likewise, when this plan pays it.
+  const [earlyTouched, setEarlyTouched] = useState<boolean>(() => {
+    try { return typeof window !== 'undefined' && localStorage.getItem(EARLY_TOUCHED_KEY) === '1'; } catch { return false; }
+  });
+  const earlyAuto = proj.rows.some((r) => r.earlyWdPenalty > 0) && !earlyTouched;
   const effectiveVisible = useMemo(
-    () => (qcdAuto ? new Set([...visibleKeys, ...QCD_KEYS]) : visibleKeys),
-    [qcdAuto, visibleKeys],
+    () => new Set([...visibleKeys, ...(qcdAuto ? QCD_KEYS : []), ...(earlyAuto ? EARLY_KEYS : [])]),
+    [qcdAuto, earlyAuto, visibleKeys],
   );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerPos, setPickerPos] = useState<{ top: number; right: number; maxHeight: number }>({ top: 0, right: 0, maxHeight: 400 });
@@ -309,10 +318,13 @@ export default function Projections() {
   const save = (next: Set<string>, resetQcd = false) => {
     setVisibleKeysState(next);
     const touched = resetQcd ? false : qcdTouched || qcdAuto;
+    const earlyNow = resetQcd ? false : earlyTouched || earlyAuto;
     setQcdTouched(touched);
+    setEarlyTouched(earlyNow);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify([...next]));
       if (touched) localStorage.setItem(QCD_TOUCHED_KEY, '1'); else localStorage.removeItem(QCD_TOUCHED_KEY);
+      if (earlyNow) localStorage.setItem(EARLY_TOUCHED_KEY, '1'); else localStorage.removeItem(EARLY_TOUCHED_KEY);
     } catch { /* ignore */ }
   };
 

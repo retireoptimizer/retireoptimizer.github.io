@@ -123,6 +123,7 @@ export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
   const medical = scale(row.hsaQualifiedWD);
   const hsaContrib = scale(row.hsaContribRet);
   const hsaPenalty = scale(row.hsaPenalty);
+  const earlyPenalty = scale(row.earlyWdPenalty ?? 0);
   const taxPool = fedTax + otherTax;
   const fedShare = taxPool > 0 ? fedTax / taxPool : 0;
 
@@ -173,7 +174,7 @@ export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
   const gapToGifts = fromGap - gapToSpend;
   const spendFromPool = Math.max(0, spending - gapToSpend);
   const giftsPaid = Math.max(0, giftsFromPool - gapToGifts);
-  const savingsFromPool = poolAfterTax - spendFromPool - giftsPaid - aca - hsaContrib - hsaPenalty;
+  const savingsFromPool = poolAfterTax - spendFromPool - giftsPaid - aca - hsaContrib - hsaPenalty - earlyPenalty;
 
   // Safety node: uses outrunning sources means the row drew on the portfolio in a way its
   // cash fields do not name. It should never appear for a valid plan.
@@ -199,6 +200,7 @@ export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
     { id: 'aca', label: 'ACA Premium', value: aca, color: palette.acaBar },
     { id: 'hsaContrib', label: 'Contributed to HSA', value: hsaContrib, color: palette.bucketHSA },
     { id: 'hsaPenalty', label: 'HSA early-draw penalty', value: hsaPenalty, color: palette.danger },
+    { id: 'earlyPenalty', label: 'Early-withdrawal penalty', value: earlyPenalty, color: palette.danger },
     { id: 'toRoth', label: 'Converted to Roth', value: scale(row.rothConv), color: palette.bucketRoth },
     { id: 'deposit', label: 'Deposited to accounts', value: scale(deposits), color: palette.gold },
     { id: 'save', label: 'Net Savings', value: savings + toSave, color: palette.success },
@@ -212,6 +214,7 @@ export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
     if (target === 'aca') return aca / pool;
     if (target === 'hsaContrib') return hsaContrib / pool;
     if (target === 'hsaPenalty') return hsaPenalty / pool;
+    if (target === 'earlyPenalty') return earlyPenalty / pool;
     if (target === 'save') return savings / pool;
     return 0;
   };

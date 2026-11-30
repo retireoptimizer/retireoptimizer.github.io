@@ -7,6 +7,9 @@ import { householdTotals, resolveGrowthRate } from '../schemas/plan';
 import type { IncomeStream, ExpenseStream, LumpSumEvent, PersonPortfolio, GrowthRate, EndRule } from '../schemas/plan';
 import { computePlanWarnings } from '../engine/planWarnings';
 import { computeHsaProjectionWarnings } from '../engine/hsaWarnings';
+import { computeEarlyWithdrawalWarnings, earlyRuleApplies } from '../engine/earlyWithdrawalWarnings';
+import { past59Half } from '../engine/earlyWithdrawal';
+import { resultStatus } from '../engine/strategy/savedPlan';
 import { computeTipsProjectionWarnings } from '../engine/tipsWarnings';
 import { runProjection } from '../engine/projection';
 import { NumberInput } from '../components/inputs/NumberInput';
@@ -307,7 +310,14 @@ export default function InputsPage() {
     () => (hasTips ? computeTipsProjectionWarnings(runProjection(flatPlan).rows, { a: nameA, b: B ? nameB : undefined }) : []),
     [hasTips, flatPlan, nameA, nameB, B],
   );
-  const planWarnings = [...computePlanWarnings(flatPlan), ...hsaProjectionWarnings, ...tipsProjectionWarnings];
+  // Pre-59½ warnings (penalized withdrawals, Roth assumed to be contributions) only when someone is under 59½.
+  const earlyApplies = earlyRuleApplies(flatPlan);
+  const staleResult = resultStatus(plan) === 'stale';
+  const earlyProjectionWarnings = useMemo(
+    () => (earlyApplies ? computeEarlyWithdrawalWarnings(flatPlan, runProjection(flatPlan).rows, { staleResult }) : []),
+    [earlyApplies, flatPlan, staleResult],
+  );
+  const planWarnings = [...computePlanWarnings(flatPlan), ...hsaProjectionWarnings, ...tipsProjectionWarnings, ...earlyProjectionWarnings];
   const minStartAge = (whose: string) => {
     if (whose === 'B' && B) return B.retirementAge;
     if (whose === 'Household' && B) return Math.min(A.retirementAge, B.retirementAge);
@@ -930,12 +940,14 @@ export default function InputsPage() {
             <div className="two-col" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 16, gap: 0 }}>
               <div style={{ paddingRight: 24, borderRight: '2px solid rgba(13,27,46,0.18)' }}>
                 <PortfolioPersonSection name={nameA} data={pf.personA} onChange={setPersonAPortfolio} isRetired={isRetiredA} inflation={asm.inflation} spousal={spousalA}
-                  hsaAge={isValidDob(A.dob) ? calendarYearAge(A.dob) : undefined} retirementAge={A.retirementAge} sharedWith={pf.personB?.hsaCoverage === 'family' ? nameB : undefined} />
+                  hsaAge={isValidDob(A.dob) ? calendarYearAge(A.dob) : undefined} retirementAge={A.retirementAge} sharedWith={pf.personB?.hsaCoverage === 'family' ? nameB : undefined}
+                  under59Half={isValidDob(A.dob) && !past59Half(A.dob, calendarYearAge(A.dob))} />
               </div>
               {pf.personB ? (
                 <div style={{ paddingLeft: 24 }}>
                   <PortfolioPersonSection name={nameB} data={pf.personB} onChange={setPersonBPortfolio} isRetired={isRetiredB} inflation={asm.inflation} spousal={spousalB}
-                    hsaAge={B && isValidDob(B.dob) ? calendarYearAge(B.dob) : undefined} retirementAge={B?.retirementAge ?? 65} sharedWith={pf.personA.hsaCoverage === 'family' ? nameA : undefined} />
+                    hsaAge={B && isValidDob(B.dob) ? calendarYearAge(B.dob) : undefined} retirementAge={B?.retirementAge ?? 65} sharedWith={pf.personA.hsaCoverage === 'family' ? nameA : undefined}
+                    under59Half={!!B && isValidDob(B.dob) && !past59Half(B.dob, calendarYearAge(B.dob))} />
                 </div>
               ) : (
                 <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: 16 }}>No second person on this plan.</div>
@@ -1007,6 +1019,23 @@ export default function InputsPage() {
                 />
                 Pay IRA withdrawal taxes from brokerage
               </label>
+              {/* Pre-59½ rule (P7.0): an optimizer setting; unchecked is stored as absent (avoid). */}
+              {earlyApplies && (
+                <div style={{ marginTop: 8 }}>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, cursor: 'pointer', fontSize: 13, color: 'var(--text-primary)', userSelect: 'none' }}>
+                    <input
+                      type="checkbox"
+                      checked={plan.strategy.optimizer.allowEarlyWithdrawals === true}
+                      onChange={(e) => editOptimizer({ allowEarlyWithdrawals: e.target.checked ? true : undefined })}
+                      style={{ accentColor: 'var(--gold)', width: 13, height: 13 }}
+                    />
+                    Allow withdrawals before 59½ (pays the 10% penalty)
+                  </label>
+                  <div className="helper-text" style={{ marginLeft: 20, lineHeight: 1.4 }}>
+                    Off: years before 59½ are paid from brokerage and Roth contributions only. On: the optimizer may draw pre-tax money early when that leaves you better off after the penalty.
+                  </div>
+                </div>
+              )}
             </div>
 
             <div style={{
@@ -1087,7 +1116,7 @@ export default function InputsPage() {
 
 type SpousalWindow = { spouseName: string; fromAge: number; toAge: number };
 
-function PortfolioPersonSection({ name, data, onChange, isRetired = false, inflation, spousal, hsaAge, retirementAge, sharedWith }: { name: string; data: PersonPortfolio; onChange: (patch: Partial<PersonPortfolio>) => void; isRetired?: boolean; inflation: number; spousal?: SpousalWindow; hsaAge?: number; retirementAge: number; sharedWith?: string }) {
+function PortfolioPersonSection({ name, data, onChange, isRetired = false, inflation, spousal, hsaAge, retirementAge, sharedWith, under59Half = false }: { name: string; data: PersonPortfolio; onChange: (patch: Partial<PersonPortfolio>) => void; isRetired?: boolean; inflation: number; spousal?: SpousalWindow; hsaAge?: number; retirementAge: number; sharedWith?: string; under59Half?: boolean }) {
   const split = data.contribSplit;
   const splitPct = Math.round((split.taxable + split.traditional + split.roth) * 100);
   // Cap shown in today's dollars, keyed off age at the start of the window. The engine indexes
@@ -1160,6 +1189,33 @@ function PortfolioPersonSection({ name, data, onChange, isRetired = false, infla
             </div>
           </div>
         </div>
+      )}
+      {/* Roth contributions (P7.0): only matters before 59½, so it stays folded away unless entered. */}
+      {under59Half && (data.roth > 0 || data.rothBasis != null) && (
+        <details open={data.rothBasis != null} style={{ marginTop: -8, marginBottom: 16, fontSize: 12 }}>
+          <summary style={{ cursor: 'pointer', color: 'var(--text-muted)' }}>Roth contributions (optional)</summary>
+          <div className="form-group" style={{ marginTop: 8, marginBottom: 0, maxWidth: 220 }}>
+            <div className="input-prefix-wrap"><span className="input-prefix">$</span>
+              <NumberInput
+                value={data.rothBasis ?? NaN}
+                min={0}
+                placeholder="Not entered"
+                style={{ paddingLeft: 22 }}
+                ariaLabel={`${name} Roth contributions`}
+                onCommit={(v) => onChange({ rothBasis: v })}
+              />
+            </div>
+          </div>
+          <div className="helper-text" style={{ lineHeight: 1.5 }}>
+            What you put into your Roth yourself, plus conversions made more than 5 years ago. Before 59½ these
+            come out penalty-free; growth does not. Left blank, every Roth withdrawal before 59½ is treated as
+            contributions.{' '}
+            {data.rothBasis != null && (
+              <button type="button" style={{ background: 'none', border: 'none', padding: 0, color: 'var(--gold)', cursor: 'pointer', fontSize: 12 }}
+                onClick={() => onChange({ rothBasis: undefined })}>Clear</button>
+            )}
+          </div>
+        </details>
       )}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
         <div className="form-group">
