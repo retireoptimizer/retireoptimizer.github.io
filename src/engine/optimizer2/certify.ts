@@ -43,7 +43,7 @@ export interface CertifyInput {
   plan: Plan;
   windows: BlendWindow[];
   proj: ProjectionResult;
-  /** No pre-tax draw before this age (Earliest Retire). */
+  /** Pre-59½ lock (`SolveOptions.lockAge`): candidates must draw nothing early. */
   lockAge?: number;
   /** End value floor (Max Spending). */
   legacy?: number;
@@ -77,7 +77,7 @@ export function certify(input: CertifyInput, opts: CertifyOptions = {}): Certify
   // Local gap: one round of the moves, not adopted.
   const r = improve(plan, { windows, source: 'optimizer' }, {
     families: ['anchor', 'shift', 'polish'], maxRounds: 1, maxEvaluations: o.gapBudget,
-    ...(input.lockAge != null ? { lockPreTaxBeforeAge: input.lockAge } : {}),
+    ...(input.lockAge != null ? { lockPreTaxBeforeAge: input.lockAge, holdLock: true } : {}),
   });
   evaluations += r.evaluations;
   const meets = (p: ProjectionResult) =>

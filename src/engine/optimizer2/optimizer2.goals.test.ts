@@ -19,7 +19,8 @@ import { v2Optimize, v2Setup, type V2Result } from '../__scorecard__/v2';
 import { verifyResult } from '../__scorecard__/verifier/verify';
 import { contractFailures } from '../__scorecard__/metrics';
 import { lockHolds } from './core/solve';
-import { earliestRetire, LOCK_AGE } from './goals/earliestRetire';
+import { earliestRetire } from './goals/earliestRetire';
+import { earlyLockAge } from '../earlyWithdrawal';
 import { canonicalize } from './canonicalize';
 import { maxEnd } from './goals/maxEnd';
 
@@ -116,12 +117,24 @@ describe('Max Spending (goals/maxSpend)', { timeout: 900_000 }, () => {
     if (!results.has(id)) results.set(id, v2Optimize(live(id), 'max-sustainable-spending'));
     return results.get(id)!;
   };
+  /** v1's spend on today's engine where the recorded one (`v1-core.json`) predates the pre-59½ penalty
+   *  (P7.0): D's recorded $94,472 drew pre-tax at 45–58 for free; re-run 2026-11-30 (`optimizeStrategy`,
+   *  pinned date) it pays $21.7K of penalties there. §0.5 keeps the loss vs the old record. */
+  const V1_TODAY: Record<string, number> = { D: 93260.372816258 };
+
+  it('D under avoid: no early draw, contracts clean', () => {
+    const p = live('D');
+    const r = full('D');
+    for (const x of r.projection.rows) expect(x.earlyWdPenalty).toBe(0);
+    expect(r.ranOut).toBe(false);
+    expect(contractFailures(p, r)).toEqual([]);
+  });
 
   for (const id of ['D', 'O-owned', 'P']) {
     it(`${id}: G2 vs v1, achieved by the applied plan, s + tol infeasible for the verifier`, () => {
       const p = live(id);
       const r = full(id);
-      const v1 = v1Spend(id);
+      const v1 = V1_TODAY[id] ?? v1Spend(id);
       const spend = r.recommendedAnnualSpend!;
       expect(spend).toBeGreaterThanOrEqual(v1 - Math.max(500, 0.0025 * v1));
       expect(r.ranOut).toBe(false);
@@ -189,7 +202,9 @@ describe('Max Spending (goals/maxSpend)', { timeout: 900_000 }, () => {
     const id = 'M-couple-balanced-r50-ss67-flat-CA-hsa-L0-modeOwned';
     const v1 = (JSON.parse(readFileSync('docs/optimizer-confidence/scorecard/v1-full.json', 'utf8')) as typeof V1_CORE)
       .find((r) => r.scenarioId === id && r.goal === 'max-sustainable-spending')!.spend!;
-    const m = maxSpend(optimizerInput(live(id)), { highs });
+    // Default budgets no longer reach the restart on the corpus (P7.0 engine, all 89 full-set runs
+    // scanned 2026-11-30); weaker probes leave the bracket's policies behind the seed stage's.
+    const m = maxSpend(optimizerInput(live(id)), { highs, probeBudget: 300, finalBudget: 1000 });
     // A bracket round ends on a failing guard, so a final improve right after one is the restart.
     const restart = m.probes.findIndex((p, i) => p.source === 'final' && i > 0 && m.probes[i - 1].source === 'guard' && !m.probes[i - 1].feasible);
     expect(restart).toBeGreaterThan(0);
@@ -218,12 +233,13 @@ describe('Earliest Retire (goals/earliestRetire)', { timeout: 900_000 }, () => {
     if (!results.has(id)) results.set(id, v2Optimize(live(id), 'min-retirement-age'));
     return results.get(id)!;
   };
-  /** No pre-59 pre-tax draw in any row, none in the policy, and the applied plan reproduces it. */
+  /** No early draw in any row, no pre-tax share in a fully locked year, and the applied plan reproduces it. */
   const holdsLock = (id: string, r: V2Result) => {
     const p = live(id);
+    const lockAge = earlyLockAge(p)!;
     expect(r.ranOut).toBe(false);
-    expect(lockHolds(r.projection, LOCK_AGE)).toBe(true);
-    expect(r.policy.windows.filter((w) => w.fromAge < LOCK_AGE).every((w) => w.pctTraditional === 0)).toBe(true);
+    expect(lockHolds(r.projection, lockAge)).toBe(true);
+    expect(r.policy.windows.filter((w) => w.fromAge < lockAge).every((w) => w.pctTraditional === 0)).toBe(true);
     expect(contractFailures(p, r)).not.toContain('pre-59-pre-tax');
     const applied = applyResultToPlan(p, r);
     expect(applied.personA.retirementAge).toBe(r.solvedRetirementAge);
@@ -285,8 +301,9 @@ describe('Earliest Retire (goals/earliestRetire)', { timeout: 900_000 }, () => {
     expect(b.ages).toEqual(a.ages);
     expect(b.evaluations).toBe(a.evaluations);
     // Canonical at the answer age (P4.3): the lock holds and a second pass changes nothing.
-    expect(lockHolds(a.proj, LOCK_AGE)).toBe(true);
-    const again = canonicalize(a.evalPlan, a.windows, { lockAge: LOCK_AGE });
+    const lockAge = earlyLockAge(p)!;
+    expect(lockHolds(a.proj, lockAge)).toBe(true);
+    const again = canonicalize(a.evalPlan, a.windows, { lockAge });
     expect(again.windows).toEqual(a.windows);
     expect(again.loss).toBe(0);
   });
@@ -300,8 +317,10 @@ describe('Max End (goals/maxEnd: baseline, canonicalize, adoption guard)', { tim
   };
   const roundTrips = (r: V2Result) => r.projection.rows.filter((x) => x.rothConv > 1 && x.wdRth > 1).length;
 
-  // Z58: v2's conversions beat its baseline by less than CONVERSION_MIN_GAIN; T-owned: by more.
-  for (const [id, disabled] of [['Z58', true], ['T-owned', false]] as const) {
+  // Everyone past 59½ (rothHeavy-rretired): v2's conversions beat its baseline by less than
+  // CONVERSION_MIN_GAIN; T-owned and Z58 by more (Z58 since P7.0: its baseline cannot draw pre-tax at 58).
+  const ROTH_RETIRED = 'M-single-rothHeavy-rretired-ss67-flat-NONE-none-L25pct-owned';
+  for (const [id, disabled] of [[ROTH_RETIRED, true], ['Z58', false], ['T-owned', false]] as const) {
     it(`${id}: contracts clean, v1's guard on the canonical forms (conversionsDisabled ${disabled})`, () => {
       const p = live(id);
       const r = run(id);

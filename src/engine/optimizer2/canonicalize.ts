@@ -18,7 +18,7 @@
  *  nothing unless the cumulative cap bound a move (`capBound`).
  *
  *  Constraints never get worse than the input's: not running out, the legacy floor (Max Spending)
- *  and no pre-tax draw before `lockAge` (Earliest Retire), each enforced when the input meets it.
+ *  and the pre-59½ lock (`lockAge` set: no row draws early, `lockHolds`), each enforced when the input meets it.
  *  Under the lock no year before `lockAge` gains a pre-tax share (the unreachable rewrite and the
  *  round-trip rewrite send it to taxable or leave the year alone).
  *  Mode-owned conversions (`convAmt` absent) are never written. */
@@ -32,7 +32,8 @@ import { expandPerYear } from './core/years';
 export interface CanonicalizeConstraints {
   /** Max Spending: end value ≥ legacy (enforced when the input meets it). */
   legacy?: number;
-  /** Earliest Retire: no pre-tax draw before this age (enforced when the input holds it). */
+  /** Pre-59½ lock (`SolveOptions.lockAge`): no early draw (enforced when the input holds it); no year
+   *  before this age gains a pre-tax share. */
   lockAge?: number;
 }
 

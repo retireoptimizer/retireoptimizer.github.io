@@ -5,6 +5,7 @@
 import type { Plan } from '../../../schemas/plan';
 import type { BlendWindow } from '../../blendPolicy';
 import { runProjection, type ProjectionResult, type ProjectionRow } from '../../projection';
+import { drawsEarly } from '../../earlyWithdrawal';
 import { measureRates, type MarginalRates, type Project } from '../rates';
 
 export type MoveKind = 'anchor' | 'shift' | 'polish' | 'jump';
@@ -30,8 +31,10 @@ export interface SearchOptions {
   /** No move may raise the round-trip volume above the current policy's (Earliest Retire with
    *  owned conversions, P5.8): a clean policy stays clean, a dirty one never gets dirtier. */
   noRoundTrip?: boolean;
-  /** No move may make the projection draw pre-tax before `lockAge` (realized: a fallback draw when
-   *  the other buckets run dry counts, as in `lockHolds`). The policy-share lock alone allows it. */
+  /** No move may raise the projection's early-withdrawal volume (`earlyVolume`: draws that pay the
+   *  pre-59½ penalty, realized, so a fallback draw when the other buckets run dry counts, as in
+   *  `lockHolds`): a policy that avoids early draws keeps avoiding them, one that cannot never draws
+   *  more. The policy-share lock alone allows them. */
   holdLock?: boolean;
   /** Called after every projection with the running count. */
   onEvaluation?: (evaluations: number) => void;
@@ -42,6 +45,14 @@ export interface SearchOptions {
 export function roundTripVolume(p: ProjectionResult): number {
   let v = 0;
   for (const r of p.rows) if (r.rothConv > 1 && r.wdRth > 1) v += Math.min(r.rothConv, r.wdRth);
+  return v;
+}
+
+/** Early-withdrawal volume, nominal $: Σ pre-tax and Roth drawn subject to the pre-59½ penalty, over
+ *  rows above $1 of dust (`drawsEarly`). */
+export function earlyVolume(p: ProjectionResult): number {
+  let v = 0;
+  for (const r of p.rows) if (drawsEarly(r)) v += r.earlyWdPreTax + r.earlyWdRoth;
   return v;
 }
 
@@ -67,6 +78,7 @@ export class Search {
   private ratesMemo: { rates: Map<number, MarginalRates>; evaluations: number } | null = null;
   /** Round-trip volume of the current projection (`noRoundTrip` only). */
   private rtVolume = 0;
+  private earlyVol = 0;
 
   constructor(plan: Plan, firstAge: number, windows: BlendWindow[], o: SearchOptions) {
     this.plan = plan;
@@ -77,6 +89,7 @@ export class Search {
     this.proj = this.project(windows);
     this.score = this.proj.endTaxAdjustedReal;
     if (o.noRoundTrip) this.rtVolume = roundTripVolume(this.proj);
+    if (o.holdLock) this.earlyVol = earlyVolume(this.proj);
   }
 
   readonly project: Project = (windows) => {
@@ -135,10 +148,12 @@ export class Search {
     const s = p.endTaxAdjustedReal;
     const better = this.proj.ranOut && !p.ranOut ? true : (!p.ranOut || this.proj.ranOut) && s > this.score + this.o.minGain;
     const rtVolume = this.o.noRoundTrip ? roundTripVolume(p) : 0;
-    const lockBroken = this.o.holdLock === true && p.rows.some((r) => r.ageA < this.o.lockAge && r.netSpend > 0 && r.wdTrd > 1);
+    const earlyVol = this.o.holdLock ? earlyVolume(p) : 0;
+    const lockBroken = earlyVol > this.earlyVol + 1;
     if (!better || rtVolume > this.rtVolume + 1 || lockBroken) { this.rejected.add(key); return false; }
     const gain = s - this.score;
     this.rtVolume = rtVolume;
+    this.earlyVol = earlyVol;
     this.windows = cand; this.proj = p; this.score = s;
     this.rejected = new Set();
     this.ratesMemo = null;

@@ -1,7 +1,10 @@
 /** v2 Earliest Retire (redesign §7.3 as amended 2026-11-23, P4.2).
  *
- *  An age is feasible when some policy with no pre-59 pre-tax draw funds the plan retired then
- *  (`!ranOut` and `lockHolds` at 59, v1's row test). Walk down from Person A's retirement age to the
+ *  An age is feasible when some policy funds the plan retired then (`!ranOut`) and, when the plan
+ *  avoids early withdrawals (the default, P7.0), draws nothing that pays the pre-59½ penalty
+ *  (`lockHolds`, the engine's per-person test; seeds and moves hold pre-tax at 0 in the years every
+ *  pre-tax owner is under 59½, `earlyLockAge`). A plan that allows them has no lock: "locked" below
+ *  is then the same as unlocked. Walk down from Person A's retirement age to the
  *  floor max(current age, 40):
  *  1. Proof by projection: the next-older age's policy (v1's warm start: the new first year
  *     taxable-first), then every locked seed; the first that funds the plan proves the age.
@@ -10,7 +13,7 @@
  *     bound; one fixed policy failing says nothing about the others).
  *  3. Stop reason at the failing age: every unlocked seed and known policy, then one unlocked
  *     improve only if none funds the plan: funded → `early-trad`, else `ran-out`; the walk reaching
- *     the floor → `floor`. An unlocked policy that funds it without a pre-59 pre-tax draw proves the
+ *     the floor → `floor`. An unlocked policy that funds it without an early draw proves the
  *     age after all, and the walk continues.
  *  4. At the failing age, one full locked solve (`solve` / `solveParallel`, the lock inside the LP)
  *     at the earliest proven age, then a retry of the failing age from the solve's policy (v1's
@@ -46,6 +49,7 @@ import { shiftRetirementAge } from '../../retirementAgeShift';
 import { calendarYearAge } from '../../../lib/ageUtils';
 import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
 import { improve } from '../moves/improve';
+import { earlyLockAge } from '../../earlyWithdrawal';
 import { applyLock, seeds } from '../propose/seeds';
 import { expandPerYear } from '../core/years';
 import { canonicalize, hasRoundTrip, type CanonicalizeOptions } from '../canonicalize';
@@ -77,8 +81,6 @@ export const EARLIEST_RETIRE_DEFAULTS = { probeBudget: 8000 };
  *  in ~27K. */
 export const CLEAN_BUDGET = 30000;
 
-/** optimizer.ts: pre-tax draws before 59 are the 10% penalty the projection does not model. */
-export const LOCK_AGE = 59;
 /** optimizer.ts min-retirement-age floor (copied). */
 export const MIN_AGE_FLOOR = 40;
 
@@ -142,7 +144,9 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
   const total = Math.max(1, startAge - minAge + 1);
   const moves = o.solve?.moves ?? {};
   const progress = (frac: number, message: string) => o.onProgress?.(frac, message);
-  const meets = (p: ProjectionResult) => !p.ranOut && lockHolds(p, LOCK_AGE);
+  // Ages are Person A's and the dates of birth fixed, so the lock is the same at every retirement age.
+  const lockAge = earlyLockAge(plan);
+  const meets = (p: ProjectionResult) => !p.ranOut && lockHolds(p, lockAge);
   const owns = optimizerOwnsConversions(plan.conversion);
   let evaluations = 0;
   const ages: EarliestRetireResult['ages'] = [];
@@ -153,10 +157,10 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
 
   /** Policies to try at `p`: the next-older proof extended to the new first year(s), then seeds. */
   const candidates = (p: Plan, warm: BlendWindow[] | null, lock: boolean): BlendWindow[][] => {
-    const lockAge = lock ? LOCK_AGE : undefined;
-    const out = warm ? [applyLock(expandPerYear(p, { windows: warm, source: 'optimizer' }), lockAge)] : [];
+    const at = lock ? lockAge : undefined;
+    const out = warm ? [applyLock(expandPerYear(p, { windows: warm, source: 'optimizer' }), at)] : [];
     const seen = new Set(out.map((w) => JSON.stringify(w)));
-    for (const s of seeds(p, lockAge)) { const k = JSON.stringify(s.windows); if (!seen.has(k)) { seen.add(k); out.push(s.windows); } }
+    for (const s of seeds(p, at)) { const k = JSON.stringify(s.windows); if (!seen.has(k)) { seen.add(k); out.push(s.windows); } }
     return out;
   };
 
@@ -165,7 +169,7 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
   const prove = (p: Plan) => (c: Proof): Proof | null => {
     if (!meets(c.proj)) return null;
     if (!owns || !hasRoundTrip(c.proj)) return c;
-    const k = canonicalize(p, c.windows, { lockAge: LOCK_AGE }, { maxEvaluations: 0 });
+    const k = canonicalize(p, c.windows, lockAge != null ? { lockAge } : {}, { maxEvaluations: 0 });
     evaluations += k.evaluations;
     return !k.roundTripLeft && meets(k.proj) ? { windows: k.windows, proj: k.proj } : null;
   };
@@ -180,7 +184,7 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
       if (proof) return { proof, probed: false, closest: c };
       if (!closest || closer(c.proj, closest.proj)) closest = c;
     }
-    const r = improve(p, { windows: closest!.windows, source: 'optimizer' }, { ...moves, maxEvaluations: o.probeBudget, ...(lock ? { lockPreTaxBeforeAge: LOCK_AGE } : {}) });
+    const r = improve(p, { windows: closest!.windows, source: 'optimizer' }, { ...moves, maxEvaluations: o.probeBudget, ...(lock && lockAge != null ? { lockPreTaxBeforeAge: lockAge } : {}) });
     evaluations += r.evaluations;
     const c = { windows: r.windows, proj: r.proj };
     return { proof: accept(c), probed: true, closest: closer(r.proj, closest!.proj) ? c : closest! };
@@ -204,7 +208,7 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
         warm = locked.proof.windows;
         continue;
       }
-      // The failing age: why (an unlocked policy funding it without a pre-59 draw proves it after all).
+      // The failing age: why (an unlocked policy funding it without an early draw proves it after all).
       const unlocked = settle(p, [...candidates(p, warm, false), locked.closest.windows], funded, false);
       const proof = unlocked.proof && prove(p)(unlocked.proof);
       if (proof) {
@@ -230,7 +234,7 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
     const ts = performance.now();
     const result = yield {
       plan: shiftRetirementAge(plan, age),
-      opts: { ...RETIRE_SOLVE, ...o.solve, ...(o.highs ? { highs: o.highs } : {}), lockAge: LOCK_AGE, onProgress: (f) => progress(0.6 + 0.4 * f, `Optimizing retirement at age ${age}…`) },
+      opts: { ...RETIRE_SOLVE, ...o.solve, ...(o.highs ? { highs: o.highs } : {}), ...(lockAge != null ? { lockAge } : {}), onProgress: (f) => progress(0.6 + 0.4 * f, `Optimizing retirement at age ${age}…`) },
     };
     st.solveSeconds += (performance.now() - ts) / 1000;
     evaluations += result.evaluations;
@@ -257,7 +261,7 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
     }
     const tw = performance.now();
     const p = shiftRetirementAge(plan, f);
-    const retry = settle(p, [applyLock(expandPerYear(p, { windows: r.best.windows, source: 'optimizer' }), LOCK_AGE)], prove(p), true);
+    const retry = settle(p, [applyLock(expandPerYear(p, { windows: r.best.windows, source: 'optimizer' }), lockAge)], prove(p), true);
     st.walkSeconds += (performance.now() - tw) / 1000;
     if (!retry.proof) break;
     resettle('retry');
@@ -269,8 +273,9 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
     const lp = solved.lp;
     // 6. Canonical form at the answer age.
     const tc = performance.now();
-    const k = canonicalize(r.evalPlan, r.windows, { lockAge: LOCK_AGE }, o.canonicalize);
-    const cert = certify({ plan: r.evalPlan, windows: k.windows, proj: k.proj, lockAge: LOCK_AGE, candidates: solved.candidates, lp }, o.certify);
+    const lock = lockAge != null ? { lockAge } : {};
+    const k = canonicalize(r.evalPlan, r.windows, lock, o.canonicalize);
+    const cert = certify({ plan: r.evalPlan, windows: k.windows, proj: k.proj, ...lock, candidates: solved.candidates, lp }, o.certify);
     evaluations += k.evaluations + cert.evaluations;
     progress(1, 'Done');
     return {
@@ -306,7 +311,7 @@ function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
   // 7. Clean re-improve of the shipped proof.
   {
     const r = improve(shiftRetirementAge(plan, b.age), { windows: shipped.windows, source: 'optimizer' },
-      { ...moves, maxEvaluations: CLEAN_BUDGET, lockPreTaxBeforeAge: LOCK_AGE, holdLock: true, ...(owns ? { noRoundTrip: true } : {}) });
+      { ...moves, maxEvaluations: CLEAN_BUDGET, ...(lockAge != null ? { lockPreTaxBeforeAge: lockAge, holdLock: true } : {}), ...(owns ? { noRoundTrip: true } : {}) });
     evaluations += r.evaluations;
     if (meets(r.proj) && !(owns && hasRoundTrip(r.proj)) && r.score > shipped.score + 1) shipped = { ...shipped, windows: r.windows, proj: r.proj, score: r.score };
   }

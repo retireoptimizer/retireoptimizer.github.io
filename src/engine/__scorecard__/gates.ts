@@ -134,7 +134,7 @@ export function comparativeGates(pairs: Pair[]): GateResult[] {
     const b = (r as R)._base;
     if ((r.age ?? Infinity) > (b.age ?? Infinity)) return `age ${r.age} > ${b.age}`;
     if (r.age === b.age && r.metric < b.metric - 1) return `same age, metric ${k(r.metric - b.metric)}`;
-    if (r.contractFailures.includes('pre-59-pre-tax')) return 'pre-59 pre-tax draw';
+    if (r.contractFailures.includes('pre-59-pre-tax')) return 'pre-59½ early withdrawal';
     return null;
   });
 

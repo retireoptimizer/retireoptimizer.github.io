@@ -19,6 +19,7 @@ import { optimizerOwnsConversions } from '../../../strategy/optimizerInput';
 import { spendTol } from '../../goals/spend';
 import { extractConstants } from './constants';
 import { passModel } from './passes';
+import { applyLock } from '../seeds';
 import { proposeSolve, type ProposeOptions } from './search';
 import type { LpStatus } from './solve';
 import { drawTargets, realize, type RealizeOptions } from './realize';
@@ -31,6 +32,9 @@ export interface SpendPassesOptions {
   range?: [number, number];
   propose?: Omit<ProposeOptions, 'start' | 'model' | 'minGain'>;
   realize?: Omit<RealizeOptions, 'owns'>;
+  /** Pre-59½ lock (`SolveOptions.lockAge`): pre-tax held at 0 in the model's fully locked years and
+   *  each realized policy's pre-lock pre-tax share moved to Roth (`applyLock`). */
+  lockAge?: number;
 }
 
 export interface SpendCandidate {
@@ -96,7 +100,7 @@ export function spendPasses(
     const proj = runProjection(plan, { policy });
     evaluations++;
     const c = extractConstants(plan, proj);
-    const model = { ...passModel(plan, { policy, proj }, c), spend: { mLb: o.range[0], mUb: o.range[1], legacy } };
+    const model = { ...passModel(plan, { policy, proj }, c), spend: { mLb: o.range[0], mUb: o.range[1], legacy }, ...(o.lockAge != null ? { lockAge: o.lockAge } : {}) };
     // An improvement is worth a third trust-region pass from $1/yr of spending.
     const r = proposeSolve(highs, c, { ...SPEND_PASSES_DEFAULTS.propose, ...o.propose, model, minGain: 1 / s });
     if (r.status === 'none' || r.status === 'infeasible' || !r.lp) {
@@ -106,8 +110,16 @@ export function spendPasses(
     }
     const m = r.lp.value(r.values, V.S) / SPEND_REF;
     const next = m * s;
-    const z = realize(scaleTo(next), c, drawTargets(c, r.lp, r.values), { ...o.realize, owns });
+    let z = realize(scaleTo(next), c, drawTargets(c, r.lp, r.values), { ...o.realize, owns });
     evaluations += z.iterations;
+    if (o.lockAge != null) {
+      const windows = applyLock(z.policy.windows, o.lockAge);
+      if (windows.some((w, i) => w !== z.policy.windows[i])) {
+        const locked = { ...z.policy, windows };
+        z = { ...z, policy: locked, proj: runProjection(scaleTo(next), { policy: locked }) };
+        evaluations++;
+      }
+    }
     const margin = z.proj.endTaxAdjustedReal - legacy;
     const feasible = !z.proj.ranOut && margin >= 0;
     candidates.push({ spend: next, policy: z.policy, proj: z.proj, feasible });

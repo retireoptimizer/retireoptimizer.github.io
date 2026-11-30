@@ -29,6 +29,7 @@ const OPT_FILES = [
   'src/engine/optimizer2/propose/lp/fidelity.v1.test.ts',
   'src/engine/optimizer2/optimizer2.test.ts',
   'src/engine/optimizer2/optimizer2.goals.test.ts',
+  'src/engine/optimizer2/earlyWithdrawals.goals.test.ts',
   'src/engine/__scorecard__/improvePool.test.ts',
   'src/engine/optimizeEngine.test.ts',
   'src/engine/__scorecard__/coreRatchet.me1.test.ts',

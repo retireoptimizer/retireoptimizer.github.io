@@ -7,7 +7,8 @@
  *     The improves are independent jobs: in process (`solve`) or on a worker pool (`solveParallel`),
  *     results taken in job order either way.
  *  3. LP proposal (§12): linearization passes with pass 0 = the best seed after improvement, so the
- *     output stays f(plan, goal). Under a pre-tax lock the model holds it too (`lockAge`, P4.2).
+ *     output stays f(plan, goal). Under the pre-59½ lock the model holds pre-tax at 0 in fully locked
+ *     years (`lockAge`, P4.2; P7.0).
  *     Skipped without HiGHS, or when every seed runs out (the model is infeasible there too).
  *  4. The LP's best realized pass is improved with `lpBudget` projections.
  *  4b. With `secondReference` (Max End, P5.10): one LP pass from the best improved seed other than
@@ -31,11 +32,14 @@ import { applyLock, seeds } from '../propose/seeds';
 import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
 import { linearizationPasses, type PassesOptions, type PassesStop, type PassRecord } from '../propose/lp/passes';
 import { expandPerYear } from './years';
+import { drawsEarly } from '../../earlyWithdrawal';
 
 export interface SolveOptions {
   /** LP proposer; absent: seeds only. */
   highs?: Highs;
-  /** No pre-tax draw before this Person A age (Earliest Retire). */
+  /** Pre-59½ lock (the plan avoids early withdrawals, `earlyLockAge`): set, a candidate is valid only
+   *  when no row draws early (`lockHolds`), improves hold it (`holdLock`), and pre-tax shares before
+   *  this Person A age (every pre-tax owner under 59½) stay 0. Absent: no lock. */
   lockAge?: number;
   /** Projections per improved crude+ seed (pure splits and v1's screens: every one is improved). */
   seedBudget?: number;
@@ -101,8 +105,10 @@ export interface SolveResult {
   seconds: { seeds: number; lp: number; improveLp: number; total: number };
 }
 
-export const lockHolds = (proj: ProjectionResult, lockAge = -Infinity): boolean =>
-  !proj.rows.some((r) => r.ageA < lockAge && r.netSpend > 0 && r.wdTrd > 1);
+/** Under the pre-59½ lock (`lockAge` set), no row draws money that pays the early-withdrawal penalty:
+ *  the engine's own per-person test (`drawsEarly`). */
+export const lockHolds = (proj: ProjectionResult, lockAge?: number): boolean =>
+  lockAge == null || !proj.rows.some(drawsEarly);
 
 /** Not running out first, then a strict gain above $1. */
 export const better = (a: SolveCandidate, b: SolveCandidate): boolean =>
@@ -225,7 +231,7 @@ function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progre
     summaries.push({ source: c.source, score: c.score, ranOut: c.ranOut, valid: c.valid, ...extra });
   };
   const jobOpts = (budget: number): ImproveJob['opts'] =>
-    ({ ...o.moves, maxEvaluations: budget, ...(o.lockAge != null ? { lockPreTaxBeforeAge: o.lockAge } : {}) });
+    ({ ...o.moves, maxEvaluations: budget, ...(o.lockAge != null ? { lockPreTaxBeforeAge: o.lockAge, holdLock: true } : {}) });
   const adopt = (source: CandidateSource, { result: r, seconds, rounds }: ImproveOutcome) => {
     o.onImprove?.(source, r, rounds ?? [], seconds);
     evaluations += r.evaluations;

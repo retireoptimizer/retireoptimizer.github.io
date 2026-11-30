@@ -3,6 +3,7 @@ import type { Plan } from '../../schemas/plan';
 import type { BlendPolicy, BlendWindow } from '../blendPolicy';
 import { validatePolicy } from '../blendPolicy';
 import { runProjection } from '../projection';
+import { drawsEarly } from '../earlyWithdrawal';
 import { householdPlanThroughAgeA } from '../planInputKey';
 import { REC_GOALS, type UserGoal } from '../recommender';
 import { applyResultToPlan } from '../applyOptimizerResult';
@@ -145,7 +146,9 @@ export function contractFailures(plan: Plan, r: OptimizeResult): string[] {
   if (!owns && !r.conversionsDisabled && r.policy.windows.some((w) => w.convAmt != null)) fails.push('mode-owned-conversion-written');
   if (owns && r.projection.rows.some((x) => x.rothConv > 1 && x.wdRth > 1)) fails.push('round-trip-conversion');
   if (r.conversionsDisabled && r.projection.lifetimeConversion > 1) fails.push('disabled-but-converts');
-  if (r.goal === 'min-retirement-age' && r.projection.rows.some((x) => x.ageA < 59 && x.netSpend > 0 && x.wdTrd > 1)) fails.push('pre-59-pre-tax');
+  // Pre-59½ rule (P7.0, §0.7 2026-11-30): every goal, unless the plan allows early withdrawals; the
+  // engine's own per-person test (pre-tax from an under-59½ owner, Roth beyond the entered basis).
+  if (!applied.allowEarlyWithdrawals && r.projection.rows.some(drawsEarly)) fails.push('pre-59-pre-tax');
   if (r.goal === 'max-sustainable-spending') {
     const legacy = applied.assumptions.legacyTargetTaxAdjReal ?? 0;
     if (r.ranOut) fails.push('spend-ran-out');

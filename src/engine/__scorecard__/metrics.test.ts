@@ -67,6 +67,21 @@ describe('contractFailures', () => {
     expect(contractFailures(plan, r)).toContain('pre-59-pre-tax');
   });
 
+  it('flags early draws for every goal unless the plan allows them (P7.0)', () => {
+    const plan = zeroReturnSingle(58);
+    const allPreTax = constant(plan, { pctTaxable: 0, pctTraditional: 1, pctRoth: 0, convAmt: 0 });
+    for (const goal of ['max-end-balance', 'max-sustainable-spending'] as const) {
+      const r = resultFromPolicy(plan, allPreTax, goal);
+      expect(r.projection.rows.some((x) => x.earlyWdPenalty > 0)).toBe(true);
+      expect(contractFailures(plan, r)).toContain('pre-59-pre-tax');
+      const allow: Plan = { ...plan, allowEarlyWithdrawals: true };
+      expect(contractFailures(allow, resultFromPolicy(allow, allPreTax, goal))).not.toContain('pre-59-pre-tax');
+    }
+    // Taxable first draws nothing early: clean.
+    const r = resultFromPolicy(plan, constant(plan, { pctTaxable: 1, pctTraditional: 0, pctRoth: 0, convAmt: 0 }), 'max-end-balance');
+    if (!r.projection.rows.some((x) => x.earlyWdPreTax > 1)) expect(contractFailures(plan, r)).not.toContain('pre-59-pre-tax');
+  });
+
   it('flags a Max Spending result that misses its legacy target', () => {
     const plan: Plan = { ...planP_tightPlan(), assumptions: { ...planP_tightPlan().assumptions, legacyTargetTaxAdjReal: 1e9 } };
     const spend = plan.expenseStreams.reduce((s, e) => s + e.annualAmount, 0);

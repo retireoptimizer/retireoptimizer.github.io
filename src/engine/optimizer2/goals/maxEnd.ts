@@ -15,6 +15,10 @@
  *  5. Certificate of the shipped policy (`certify.ts`): candidates of the solve behind it, the main
  *     solve's LP bound (a bound for the plan with conversions also bounds the baseline).
  *
+ *  Unless the plan allows early withdrawals, every step holds the pre-59½ lock (`earlyLockAge`, P7.0):
+ *  solve, baseline and warm competitor prefer policies that draw nothing early, canonicalize and the
+ *  certificate keep it. When none can, the best policy ships with the penalty in its score.
+ *
  *  `plan` must already be `optimizerInput(plan)`. */
 import type { Highs } from 'highs';
 import type { Plan } from '../../../schemas/plan';
@@ -25,7 +29,9 @@ import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
 import { canonicalize, type CanonicalizeOptions, type CanonicalizeResult } from '../canonicalize';
 import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { improve } from '../moves/improve';
-import { better, solve, solveParallel, type ImproveRunner, type SolveCandidate, type SolveOptions, type SolveResult } from '../core/solve';
+import { applyLock } from '../propose/seeds';
+import { earlyLockAge } from '../../earlyWithdrawal';
+import { better, lockHolds, solve, solveParallel, type ImproveRunner, type SolveCandidate, type SolveOptions, type SolveResult } from '../core/solve';
 
 export interface MaxEndOptions {
   highs?: Highs;
@@ -97,9 +103,14 @@ export async function maxEndParallel(plan: Plan, runner: ImproveRunner, opts: Ma
   return r.value;
 }
 
-/** The baseline's plan and options (step 2), without HiGHS and progress. */
-function baselineRequest(plan: Plan, o: MaxEndOptions & typeof MAX_END_DEFAULTS): { plan: Plan; opts: NonNullable<MaxEndOptions['solve']> } {
-  return { plan: { ...plan, customPolicy: undefined, conversion: { ...plan.conversion, mode: 'off', optimize: false } }, opts: { ...o.solve, ...o.baseline } };
+/** The baseline's plan and options (step 2), without HiGHS and progress; the plan's pre-59½ lock
+ *  included, so the speculative solve on a worker is the same request. */
+function baselineRequest(plan: Plan, o: MaxEndOptions & typeof MAX_END_DEFAULTS): { plan: Plan; opts: Omit<SolveOptions, 'highs' | 'onProgress'> } {
+  const lockAge = earlyLockAge(plan);
+  return {
+    plan: { ...plan, customPolicy: undefined, conversion: { ...plan.conversion, mode: 'off', optimize: false } },
+    opts: { ...o.solve, ...o.baseline, ...(lockAge != null ? { lockAge } : {}) },
+  };
 }
 
 /** Step 1's runner that starts the baseline solve on `runner.solve` once step 1's seed improves are
@@ -131,9 +142,12 @@ function* maxEndSteps(plan: Plan, opts: MaxEndOptions): Steps {
   const t0 = performance.now();
   const progress = (frac: number, message: string) => o.onProgress?.(frac, message);
   const highs = o.highs ? { highs: o.highs } : {};
+  // Pre-59½ lock (P7.0): the plan's own option; the baseline plan has the same people.
+  const lockAge = earlyLockAge(plan);
+  const lock = lockAge != null ? { lockAge } : {};
 
   // 1. Solve.
-  const s = yield { plan, opts: { secondReference: true, ...o.solve, ...highs, onProgress: (f) => progress(0.75 * f, 'Optimizing withdrawals and conversions…') } };
+  const s = yield { plan, opts: { secondReference: true, ...o.solve, ...highs, ...lock, onProgress: (f) => progress(0.75 * f, 'Optimizing withdrawals and conversions…') } };
   let evaluations = s.evaluations;
   const tSolve = performance.now();
 
@@ -145,18 +159,19 @@ function* maxEndSteps(plan: Plan, opts: MaxEndOptions): Steps {
     const b = yield { plan: baselinePlan, opts: { ...baselineOpts, ...highs, onProgress: (f) => progress(0.75 + 0.2 * f, 'Measuring conversion benefit…') }, baseline: true };
     evaluations += b.evaluations;
     const warmSeed = s.best.windows.map((w) => ({ ...w, convAmt: undefined }));
-    const r = improve(baselinePlan, { windows: warmSeed, source: 'optimizer' }, { ...o.solve?.moves, maxEvaluations: o.warmBudget });
+    const r = improve(baselinePlan, { windows: applyLock(warmSeed, lockAge), source: 'optimizer' },
+      { ...o.solve?.moves, maxEvaluations: o.warmBudget, ...(lockAge != null ? { lockPreTaxBeforeAge: lockAge, holdLock: true } : {}) });
     evaluations += r.evaluations;
-    const warm: SolveCandidate = { source: 'improved:warm', windows: r.windows, proj: r.proj, score: r.score, ranOut: r.ranOut, valid: true };
-    const useWarm = better(warm, b.best);
+    const warm: SolveCandidate = { source: 'improved:warm', windows: r.windows, proj: r.proj, score: r.score, ranOut: r.ranOut, valid: lockHolds(r.proj, lockAge) };
+    const useWarm = warm.valid !== b.best.valid ? warm.valid : better(warm, b.best);
     baseline = { cand: useWarm ? warm : b.best, solve: b, warm: useWarm };
   }
   const tBaseline = performance.now();
 
   // 3. Canonicalize.
   progress(0.95, 'Finishing…');
-  const canon = canonicalize(plan, s.best.windows, {}, o.canonicalize);
-  const canonBaseline = baseline ? canonicalize(baselinePlan, baseline.cand.windows, {}, o.canonicalize) : undefined;
+  const canon = canonicalize(plan, s.best.windows, lock, o.canonicalize);
+  const canonBaseline = baseline ? canonicalize(baselinePlan, baseline.cand.windows, lock, o.canonicalize) : undefined;
   evaluations += canon.evaluations + (canonBaseline?.evaluations ?? 0);
   const tEnd = performance.now();
 
@@ -166,7 +181,7 @@ function* maxEndSteps(plan: Plan, opts: MaxEndOptions): Steps {
 
   // 5. Certificate.
   const cert = certify({
-    plan: shipped.evalPlan, windows: shipped.windows, proj: shipped.proj,
+    plan: shipped.evalPlan, windows: shipped.windows, proj: shipped.proj, ...lock,
     candidates: adopt ? baseline!.solve.candidates : s.candidates, lp: s.lp,
   }, o.certify);
   evaluations += cert.evaluations;

@@ -22,6 +22,10 @@
  *     and funding held, so the spend stays feasible; then its certificate (`certify.ts`: the seed
  *     stage's candidates, no LP bound).
  *
+ *  Unless the plan allows early withdrawals, meeting the goal also means drawing nothing that pays the
+ *  pre-59½ penalty (`lockHolds`; seeds, LP and moves hold the lock, `earlyLockAge`, P7.0). When no
+ *  level meets it so, the whole search runs again without the lock (the penalty in the score).
+ *
  *  Feasible always means a real projection met the goal, so the returned spend is achievable.
  *  `plan` must already be `optimizerInput(plan)`. */
 import type { Highs } from 'highs';
@@ -29,7 +33,9 @@ import type { Plan } from '../../../schemas/plan';
 import type { BlendWindow } from '../../blendPolicy';
 import { runProjection, type ProjectionResult } from '../../projection';
 import { improve } from '../moves/improve';
-import { solve, solveParallel, type ImproveRunner, type SolveOptions, type SolveResult } from '../core/solve';
+import { earlyVolume } from '../moves/search';
+import { earlyLockAge } from '../../earlyWithdrawal';
+import { lockHolds, solve, solveParallel, type ImproveRunner, type SolveOptions, type SolveResult } from '../core/solve';
 import { canonicalize, type CanonicalizeOptions } from '../canonicalize';
 import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { spendPasses, type SpendPassesOptions, type SpendPassesResult } from '../propose/lp/spendPasses';
@@ -108,19 +114,31 @@ type Steps = Generator<SeedRequest, MaxSpendResult, SolveResult>;
 
 export function maxSpend(plan: Plan, opts: MaxSpendOptions = {}): MaxSpendResult {
   const steps = maxSpendSteps(plan, opts);
-  const req = steps.next().value as SeedRequest;
-  return steps.next(solve(req.plan, req.opts)).value as MaxSpendResult;
+  let r = steps.next();
+  while (!r.done) r = steps.next(solve(r.value.plan, r.value.opts));
+  return r.value;
 }
 
 /** `maxSpend` with the seed stage's improves on `runner` (a worker pool); same result. */
 export async function maxSpendParallel(plan: Plan, runner: ImproveRunner, opts: MaxSpendOptions = {}): Promise<MaxSpendResult> {
   const steps = maxSpendSteps(plan, opts);
-  const req = steps.next().value as SeedRequest;
-  return steps.next(await solveParallel(req.plan, runner, req.opts)).value as MaxSpendResult;
+  let r = steps.next();
+  while (!r.done) r = steps.next(await solveParallel(r.value.plan, runner, r.value.opts));
+  return r.value;
 }
 
+/** The search under the plan's pre-59½ lock (P7.0); when no level meets the goal without an early
+ *  draw, the search again without it, so the best policy ships with the penalty in its score. */
 function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
+  const lockAge = earlyLockAge(plan);
+  const locked = yield* spendSearch(plan, opts, lockAge);
+  return locked.feasible || lockAge == null ? locked : yield* spendSearch(plan, opts, undefined);
+}
+
+function* spendSearch(plan: Plan, opts: MaxSpendOptions, lockAge: number | undefined): Steps {
   const o = { ...MAX_SPEND_DEFAULTS, ...opts };
+  const lock = lockAge != null ? { lockAge } : {};
+  const lockMoves = lockAge != null ? { lockPreTaxBeforeAge: lockAge, holdLock: true } : {};
   const t0 = performance.now();
   const legacy = plan.assumptions.legacyTargetTaxAdjReal ?? 0;
   const { base, scaleTo } = spendScale(plan);
@@ -130,8 +148,9 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
   const probes: SpendProbe[] = [];
   const progress = (frac: number, message: string) => o.onProgress?.(frac, message);
 
-  const gOf = (p: ProjectionResult) => spendMargin(p, legacy);
-  const meets = (p: ProjectionResult) => meetsSpendGoal(p, legacy);
+  // A level funded only with early draws fails the goal: its margin is negative, deeper the more it draws.
+  const gOf = (p: ProjectionResult) => (lockHolds(p, lockAge) ? spendMargin(p, legacy) : Math.min(spendMargin(p, legacy), -earlyVolume(p)));
+  const meets = (p: ProjectionResult) => meetsSpendGoal(p, legacy) && lockHolds(p, lockAge);
   const probeOf = (spend: number, windows: BlendWindow[], proj: ProjectionResult, source: ProbeSource): SpendProbe =>
     ({ spend, windows, proj, feasible: meets(proj), g: gOf(proj), source });
   /** Meeting the goal first, then g. */
@@ -170,7 +189,7 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
       evaluations++;
       if (!start || beats(c, start)) start = c;
     }
-    const r = improve(p, { windows: start!.windows, source: 'optimizer' }, { ...moves, maxEvaluations: budget });
+    const r = improve(p, { windows: start!.windows, source: 'optimizer' }, { ...moves, maxEvaluations: budget, ...lockMoves });
     evaluations += r.evaluations;
     const c = probeOf(spend, r.windows, r.proj, source);
     return beats(start!, c) ? start! : c;
@@ -179,7 +198,7 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
   // 1–2. Seed stage at s₀.
   progress(0, `Testing ${fmtUSD(s0)}/yr (amortization seed)…`);
   const seedPlan = scaleTo(s0);
-  const seedResult = yield { plan: seedPlan, opts: { ...o.solve, onProgress: (f) => progress(0.3 * f, `Testing ${fmtUSD(s0)}/yr (amortization seed)…`) } };
+  const seedResult = yield { plan: seedPlan, opts: { ...o.solve, ...lock, onProgress: (f) => progress(0.3 * f, `Testing ${fmtUSD(s0)}/yr (amortization seed)…`) } };
   evaluations += seedResult.evaluations;
   const seed = probeOf(s0, seedResult.best.windows, seedResult.best.proj, 'seed');
   record(seed);
@@ -194,7 +213,7 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
   const lp: MaxSpendResult['lp'] = { ran: false, seconds: 0 };
   if (o.highs) {
     progress(0.3, 'Solving the tax model…');
-    const r = spendPasses(o.highs, scaleTo, { spend: (sb.lo ?? sb.hi)?.spend ?? s0, policy: { windows: seed.windows, source: 'optimizer' } }, legacy, o.passes);
+    const r = spendPasses(o.highs, scaleTo, { spend: (sb.lo ?? sb.hi)?.spend ?? s0, policy: { windows: seed.windows, source: 'optimizer' } }, legacy, { ...o.passes, ...lock });
     evaluations += r.evaluations;
     Object.assign(lp, { ran: true, stop: r.stop, passes: r.passes.length, seconds: r.seconds });
     for (const c of r.candidates) record(probeOf(c.spend, c.policy.windows, c.proj, 'lp'));
@@ -296,8 +315,8 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
   // 7. Canonical form at the shipped level.
   const ship = (spend: number, windows: BlendWindow[]) => {
     const tc = performance.now();
-    const k = canonicalize(scaleTo(spend), windows, { legacy }, o.canonicalize);
-    const cert = certify({ plan: scaleTo(spend), windows: k.windows, proj: k.proj, legacy, candidates: seedResult.candidates }, o.certify);
+    const k = canonicalize(scaleTo(spend), windows, { legacy, ...lock }, o.canonicalize);
+    const cert = certify({ plan: scaleTo(spend), windows: k.windows, proj: k.proj, legacy, ...lock, candidates: seedResult.candidates }, o.certify);
     evaluations += k.evaluations + cert.evaluations;
     seconds.canonicalize = (performance.now() - tc) / 1000;
     seconds.total += seconds.canonicalize;

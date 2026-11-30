@@ -11,6 +11,7 @@ import { resultFromPolicy } from '../resultFromPolicy';
 import { verifyResult } from './verify';
 import { auditPolicy } from './audit';
 import type { ProjectionResult } from '../../projection';
+import { drawsEarly } from '../../earlyWithdrawal';
 
 const runProjectionOf = (plan: Plan, windows: BlendWindow[]) => runProjection(plan, { policy: { windows, source: 'optimizer' } });
 
@@ -31,9 +32,10 @@ const scenario = (id: string) => fullScenarios().find((s) => s.id === id)!.plan(
 const fOwned = () => scenario('F-owned');
 
 /** Rows the contract forbids (metrics.ts contractFailures): conversion + Roth draw in one year when
- *  the policy owns conversions; a pre-tax draw before the lock age. */
+ *  the policy owns conversions; under the lock, a draw that pays the pre-59½ penalty (P7.0: the engine's
+ *  per-person rows, so an inherited-IRA draw before 59 is allowed). */
 const forbiddenRows = (p: ProjectionResult, lockAge = -Infinity) =>
-  p.rows.filter((x) => (x.rothConv > 1 && x.wdRth > 1) || (x.ageA < lockAge && x.netSpend > 0 && x.wdTrd > 1)).map((x) => x.ageA);
+  p.rows.filter((x) => (x.rothConv > 1 && x.wdRth > 1) || (lockAge > -Infinity && drawsEarly(x))).map((x) => x.ageA);
 
 describe('verifyResult', () => {
   it('finds a planted gap in a crude policy', () => {

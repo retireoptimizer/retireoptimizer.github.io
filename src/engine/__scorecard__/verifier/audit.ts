@@ -5,6 +5,8 @@
  * this frozen copy instead. Do not change it without review and an entry in redesign-plan §0.7:
  * weakening it would make every later "no regression" claim meaningless. Changes from the source:
  *   - the `shiftDeltas` option (the scorecard runs finer shifts than the audit default);
+ *   - P7.0 (§0.7 2026-11-30): the pre-59 lock follows the plan's early-withdrawal option for every
+ *     goal; `contractClean`'s lock test is the engine's per-person early-draw rows;
  *   - P5.5 (§0.7 2026-11-27): the policy is expanded from its earliest window (`policyStartAge`), so
  *     windows before person A retires (a spouse already retired) are scored and audited; and a move
  *     is adopted only when its projection keeps the contract (`contractClean`).
@@ -133,9 +135,12 @@ export function policyStartAge(plan: Plan, policy: BlendPolicy): number {
 
 /** The optimizer contract on a projection (copied from the scorecard's contract checks, not
  *  imported): no conversion and Roth draw in the same year when the policy owns conversions, and
- *  no pre-tax draw before `lockAge` (Earliest Retire). P5.5. */
+ *  under the pre-59½ lock (`lockAge` finite: the plan avoids early withdrawals) no row draws money
+ *  that pays the penalty (the engine's per-person `earlyWdPreTax` / `earlyWdRoth`, above $1). P5.5;
+ *  P7.0 (§0.7 2026-11-30): the lock test was pre-tax before Person A's 59 (Earliest Retire only). */
 export function contractClean(p: ProjectionResult, ownsConv: boolean, lockAge = -Infinity): boolean {
-  return !p.rows.some((r) => (ownsConv && r.rothConv > 1 && r.wdRth > 1) || (r.ageA < lockAge && r.netSpend > 0 && r.wdTrd > 1));
+  const locked = lockAge > -Infinity;
+  return !p.rows.some((r) => (ownsConv && r.rothConv > 1 && r.wdRth > 1) || (locked && (r.earlyWdPreTax > 1 || r.earlyWdRoth > 1)));
 }
 
 /** Size of the probe used to measure a year's marginal rate (today's $). */

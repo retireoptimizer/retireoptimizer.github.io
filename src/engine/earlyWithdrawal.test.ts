@@ -4,7 +4,7 @@ import type { Plan } from '../schemas/plan';
 import { pinDate, unpinDate } from './__regression__/snapshotUtil';
 import { handPlan, yearlyPolicy } from './__golden/lpFidelityCases';
 import { assertProjectionInvariants } from './__invariants__/assertions';
-import { EARLY_WD_PENALTY_RATE, past59Half } from './earlyWithdrawal';
+import { drawsEarly, EARLY_WD_PENALTY_RATE, earlyLockAge, past59Half } from './earlyWithdrawal';
 import { runProjection } from './projection';
 
 pinDate();
@@ -135,4 +135,50 @@ it('a plan where everyone is past 59½ never reaches the new step', () => {
     expect(r.earlyWdPenalty).toBe(0);
     expect(r.earlyWdRate).toBe(0);
   }
+});
+
+describe('earlyLockAge (the optimizer\'s fully locked years)', () => {
+  const single = (dobMonth = '03') => {
+    const p = handPlan({ age: 55, years: 10, ss: 0, spend: 40_000 });
+    return { ...p, personA: { ...p.personA, dob: p.personA.dob.replace('-03-', `-${dobMonth}-`) } };
+  };
+  /** A 60 (past 59½), B 57 born August (locked through 59, so until A is 63). */
+  const couple = (tradA: number, tradB: number): Plan => {
+    const p = handPlan({ age: 60, years: 10, ss: 0, spend: 60_000, couple: true });
+    return {
+      ...p,
+      personB: { ...p.personB!, dob: '1969-08-01' },
+      portfolio: { personA: { ...p.portfolio.personA, traditional: tradA }, personB: { ...p.portfolio.personB!, traditional: tradB } },
+    };
+  };
+
+  it('a single owner: locked until 59½ by birth month; none when the plan allows early withdrawals', () => {
+    expect(earlyLockAge(single('03'))).toBe(59);
+    expect(earlyLockAge(single('07'))).toBe(60);
+    expect(earlyLockAge({ ...single(), allowEarlyWithdrawals: true })).toBeUndefined();
+    expect(earlyLockAge({ ...single(), allowEarlyWithdrawals: false })).toBe(59);
+  });
+
+  it('a spouse past 59½ who owns pre-tax unlocks every year (the reroute is left to the projection)', () => {
+    expect(earlyLockAge(couple(400_000, 400_000))).toBe(60);
+  });
+
+  it('a spouse past 59½ with no pre-tax money does not: locked until the owner is 59½', () => {
+    expect(earlyLockAge(couple(0, 400_000))).toBe(63);
+    // Contributions to pre-tax make an owner too.
+    const p = couple(0, 400_000);
+    const contributes: Plan = { ...p, portfolio: { ...p.portfolio, personA: { ...p.portfolio.personA, annualContribution: 10_000 } } };
+    expect(earlyLockAge(contributes)).toBe(60);
+  });
+
+  it('drawsEarly reads the engine rows: an inherited-IRA draw before 59 is not early', () => {
+    const p = handPlan({ age: 54, years: 5, ss: 0, spend: 40_000, taxable: 0, roth: 0, traditional: 100_000 });
+    const plan: Plan = { ...p, lumpSumEvents: [{ id: 'inh', description: 'Inherited', whose: 'A', bucket: 'inheritedPreTaxIRA', age: 54, amount: 400_000 }] };
+    const rows = run(plan, zeros(5), [0, 1, 0]).rows;
+    const inheritedOnly = rows.find((r) => r.wdTrd > 1 && r.earlyWdPreTax <= 1);
+    expect(inheritedOnly).toBeDefined();
+    expect(drawsEarly(inheritedOnly!)).toBe(false);
+    const own = run(single(), zeros(10), [0, 1, 0]).rows[0];
+    expect(drawsEarly(own)).toBe(true);
+  });
 });
