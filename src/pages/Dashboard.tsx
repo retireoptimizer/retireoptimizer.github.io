@@ -24,6 +24,7 @@ import { GOAL_LABELS } from '../engine/goalLabels';
 import { useOptimizerApplied } from '../hooks/useOptimizerApplied';
 import { runOptimizer, commitOptimizerPlan, discardPending, optimizerPatchFromFlat } from '../store/strategyActions';
 import { enginePlan } from '../engine/strategy/savedPlan';
+import { lockedSpendHeadline } from '../engine/fixedExpenses';
 
 export default function Dashboard() {
   const plan = usePlanStore((s) => s.plan);
@@ -151,6 +152,11 @@ export default function Dashboard() {
                 {pendingGoal ? GOAL_LABELS[pendingGoal] ?? pendingGoal : 'Optimizer'} result ready
               </span>
               <span style={{ fontSize: 12, color: '#9a7830' }}>— not yet saved to your plan</span>
+              {pendingGoal === 'max-sustainable-spending' && optimizerResult?.recommendedAnnualSpend != null && (() => {
+                // Locked rows (P7.0a): split the recommended total into what was held and what was adjusted.
+                const line = lockedSpendHeadline(plan.expenseStreams, optimizerResult.recommendedAnnualSpend);
+                return line && <span style={{ fontSize: 12, color: '#9a7830' }}> · {line}</span>;
+              })()}
               {(optimizerResult?.legacyTargetTaxAdjReal ?? 0) > 0 && (() => {
                 const tgt = optimizerResult!.legacyTargetTaxAdjReal!;
                 const achieved = optimizerResult?.achievedLegacyTaxAdjReal;

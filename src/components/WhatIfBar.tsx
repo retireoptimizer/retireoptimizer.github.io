@@ -5,6 +5,7 @@ import type { DeepPartial } from '../engine/scenario';
 import type { Plan } from '../schemas/plan';
 import { householdTotals } from '../schemas/plan';
 import { calendarYearAge } from '../lib/ageUtils';
+import { expenseSplit, hasLockedExpense, scaleToTotal } from '../engine/fixedExpenses';
 
 function yearsToRetirement(dob: string, retirementAge: number): number {
   return Math.max(0, retirementAge - calendarYearAge(dob));
@@ -47,6 +48,12 @@ export default function WhatIfBar() {
   const currentSum = baseSum;
   const spendDollars = overrides.spendingDollars ?? currentSum;
   const spendIsOverridden = overrides.spendingDollars !== undefined && Math.abs(overrides.spendingDollars - currentSum) > 1;
+  // Locked rows (P7.0a) keep their amount under the slider; the label names their total.
+  const lockedSum = expenseSplit(effectivePlan.expenseStreams).locked;
+  /** Today's $ → the slider's display basis (nominal at Person A's retirement unless `real`). */
+  const toShown = (v: number) => real
+    ? v
+    : v * Math.pow(1 + (overrides.inflation ?? effectivePlan.assumptions.inflation), yearsToRetirement(plan.personA.dob, retireA));
 
   const dirty = active && (
     overrides.retirementAgeA !== undefined ||
@@ -79,10 +86,12 @@ export default function WhatIfBar() {
     }
     if (overrides.spendingDollars !== undefined && baseSum > 0) {
       // Bake the dollar override into the snapshot by scaling base expenses proportionally.
-      planOverrides.expenseStreams = effectivePlan.expenseStreams.map((s) => ({
-        ...s,
-        annualAmount: s.annualAmount * overrides.spendingDollars! / baseSum,
-      }));
+      planOverrides.expenseStreams = hasLockedExpense(effectivePlan.expenseStreams)
+        ? scaleToTotal(effectivePlan.expenseStreams, overrides.spendingDollars!)
+        : effectivePlan.expenseStreams.map((s) => ({
+          ...s,
+          annualAmount: s.annualAmount * overrides.spendingDollars! / baseSum,
+        }));
     }
     const labelParts: string[] = [];
     if (overrides.retirementAgeA !== undefined) labelParts.push(`${plan.personA.name} retire @${overrides.retirementAgeA}`);
@@ -188,18 +197,12 @@ export default function WhatIfBar() {
         />
         {currentSum > 0 && (
           <Slider
-            label={`Spending${real ? '' : ' (nominal $)'}`}
+            label={`Spending${real ? '' : ' (nominal $)'}${lockedSum > 0 ? ` · 🔒 $${Math.round(toShown(lockedSum) / 1000)}K locked` : ''}`}
             value={spendDollars}
             min={Math.max(0, Math.round(currentSum * 0.5 / 1000) * 1000)}
             max={Math.round(currentSum * 2.5 / 1000) * 1000}
             step={Math.max(1000, Math.round(currentSum / 50 / 1000) * 1000)}
-            format={(v) => {
-              if (real) return `$${Math.round(v / 1000)}K`;
-              const infl = overrides.inflation ?? effectivePlan.assumptions.inflation;
-              const yrs = yearsToRetirement(plan.personA.dob, retireA);
-              const nominal = v * Math.pow(1 + infl, yrs);
-              return `$${Math.round(nominal / 1000)}K`;
-            }}
+            format={(v) => `$${Math.round(toShown(v) / 1000)}K`}
             onChange={(v) => setOverride('spendingDollars', v)}
             isOverridden={spendIsOverridden}
           />

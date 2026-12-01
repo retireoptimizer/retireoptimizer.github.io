@@ -26,6 +26,8 @@ import { HsaBlock, HsaPolicyRow } from '../components/inputs/HsaBlock';
 import { TipsLadderCard } from '../components/inputs/TipsLadderCard';
 import EngineComparePanel from '../components/strategy/EngineComparePanel';
 import { engineSwitchEnabled } from '../engine/engineOverride';
+import { hasLockedExpense, nothingToScale } from '../engine/fixedExpenses';
+import { AmountLock, MaxSpendLockNote } from '../components/AmountLock';
 
 const headerStyle: React.CSSProperties = { fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', whiteSpace: 'nowrap' };
 
@@ -748,8 +750,12 @@ export default function InputsPage() {
                   </select>
                   <NumberInput value={s.startAge} digits={0} min={minStartAge(s.whose)} max={110} style={{ fontSize: 13 }} onCommit={(v) => updateExpenseStream(s.id, { startAge: Math.max(Math.round(v), minStartAge(s.whose)) })} />
                   <EndRuleControl end={s.end} startAge={s.startAge} onChange={(end) => updateExpenseStream(s.id, { end })} />
-                  <div className="input-prefix-wrap"><span className="input-prefix">$</span>
-                    <NumberInput value={s.annualAmount} digits={0} min={0} style={{ fontSize: 13, paddingLeft: 22 }} onCommit={(v) => updateExpenseStream(s.id, { annualAmount: Math.round(v) })} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+                    <div className="input-prefix-wrap" style={{ flex: 1, minWidth: 0 }}><span className="input-prefix">$</span>
+                      <NumberInput value={s.annualAmount} digits={0} min={0} style={{ fontSize: 13, paddingLeft: 22 }} onCommit={(v) => updateExpenseStream(s.id, { annualAmount: Math.round(v) })} />
+                    </div>
+                    {/* Unlocked is written as absent (P7.0a), so the plan's optimizer key moves only when a row is locked. */}
+                    <AmountLock locked={s.fixedAmount === true} onToggle={() => updateExpenseStream(s.id, { fixedAmount: s.fixedAmount === true ? undefined : true })} />
                   </div>
                   <GrowthRateInput value={s.inflationPct} inflation={asm.inflation} onChange={(gr) => updateExpenseStream(s.id, { inflationPct: gr })} />
                   <div className="input-suffix-wrap">
@@ -776,6 +782,11 @@ export default function InputsPage() {
                 </div>
               ))}
             </div>
+            {hasLockedExpense(plan.expenseStreams) && (
+              <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', padding: '6px 0 2px 4px' }}>
+                🔒 Locked amounts stay as entered when Max Spending or the spending slider changes your spending. Inflation still applies.
+              </div>
+            )}
             <button className="add-row-btn" onClick={() => addExpenseFromTemplate('blank')}>+ Add expense category</button>
           </div>
         </div>
@@ -979,15 +990,19 @@ export default function InputsPage() {
                 {(Object.keys(USER_GOALS) as UserGoal[]).map((key) => {
                   const active = key === selectedGoal;
                   if (key === 'max-sustainable-spending') {
+                    // Locked expense rows (P7.0a): Max Spending adjusts the others; with every row locked it has nothing to adjust.
+                    const allLocked = nothingToScale(plan.expenseStreams);
                     return (
                       <div key={key} style={{ position: 'relative' }}>
-                        <button onClick={() => setSelectedGoal(key)} title={USER_GOALS[key].description}
-                          style={inputPillStyle(active)}>
+                        <button onClick={() => setSelectedGoal(key)} disabled={allLocked && !active}
+                          title={allLocked ? 'Every expense row is locked: Max Spending has nothing to adjust. Unlock a row in Expenses.' : USER_GOALS[key].description}
+                          style={{ ...inputPillStyle(active), ...(allLocked && !active ? { opacity: 0.5, cursor: 'not-allowed' } : {}) }}>
                           {active && <Chk />}{GOAL_SHORT_LABELS[key]}
                         </button>
                         {active && (
-                          <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, whiteSpace: 'nowrap' }}>
+                          <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 10 }}>
                             <LegacyTargetInput />
+                            <MaxSpendLockNote streams={plan.expenseStreams} />
                           </div>
                         )}
                       </div>

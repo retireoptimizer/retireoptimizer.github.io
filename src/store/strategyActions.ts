@@ -12,6 +12,7 @@ import { usePlanStore, type StrategySlot } from './usePlanStore';
 import { useOptimizerStore } from './useOptimizerStore';
 import { useWhatIfStore } from './useWhatIfStore';
 import { useToastStore } from './useToastStore';
+import { nothingToScale } from '../engine/fixedExpenses';
 
 /** Monte Carlo robustness options. A run with these produces a preview, never a saved result. */
 export type McRunOptions = Pick<OptimizeWorkerOptions, 'equityPct' | 'mcPosture' | 'mcSeed'>;
@@ -46,6 +47,9 @@ const APP_RUN_OPTIONS: OptimizeWorkerOptions = { useNelderMead: true, thorough: 
 /** Pure core: runs the optimizer on the optimizer view and decides what the result is. No store access. */
 export async function runOptimizerCore(optimize: OptimizeFn, args: RunOptimizerArgs): Promise<RunOutcome> {
   const goal = args.goal ?? args.plan.strategy.optimizer.goal;
+  if (goal === 'max-sustainable-spending' && nothingToScale(args.plan.expenseStreams)) {
+    throw new Error('Max Spending has nothing to adjust: every expense row is locked.');
+  }
   const s = args.plan.strategy;
   const input: SavedPlan = { ...args.plan, strategy: { ...s, optimizer: { ...s.optimizer, ...args.patch, goal } } };
   const options: OptimizeWorkerOptions = args.mc

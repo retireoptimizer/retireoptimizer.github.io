@@ -13,6 +13,7 @@ import { shiftRetirementAge } from './retirementAgeShift';
 import { taxAdjustedValue, taxAdjustedRates } from './taxAdjusted';
 import { resolveTipsLadder } from './tipsLadder';
 import { ladderInBalances } from './tipsValidation';
+import { hasLockedExpense, scaleToTotal } from './fixedExpenses';
 
 interface Posture { failYears: number; tailWeight: number; }
 
@@ -1537,7 +1538,11 @@ export function optimizeStrategy(livePlan: Plan, goal: UserGoal, opts: OptimizeO
       }],
     };
     const scaleBase = baseAnnualSpend > 0 ? baseAnnualSpend : 1;
-    const scaleTo = (dollars: number) => scaleExpenses(basePlan, dollars / scaleBase);
+    // Locked rows (P7.0a) keep their amount; unlocked plans keep the original arithmetic.
+    const locked = hasLockedExpense(basePlan.expenseStreams);
+    const scaleTo = (dollars: number) => locked
+      ? { ...basePlan, expenseStreams: scaleToTotal(basePlan.expenseStreams, dollars) }
+      : scaleExpenses(basePlan, dollars / scaleBase);
 
     let bestFeasible: { dollars: number; inner: InnerEval } | null = null;
     let bestLegacySeen = { legacyReal: -Infinity, dollars: NaN };

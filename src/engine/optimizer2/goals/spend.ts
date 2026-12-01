@@ -12,6 +12,7 @@ import { householdPlanThroughAgeA } from '../../planInputKey';
 import { taxAdjustedRates, taxAdjustedValue } from '../../taxAdjusted';
 import { resolveTipsLadder } from '../../tipsLadder';
 import { ladderInBalances } from '../../tipsValidation';
+import { hasLockedExpense, scaleToTotal } from '../../fixedExpenses';
 
 /** optimizer.ts SWL_TOL_ABS / SWL_TOL_REL (copied: not exported). */
 export const SPEND_TOL_ABS = 500;
@@ -29,7 +30,7 @@ export const baseAnnualSpend = (plan: Plan): number => plan.expenseStreams.reduc
 
 /** The plan Max Spending scales: the plan itself, or for a zero-expense plan v1's $1/yr household
  *  proxy stream from Person A's retirement (not persisted: the app skips scaling when the base is 0
- *  and shows `recommendedAnnualSpend`). `scaleTo(d)` sets total annual spending to `d` dollars. */
+ *  and shows `recommendedAnnualSpend`). `scaleTo(d)` sets total annual spending to `d` dollars (locked rows keep theirs, `fixedExpenses.ts`). */
 export interface SpendScale {
   base: number;
   basePlan: Plan;
@@ -52,6 +53,10 @@ export function spendScale(plan: Plan): SpendScale {
     }],
   };
   const scaleBase = base > 0 ? base : 1;
+  // Locked rows (P7.0a) keep their amount; unlocked plans keep v1's arithmetic exactly.
+  if (hasLockedExpense(basePlan.expenseStreams)) {
+    return { base, basePlan, scaleTo: (dollars) => ({ ...basePlan, expenseStreams: scaleToTotal(basePlan.expenseStreams, dollars) }) };
+  }
   return { base, basePlan, scaleTo: (dollars) => scaleExpenses(basePlan, dollars / scaleBase) };
 }
 

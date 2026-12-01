@@ -14,6 +14,8 @@ import Chk from './strategy/Chk';
 import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../engine/taxConstants';
 import { GOAL_LABELS as GOAL_SHORT_LABELS } from '../engine/goalLabels';
 import { engineOverride } from '../engine/engineOverride';
+import { nothingToScale } from '../engine/fixedExpenses';
+import { MaxSpendLockNote } from './AmountLock';
 
 const inlineLabelStyle: React.CSSProperties = {
   fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1,
@@ -157,15 +159,19 @@ export default function StrategyChooser() {
                   const selected = key === selectedGoal;
                   const applied = result?.goal === key;
                   if (key === 'max-sustainable-spending') {
+                    // Every expense row locked (P7.0a): nothing for Max Spending to adjust.
+                    const allLocked = nothingToScale(plan.expenseStreams);
                     return (
                       <div key={key} style={{ position: 'relative' }}>
-                        <button onClick={() => selectGoal(key)} title={USER_GOALS[key].description}
-                          style={pillStyle(selected ? 'active' : 'idle')}>
+                        <button onClick={() => selectGoal(key)} disabled={allLocked && !selected}
+                          title={allLocked ? 'Every expense row is locked: Max Spending has nothing to adjust. Unlock a row in Expenses.' : USER_GOALS[key].description}
+                          style={{ ...pillStyle(selected ? 'active' : 'idle'), ...(allLocked && !selected ? { opacity: 0.5, cursor: 'not-allowed' } : {}) }}>
                           {applied && <Chk />}{GOAL_SHORT_LABELS[key]}
                         </button>
                         {selectedGoal === 'max-sustainable-spending' && (
-                          <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, whiteSpace: 'nowrap' }}>
+                          <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 10 }}>
                             <LegacyTargetInput />
+                            <MaxSpendLockNote streams={plan.expenseStreams} />
                           </div>
                         )}
                       </div>

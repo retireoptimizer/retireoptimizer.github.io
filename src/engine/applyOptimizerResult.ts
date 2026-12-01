@@ -3,6 +3,7 @@ import type { OptimizeResult } from './optimizer';
 import { shiftRetirementAge } from './retirementAgeShift';
 import { optimizerKey } from './strategy/optimizerInput';
 import { optimizerSettings } from './strategy/resultSettings';
+import { hasLockedExpense, scaleToTotal, unlockedFactor } from './fixedExpenses';
 
 /** Pure function that returns the plan as it would be after the optimizer runs.
  *  The caller is responsible for deciding whether to commit this to the plan store
@@ -41,17 +42,21 @@ export function applyResultToPlan(plan: Plan, result: OptimizeResult): Plan {
       : plan.conversion,
   };
 
-  // max-sustainable-spending: scale all expense streams proportionally to the optimizer's
-  // recommended annual spend. The caller always passes the clean plan store plan (never a
+  // max-sustainable-spending: scale the expense streams proportionally to the optimizer's
+  // recommended annual spend (locked rows excepted). The caller always passes the clean plan store plan (never a
   // previously-scaled pending plan), so plan.expenseStreams is always the user's original values.
   const rec = result.recommendedAnnualSpend;
   if (result.goal === 'max-sustainable-spending' && typeof rec === 'number' && rec > 0) {
     const baseSum = plan.expenseStreams.reduce((s, e) => s + e.annualAmount, 0);
+    // Locked rows (P7.0a) keep their amount; the multiplier is then the unlocked rows' factor.
+    const locked = hasLockedExpense(plan.expenseStreams);
     next = {
       ...next,
-      solvedSpendingMultiplier: baseSum > 0 ? rec / baseSum : undefined,
+      solvedSpendingMultiplier: baseSum > 0 ? (locked ? unlockedFactor(plan.expenseStreams, rec) : rec / baseSum) : undefined,
       expenseStreams: baseSum > 0
-        ? plan.expenseStreams.map((e) => ({ ...e, annualAmount: e.annualAmount * rec / baseSum }))
+        ? locked
+          ? scaleToTotal(plan.expenseStreams, rec)
+          : plan.expenseStreams.map((e) => ({ ...e, annualAmount: e.annualAmount * rec / baseSum }))
         : [{
             id: '__spending__',
             description: 'Living expenses',

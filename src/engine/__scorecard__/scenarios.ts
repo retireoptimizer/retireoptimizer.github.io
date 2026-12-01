@@ -8,6 +8,7 @@ import { calendarYearAge } from '../../lib/ageUtils';
 import { zeroReturnSingle } from '../__golden/zeroReturnSingle';
 import * as G from '../__golden/plans';
 import { buildMatrixPlan, matrixId, type MatrixRow } from './scenarioMatrix';
+import { nothingToScale } from '../fixedExpenses';
 
 /** Scenario corpus for the optimizer scorecard (redesign-plan §4.2).
  *
@@ -34,11 +35,11 @@ export type ScenarioSet = 'core' | 'full' | 'user';
 const ALL_GOALS: UserGoal[] = ['max-end-balance', 'max-sustainable-spending', 'min-retirement-age'];
 
 /** Goals that make sense for a plan: Earliest Retire only when person A has not retired yet;
- *  Max Spending only when the plan has spending to scale. */
+ *  Max Spending only when the plan has spending to scale (not every row locked, P7.0a). */
 export function goalsFor(plan: Plan): UserGoal[] {
   return ALL_GOALS.filter((g) => {
     if (g === 'min-retirement-age') return calendarYearAge(plan.personA.dob) < plan.personA.retirementAge;
-    if (g === 'max-sustainable-spending') return plan.expenseStreams.some((e) => e.annualAmount > 0);
+    if (g === 'max-sustainable-spending') return plan.expenseStreams.some((e) => e.annualAmount > 0) && !nothingToScale(plan.expenseStreams);
     return true;
   });
 }

@@ -46,6 +46,7 @@ import { canonicalize, hasRoundTrip, type CanonicalizeOptions } from '../canonic
 import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { spendPasses, type SpendPassesOptions, type SpendPassesResult } from '../propose/lp/spendPasses';
 import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
+import { nothingToScale } from '../../fixedExpenses';
 import { amortizationEstimate, falsiPoint, meetsSpendGoal, policyBoundary, SEARCH_DOWN, SEARCH_UP, spendMargin, spendScale, spendTol } from './spend';
 
 export interface MaxSpendOptions {
@@ -152,6 +153,8 @@ function* spendSearch(plan: Plan, opts: MaxSpendOptions, lockAge: number | undef
   const lockMoves = lockAge != null ? { lockPreTaxBeforeAge: lockAge, holdLock: true } : {};
   const t0 = performance.now();
   const legacy = plan.assumptions.legacyTargetTaxAdjReal ?? 0;
+  // Never reached from the app: runOptimizer refuses Max Spending when every row is locked (P7.0a).
+  if (nothingToScale(plan.expenseStreams)) throw new Error('Max Spending: every expense row is locked, nothing to scale');
   const { base, scaleTo } = spendScale(plan);
   const s0 = amortizationEstimate(plan, legacy);
   const moves = o.solve?.moves ?? {};
