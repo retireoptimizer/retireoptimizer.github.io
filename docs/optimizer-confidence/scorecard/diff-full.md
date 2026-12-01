@@ -1,50 +1,57 @@
 # Scorecard diff — v2 vs v1, full set
 
-Generated 2026-11-28 23:26. 244 paired runs.
+Generated 2026-12-01 15:25. 244 paired runs.
 
 ## Win / tie / loss (goal headline)
 
 | goal | wins | ties | losses | median Δ | worst Δ |
 |---|---|---|---|---|---|
-| max-end-balance | 60 | 26 | 3 | $1.9K | -$16.8K |
-| max-sustainable-spending | 12 | 75 | 2 | $0.2K | -$0.7K |
-| min-retirement-age | 1 | 60 | 5 | 0 yr | 5 yr |
+| max-end-balance | 58 | 25 | 6 | $1.9K | -$17.0K |
+| max-sustainable-spending | 12 | 72 | 5 | $0.2K | -$9.5K |
+| min-retirement-age | 1 | 59 | 6 | 0 yr | 5 yr |
 
 ## Losses (triage each in redesign-plan §0.5)
 
 | run | base | candidate | Δ | candidate gap | base gap |
 |---|---|---|---|---|---|
-| M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · max-end-balance | $89.8K | $73.1K | -$16.8K | $0.1K | $3.5K |
-| M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned · max-sustainable-spending | $128.5K/yr | $127.8K/yr | -$0.7K | $4.1K | $14.6K |
+| M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · max-end-balance | $6456.8K | $6439.9K | -$17.0K | — | $0.0K |
+| M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned · max-end-balance | $5921.8K | $5910.1K | -$11.8K | — | $0.0K |
+| M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · max-sustainable-spending | $127.2K/yr | $117.8K/yr | -$9.5K | — | $0.0K |
+| D · max-end-balance | $5573.1K | $5564.0K | -$9.1K | — | $0.0K |
+| M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · max-end-balance | $78.9K | $74.0K | -$4.9K | — | $4.9K |
+| S-owned · max-sustainable-spending | $123.5K/yr | $122.5K/yr | -$1.0K | — | $0.0K |
+| D · max-sustainable-spending | $93.7K/yr | $92.8K/yr | -$0.8K | — | $0.0K |
+| M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned · max-sustainable-spending | $128.5K/yr | $127.8K/yr | -$0.7K | — | $0.0K |
 | M-single-tradHeavy-rretired-ss70-high-CUSTOM-pension-L25pct-owned · max-sustainable-spending | $115.9K/yr | $115.3K/yr | -$0.5K | $1.5K | $2.2K |
-| M-couple-rothHeavy-r65-ssnone-high-NONE-tips-L25pct-owned · max-end-balance | $3654.1K | $3654.1K | -$0.0K | $0.0K | $0.0K |
-| F · min-retirement-age | age 54 | age 59 | 5 yr | $3.0K | $0.0K |
-| F-owned · min-retirement-age | age 54 | age 59 | 5 yr | $0.0K | $0.9K |
-| M-coupleDeath-rothHeavy-r60-ss67-flat-CA-pension-L25pct-modeOwned · max-end-balance | $1305.3K | $1305.3K | -$0.0K | $0.0K | $0.0K |
-| B · min-retirement-age | age 53 | age 55 | 2 yr | $0.0K | $94.6K |
-| B-owned · min-retirement-age | age 53 | age 55 | 2 yr | $0.0K | $43.0K |
-| M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · min-retirement-age | age 45 | age 47 | 2 yr | $0.1K | $87.6K |
+| M-couple-rothHeavy-r65-ssnone-high-NONE-tips-L25pct-owned · max-end-balance | $3654.1K | $3654.1K | -$0.0K | — | $0.0K |
+| F · min-retirement-age | age 54 | age 59 | 5 yr | — | $0.0K |
+| F-owned · min-retirement-age | age 54 | age 59 | 5 yr | — | $0.0K |
+| M-coupleDeath-rothHeavy-r60-ss67-flat-CA-pension-L25pct-modeOwned · max-end-balance | $1305.3K | $1305.3K | -$0.0K | — | $0.0K |
+| B · min-retirement-age | age 53 | age 55 | 2 yr | — | $0.0K |
+| B-owned · min-retirement-age | age 53 | age 55 | 2 yr | — | $0.0K |
+| M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · min-retirement-age | age 45 | age 47 | 2 yr | — | $0.0K |
+| M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned · min-retirement-age | age 55 | age 56 | 1 yr | — | $0.0K |
 
 ## Runtime (Node)
 
 | | median | p95 | max | total |
 |---|---|---|---|---|
-| v1 | 24.2s | 256.3s | 2925.8s | 24771s |
-| v2 | 18.1s | 76.3s | 126.0s | 6318s |
+| v1 | 13.4s | 125.2s | 2712.6s | 21243s |
+| v2 | 19.3s | 92.7s | 261.4s | 7554s |
 
 ## Gates (candidate)
 
 | Gate | Status | Checked | Failures | Note |
 |---|---|---|---|---|
-| G1 Max End quality | ❌ | 89 | 3 |  |
-| G2 Max Spending quality | ❌ | 89 | 2 |  |
-| G3 Earliest Retire quality | ❌ | 66 | 8 |  |
-| G4 Local optimality | ❌ | 244 | 23 |  |
-| G5 Floor | ✅ | 152 | 0 |  |
+| G1 Max End quality | ❌ | 89 | 6 |  |
+| G2 Max Spending quality | ❌ | 89 | 5 |  |
+| G3 Earliest Retire quality | ❌ | 66 | 15 |  |
+| G4 Local optimality | ❌ | 42 | 1 |  |
+| G5 Floor | ✅ | 23 | 0 |  |
 | G6 Start independence | — | 0 | 0 |  |
 | G7 Stability | — | 0 | 0 |  |
 | G8 Determinism | — | 0 | 0 |  |
-| G9 Runtime | ❌ | 244 | 6 | D3 (amended): paired Node timings only; scorecard seconds are not; browser timing is §9.3 |
+| G9 Runtime | ❌ | 244 | 32 | D3 (amended): paired Node timings only; scorecard seconds are not; browser timing is §9.3 |
 | G10 MC-aware | — | 0 | 0 | MC subset not built yet |
 | G11 Engine untouched | — | 0 | 0 | judged by test:fast (bitExact, golden CSVs) |
 | G12 Presentation | ✅ | 244 | 0 |  |
@@ -54,14 +61,20 @@ Generated 2026-11-28 23:26. 244 paired runs.
 
 **G1 Max End quality**
 
+- D · max-end-balance: $5564.0K < v-base $5573.1K (-$9.1K)
+- M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned · max-end-balance: $5910.1K < v-base $5921.8K (-$11.8K)
 - M-couple-rothHeavy-r65-ssnone-high-NONE-tips-L25pct-owned · max-end-balance: $3654.1K < v-base $3654.1K (-$0.0K)
 - M-coupleDeath-rothHeavy-r60-ss67-flat-CA-pension-L25pct-modeOwned · max-end-balance: $1305.3K < v-base $1305.3K (-$0.0K)
-- M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · max-end-balance: $73.1K < v-base $89.8K (-$16.8K)
+- M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · max-end-balance: $6439.9K < v-base $6456.8K (-$17.0K)
+- M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · max-end-balance: $74.0K < v-base $78.9K (-$4.9K)
 
 **G2 Max Spending quality**
 
+- D · max-sustainable-spending: spend $92.8K < $93.7K − $0.5K
 - M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned · max-sustainable-spending: spend $127.8K < $128.5K − $0.5K
 - M-single-tradHeavy-rretired-ss70-high-CUSTOM-pension-L25pct-owned · max-sustainable-spending: spend $115.3K < $115.9K − $0.5K
+- M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · max-sustainable-spending: spend $117.8K < $127.2K − $0.5K
+- S-owned · max-sustainable-spending: spend $122.5K < $123.5K − $0.5K
 
 **G3 Earliest Retire quality**
 
@@ -69,44 +82,55 @@ Generated 2026-11-28 23:26. 244 paired runs.
 - B-owned · min-retirement-age: age 55 > 53
 - F · min-retirement-age: age 59 > 54
 - F-owned · min-retirement-age: age 59 > 54
-- M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned · min-retirement-age: same age, metric -$6.4K
-- M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned · min-retirement-age: same age, metric -$1.8K
+- M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned · min-retirement-age: same age, metric -$46.6K
+- M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned · min-retirement-age: same age, metric -$72.2K
+- M-couple-balanced-r60-ss70-flat-IL-lumpSum-L0-owned · min-retirement-age: same age, metric -$2.1K
+- M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned · min-retirement-age: same age, metric -$6.9K
+- M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned · min-retirement-age: age 56 > 55
+- M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · min-retirement-age: same age, metric -$0.7K
+- M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned · min-retirement-age: same age, metric -$19.3K
 - M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · min-retirement-age: age 47 > 45
-- M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned · min-retirement-age: same age, metric -$47.8K
+- M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned · min-retirement-age: same age, metric -$70.3K
+- X-fireopt-2026-05-29 · min-retirement-age: same age, metric -$25.0K
+- X-fireopt-optimized · min-retirement-age: same age, metric -$79.8K
 
 **G4 Local optimality**
 
-- A · min-retirement-age: gap $0.7K (1.472%) > $0.1K
-- A-owned · max-end-balance: gap $0.3K (0.013%) > $0.2K
-- C-owned · min-retirement-age: gap $6.9K (20.291%) > $0.1K
-- F · min-retirement-age: gap $3.0K (0.079%) > $0.4K
-- F-owned · max-end-balance: gap $2.7K (0.038%) > $0.7K
-- G-owned · min-retirement-age: gap $1.1K (0.158%) > $0.1K
-- H · min-retirement-age: gap $0.2K (0.087%) > $0.1K
-- M-couple-balanced-r60-ss70-flat-IL-lumpSum-L0-owned · max-end-balance: gap $0.3K (0.026%) > $0.1K
-- M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned · min-retirement-age: gap $0.2K (0.011%) > $0.1K
-- M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned · min-retirement-age: gap $2.0K (1.752%) > $0.1K
-- M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · max-end-balance: gap $1.3K (0.026%) > $0.5K
-- M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · min-retirement-age: gap $0.3K (0.014%) > $0.2K
-- M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned · min-retirement-age: gap $0.8K (0.453%) > $0.1K
-- M-wideGap-rothHeavy-r55-ss70-mid-IL-qcd-L25pct-modeOwned · min-retirement-age: gap $0.9K (0.822%) > $0.1K
-- M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned · min-retirement-age: gap $7.1K (0.204%) > $0.3K
-- M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · max-end-balance: gap $0.1K (0.158%) > $0.1K
-- M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · min-retirement-age: gap $0.1K (0.145%) > $0.1K
-- R-owned · max-end-balance: gap $2.3K (0.108%) > $0.2K
-- S · max-sustainable-spending: spend $122.8K is feasible
 - T-owned · max-end-balance: gap $0.5K (0.039%) > $0.1K
-- X-fireopt-2026-05-29 · min-retirement-age: gap $0.1K (0.024%) > $0.1K
-- X-fireopt-optimized · max-end-balance: gap $1.4K (0.011%) > $1.3K
-- X-retirement-optimizer-2026-07-31 · max-end-balance: gap $0.4K (0.015%) > $0.3K
 
 **G9 Runtime**
 
-- B-owned · max-end-balance: 85.9s > max(1.2 × 58.4s, 60s)
-- M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · max-end-balance: 60.4s > max(1.2 × 36.6s, 60s)
-- M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned · max-end-balance: 68.7s > max(1.2 × 19.0s, 60s)
-- M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · max-end-balance: 93.8s > max(1.2 × 35.9s, 60s)
-- M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · max-end-balance: 61.2s > max(1.2 × 12.9s, 60s)
-- M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned · max-end-balance: 77.7s > max(1.2 × 46.1s, 60s)
+- (all): median per-run ratio 1.25× > 1.00×
+- A-owned · max-end-balance: 70.4s > max(1.2 × 29.8s, 60s)
+- B-owned · max-end-balance: 104.9s > max(1.2 × 21.1s, 60s)
+- C-owned · max-end-balance: 73.8s > max(1.2 × 32.2s, 60s)
+- D-owned · max-end-balance: 92.7s > max(1.2 × 28.3s, 60s)
+- G · max-end-balance: 70.0s > max(1.2 × 5.6s, 60s)
+- H-owned · max-end-balance: 67.8s > max(1.2 × 22.5s, 60s)
+- I-owned · max-end-balance: 97.0s > max(1.2 × 34.1s, 60s)
+- J · max-end-balance: 85.5s > max(1.2 × 4.7s, 60s)
+- J-owned · max-end-balance: 78.3s > max(1.2 × 55.6s, 60s)
+- K-owned · max-end-balance: 70.1s > max(1.2 × 23.4s, 60s)
+- M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned · max-end-balance: 141.5s > max(1.2 × 59.6s, 60s)
+- M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned · max-sustainable-spending: 261.4s > max(1.2 × 53.6s, 60s)
+- M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned · max-sustainable-spending: 138.3s > max(1.2 × 53.4s, 60s)
+- M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned · max-end-balance: 74.4s > max(1.2 × 35.3s, 60s)
+- M-couple-balanced-r65-ss67-mid-NY-hsa-L25pct-modeOwned · max-end-balance: 63.2s > max(1.2 × 6.0s, 60s)
+- M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned · max-end-balance: 62.7s > max(1.2 × 43.2s, 60s)
+- M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · max-end-balance: 75.7s > max(1.2 × 13.9s, 60s)
+- M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned · max-end-balance: 61.1s > max(1.2 × 11.9s, 60s)
+- M-wideGap-balanced-r65-ssnone-mid-CA-pension-L25pct-modeOwned · max-end-balance: 62.4s > max(1.2 × 11.8s, 60s)
+- M-wideGap-rothHeavy-rretired-ss70-mid-CUSTOM-hsa-L0-owned · max-end-balance: 90.5s > max(1.2 × 34.1s, 60s)
+- M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned · max-end-balance: 91.6s > max(1.2 × 12.9s, 60s)
+- M-wideGap-tight-r55-ss67-mid-NONE-lumpSum-L25pct-owned · max-sustainable-spending: 198.6s > max(1.2 × 53.4s, 60s)
+- M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · max-end-balance: 70.5s > max(1.2 × 21.5s, 60s)
+- M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · max-sustainable-spending: 63.2s > max(1.2 × 25.0s, 60s)
+- M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · max-end-balance: 70.3s > max(1.2 × 11.6s, 60s)
+- O-owned · max-end-balance: 62.9s > max(1.2 × 38.2s, 60s)
+- S-owned · max-end-balance: 95.3s > max(1.2 × 52.4s, 60s)
+- X-fireopt-2026-05-29 · max-end-balance: 148.8s > max(1.2 × 100.2s, 60s)
+- X-fireopt-optimized · max-end-balance: 75.6s > max(1.2 × 46.9s, 60s)
+- X-retirement-optimizer-2026-07-31 · max-end-balance: 125.4s > max(1.2 × 100.8s, 60s)
+- Z58 · max-sustainable-spending: 111.1s > max(1.2 × 33.5s, 60s)
 
 </details>

@@ -28,11 +28,13 @@ const penalty = (r: OptimizeResult) => r.projection.rows.reduce((s, x) => s + x.
 
 describe('pre-59½ option across goals (v2)', { timeout: 600_000 }, () => {
   for (const goal of ['max-end-balance', 'max-sustainable-spending', 'min-retirement-age'] as const) {
+    // No round-trip either: Max Spending once funded the locked year at 58 from Roth while converting (P7.0 step 5).
     it(`${goal}: avoid pays no penalty in any row and keeps the contract; the shipped plan reproduces it`, () => {
       const r = v2(avoid, goal);
       expect(r.ranOut).toBe(false);
       for (const x of r.projection.rows) expect(x.earlyWdPenalty).toBe(0);
       expect(contractFailures(avoid, r)).not.toContain('pre-59-pre-tax');
+      expect(contractFailures(avoid, r)).not.toContain('round-trip-conversion');
       expect(runProjection(applyResultToPlan(avoid, r)).endTaxAdjustedReal).toBeCloseTo(r.projection.endTaxAdjustedReal, 4);
     });
   }

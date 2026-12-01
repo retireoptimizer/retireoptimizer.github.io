@@ -12,7 +12,8 @@ import { certificateInfo, v2Optimize, v2Setup, type V2Result } from './v2';
  *  options (Nelder-Mead + thorough), the setting users get from runOptimizer.
  *
  *  `codeHash` makes a cached result reusable only while the engine is unchanged: for v1 it covers
- *  optimizer.ts plus the bit-exact projection snapshot (any projection change moves it). Engines
+ *  optimizer.ts, the bit-exact projection snapshot, and projection.ts + earlyWithdrawal.ts themselves:
+ *  a change gated off for every golden plan (P7.0's pre-59½ rule) leaves the snapshot unmoved. Engines
  *  without a codeHash are never cached. */
 export interface ScorecardEngine {
   id: string;
@@ -55,7 +56,8 @@ export const ENGINES: Record<string, ScorecardEngine> = {
   v1: {
     id: 'v1',
     optimize: (plan, goal) => optimizeStrategy(structuredClone(plan), goal, { ...APP_OPTIONS }),
-    codeHash: () => fileHash('src/engine/optimizer.ts', 'src/engine/__regression__/bitExact.snap.json'),
+    codeHash: () => fileHash('src/engine/optimizer.ts', 'src/engine/__regression__/bitExact.snap.json',
+      'src/engine/projection.ts', 'src/engine/earlyWithdrawal.ts'),
   },
   // Phase 1 yardstick (redesign-plan §5): fixed seeds + the audit's moves, test-only.
   crude: {

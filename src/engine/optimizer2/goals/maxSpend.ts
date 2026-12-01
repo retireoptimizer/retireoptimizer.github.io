@@ -26,6 +26,12 @@
  *  pre-59½ penalty (`lockHolds`; seeds, LP and moves hold the lock, `earlyLockAge`, P7.0). When no
  *  level meets it so, the whole search runs again without the lock (the penalty in the score).
  *
+ *  When the optimizer owns conversions and the shipped policy keeps a round-trip `canonicalize` could
+ *  not clear (P7.0 step 5: a fully locked year funded from Roth while converting), the search runs again
+ *  in clean mode: a level is met only by a proof as Earliest Retire's (funded, lock held, no round-trip
+ *  once canonicalize's zero-budget normalize has run) and moves may not raise the round-trip volume.
+ *  Every other plan never runs it.
+ *
  *  Feasible always means a real projection met the goal, so the returned spend is achievable.
  *  `plan` must already be `optimizerInput(plan)`. */
 import type { Highs } from 'highs';
@@ -33,12 +39,13 @@ import type { Plan } from '../../../schemas/plan';
 import type { BlendWindow } from '../../blendPolicy';
 import { runProjection, type ProjectionResult } from '../../projection';
 import { improve } from '../moves/improve';
-import { earlyVolume } from '../moves/search';
+import { earlyVolume, roundTripVolume } from '../moves/search';
 import { earlyLockAge } from '../../earlyWithdrawal';
 import { lockHolds, solve, solveParallel, type ImproveRunner, type SolveOptions, type SolveResult } from '../core/solve';
-import { canonicalize, type CanonicalizeOptions } from '../canonicalize';
+import { canonicalize, hasRoundTrip, type CanonicalizeOptions } from '../canonicalize';
 import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { spendPasses, type SpendPassesOptions, type SpendPassesResult } from '../propose/lp/spendPasses';
+import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
 import { amortizationEstimate, falsiPoint, meetsSpendGoal, policyBoundary, SEARCH_DOWN, SEARCH_UP, spendMargin, spendScale, spendTol } from './spend';
 
 export interface MaxSpendOptions {
@@ -131,11 +138,15 @@ export async function maxSpendParallel(plan: Plan, runner: ImproveRunner, opts: 
  *  draw, the search again without it, so the best policy ships with the penalty in its score. */
 function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
   const lockAge = earlyLockAge(plan);
-  const locked = yield* spendSearch(plan, opts, lockAge);
-  return locked.feasible || lockAge == null ? locked : yield* spendSearch(plan, opts, undefined);
+  const locked = yield* spendSearch(plan, opts, lockAge, false);
+  const at = locked.feasible || lockAge == null ? lockAge : undefined;
+  const r = at === lockAge ? locked : yield* spendSearch(plan, opts, undefined, false);
+  if (!r.feasible || !optimizerOwnsConversions(plan.conversion) || !hasRoundTrip(r.proj)) return r;
+  const clean = yield* spendSearch(plan, opts, at, true);
+  return clean.feasible && !hasRoundTrip(clean.proj) ? clean : r;
 }
 
-function* spendSearch(plan: Plan, opts: MaxSpendOptions, lockAge: number | undefined): Steps {
+function* spendSearch(plan: Plan, opts: MaxSpendOptions, lockAge: number | undefined, clean: boolean): Steps {
   const o = { ...MAX_SPEND_DEFAULTS, ...opts };
   const lock = lockAge != null ? { lockAge } : {};
   const lockMoves = lockAge != null ? { lockPreTaxBeforeAge: lockAge, holdLock: true } : {};
@@ -151,8 +162,17 @@ function* spendSearch(plan: Plan, opts: MaxSpendOptions, lockAge: number | undef
   // A level funded only with early draws fails the goal: its margin is negative, deeper the more it draws.
   const gOf = (p: ProjectionResult) => (lockHolds(p, lockAge) ? spendMargin(p, legacy) : Math.min(spendMargin(p, legacy), -earlyVolume(p)));
   const meets = (p: ProjectionResult) => meetsSpendGoal(p, legacy) && lockHolds(p, lockAge);
-  const probeOf = (spend: number, windows: BlendWindow[], proj: ProjectionResult, source: ProbeSource): SpendProbe =>
-    ({ spend, windows, proj, feasible: meets(proj), g: gOf(proj), source });
+  /** Clean mode: a round-trip proves the level only when canonicalize's normalize clears it (its
+   *  windows then stand in); otherwise the level fails, deeper the more it round-trips. */
+  const probeOf = (spend: number, windows: BlendWindow[], proj: ProjectionResult, source: ProbeSource): SpendProbe => {
+    if (!clean || !hasRoundTrip(proj)) return { spend, windows, proj, feasible: meets(proj), g: gOf(proj), source };
+    if (meets(proj)) {
+      const k = canonicalize(scaleTo(spend), windows, { legacy, ...lock }, { maxEvaluations: 0 });
+      evaluations += k.evaluations;
+      if (!k.roundTripLeft && meets(k.proj)) return { spend, windows: k.windows, proj: k.proj, feasible: true, g: gOf(k.proj), source };
+    }
+    return { spend, windows, proj, feasible: false, g: Math.min(gOf(proj), -roundTripVolume(proj)), source };
+  };
   /** Meeting the goal first, then g. */
   const beats = (a: SpendProbe, b: SpendProbe) => (a.feasible !== b.feasible ? a.feasible : a.g > b.g);
 
@@ -189,7 +209,7 @@ function* spendSearch(plan: Plan, opts: MaxSpendOptions, lockAge: number | undef
       evaluations++;
       if (!start || beats(c, start)) start = c;
     }
-    const r = improve(p, { windows: start!.windows, source: 'optimizer' }, { ...moves, maxEvaluations: budget, ...lockMoves });
+    const r = improve(p, { windows: start!.windows, source: 'optimizer' }, { ...moves, maxEvaluations: budget, ...lockMoves, ...(clean ? { noRoundTrip: true } : {}) });
     evaluations += r.evaluations;
     const c = probeOf(spend, r.windows, r.proj, source);
     return beats(start!, c) ? start! : c;
