@@ -95,6 +95,7 @@ export default function CashFlowSankey({ row, real = true, height = 320 }: Props
         ))}
         {right.map((n) => (
           <g key={n.id}>
+            {'note' in n && n.note && <title>{n.note}</title>}
             <rect x={n.x} y={n.y} width={nodeWidth} height={n.h} fill={n.color} rx={2} />
             {n.h >= 11 && (
               <text x={n.x + nodeWidth + 6} y={n.y + n.h / 2} fontSize={11} textAnchor="start" dominantBaseline="middle" fill="#0d1b2e">

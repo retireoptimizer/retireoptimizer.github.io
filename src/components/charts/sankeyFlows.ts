@@ -20,7 +20,7 @@ export interface SankeySource {
   route: SankeyRoute;
 }
 
-export interface SankeyUse { id: string; label: string; value: number; color: string; }
+export interface SankeyUse { id: string; label: string; value: number; color: string; note?: string; }
 
 export interface SankeyLink { source: string; target: string; amount: number; }
 
@@ -37,6 +37,16 @@ const EPS = 0.005;
  * share of taxable income, never more than a source brought in. The Roth conversion and
  * one-time deposits move money between accounts, so they carry no tax ribbon.
  */
+/** Tooltip on the Net Spending bar: how it differs from the Projections table's Net Spend. */
+export const NET_SPENDING_NOTE = 'Your expense rows less giving (the Charity bar) and medical bills paid from the HSA (the Medical bar). '
+  + 'The Projections Net Spend column includes both. Taxes, IRMAA and ACA premiums are paid on top.';
+
+/** Everything the year pays out to live on (P7.0a): Net Spend plus every tax, premium and penalty. Equals the
+ *  Sankey's spending, charity, medical, tax, ACA and penalty bars; not conversions, deposits, savings or HSA
+ *  contributions. Nominal dollars. */
+export const totalOutflow = (r: ProjectionRow): number =>
+  r.netSpend + r.fedTax + r.stateTaxAmt + r.irmaa + r.niit + (r.acaPremium ?? 0) + r.hsaPenalty + (r.earlyWdPenalty ?? 0);
+
 export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
   const scale = (n: number) => (real ? n / row.inflationFactor : n);
 
@@ -51,7 +61,8 @@ export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
     + row.lumpSumOrdinaryIncome + row.ordinaryDiv + row.hsaNonQualWD - row.hsaContribRet + (row.tipsOrdInc ?? 0);
   const taxableSS = Math.max(0, row.ordIncome - ordDriversExSS);
   const tipsGain = row.tipsGain ?? 0;
-  const realizedGains = Math.max(0, row.ltcg - row.qualifiedDiv - tipsGain);
+  // The engine's own figure (P7.0a): `ltcg − qualifiedDiv − tipsGain` undercounted it under the retiree HSA deduction.
+  const realizedGains = row.realizedGain;
 
   const brokTaxPull = Math.min(row.taxFromBrokerage ?? 0, row.wdTax);
   const wdTaxNet = row.wdTax - brokTaxPull;
@@ -192,7 +203,7 @@ export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
   const toSave = sources.filter((n) => n.route === 'save').reduce((s, n) => s + n.value, 0);
 
   const uses: SankeyUse[] = [
-    { id: 'spend', label: 'Net Spending', value: spending, color: palette.danger },
+    { id: 'spend', label: 'Net Spending', value: spending, color: palette.danger, note: NET_SPENDING_NOTE },
     { id: 'charity', label: qcd > EPS && giftsFromPool > EPS ? 'Charity (QCD + other)' : qcd > EPS ? 'Charity (QCD)' : 'Charity', value: charity, color: palette.goldLight },
     { id: 'medical', label: 'Medical & IRMAA (HSA)', value: medical, color: palette.bucketHSA },
     { id: 'fed', label: 'Federal Tax', value: fedTax, color: palette.warning },

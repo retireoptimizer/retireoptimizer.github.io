@@ -1202,6 +1202,12 @@ function PortfolioPersonSection({ name, data, onChange, isRetired = false, infla
             <div className="helper-text">
               {Math.round(Math.max(0, (1 - (data.taxableBasis ?? data.taxable * 0.5) / data.taxable) * 100))}% unrealized gain
             </div>
+            {/* Basis above the balance means a loss the engine doesn't model (it treats gains as 0), e.g. after lowering the balance. */}
+            {(data.taxableBasis ?? 0) > data.taxable && (
+              <div className="helper-text" role="alert" style={{ color: 'var(--warning, #b45309)' }}>
+                Basis is above the balance. The plan treats withdrawals as having no gain; lower the basis to at most {fmtFull(data.taxable)} unless you hold a loss.
+              </div>
+            )}
           </div>
         </div>
       )}

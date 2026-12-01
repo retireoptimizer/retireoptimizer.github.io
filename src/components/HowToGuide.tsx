@@ -1062,7 +1062,9 @@ export function GuideContent() {
 
       <H3>Key columns to watch</H3>
       <FieldTable rows={[
-        ["Net Spending", "What you actually get to spend after taxes. Compare this to your lifestyle cost to sense-check whether the plan is realistic.", "$85,000"],
+        ["Net Spend", "Your expense rows for the year, inflated. Taxes, IRMAA and ACA premiums are paid on top of it, not out of it. Compare it to your lifestyle cost to sense-check whether the plan is realistic.", "$85,000"],
+        ["Total Outflow", "Net Spend plus federal and state tax, IRMAA, NIIT, ACA premiums and any HSA or early-withdrawal penalty: everything the year pays out to live on. It matches the Cash Flow Sankey's spending, charity, medical, tax, ACA and penalty bars. (The Sankey's Net Spending bar leaves out giving and HSA-paid medical, which have their own bars.)", "$112,000"],
+        ["Realized Gain", "The capital gain in this year's brokerage withdrawals: the share of each dollar above its cost basis (1 − basis / balance). It is part of LTCG, with qualified dividends.", "$12,000"],
         ["End Total Balance", "Your combined portfolio value at the end of each year. Watch for it approaching zero prematurely.", "$950,000"],
         ["Roth Conversions", "Amount voluntarily moved from pre-tax to Roth this year. Head to Tax Planning to see whether the conversions are saving money overall.", "$40,000"],
         ["Effective Rate", "Federal tax as a percentage of income. A slowly rising rate is healthy. A sudden spike, usually in your mid-70s, signals RMDs forcing income into a higher bracket.", "14%"],

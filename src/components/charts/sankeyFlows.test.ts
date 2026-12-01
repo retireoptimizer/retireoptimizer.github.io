@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSankeyFlows } from './sankeyFlows';
+import { buildSankeyFlows, NET_SPENDING_NOTE, totalOutflow } from './sankeyFlows';
 import { runProjection, type ProjectionRow } from '../../engine/projection';
 import type { Plan, LumpSumEvent } from '../../schemas/plan';
 import * as G from '../../engine/__golden/plans';
@@ -91,6 +91,7 @@ const extra: [string, Plan][] = [
 ];
 
 const TAX = new Set(['fed', 'state']);
+const OUTFLOW = new Set(['spend', 'charity', 'medical', 'fed', 'state', 'aca', 'hsaPenalty', 'earlyPenalty']);
 const sum = (xs: { value: number }[]) => xs.reduce((s, n) => s + n.value, 0);
 
 function checkRow(row: ProjectionRow, real: boolean) {
@@ -123,6 +124,9 @@ function checkRow(row: ProjectionRow, real: boolean) {
   // Net Savings ties to engine savings.
   const save = f.uses.find((u) => u.id === 'save')?.value ?? 0;
   expect(Math.abs(save - sc(row.cashSurplus + row.contribA + row.contribB)), tag).toBeLessThan(1);
+
+  // Total Outflow (Projections, P7.0a) equals the spending, charity, medical, tax, ACA and penalty bars.
+  expect(Math.abs(sum(f.uses.filter((u) => OUTFLOW.has(u.id))) - sc(totalOutflow(row))), `${tag} outflow`).toBeLessThan(0.5);
 
   // The safety node should never appear for a valid plan.
   const draw = f.sources.find((s) => s.id === 'draw')?.value ?? 0;
@@ -244,6 +248,11 @@ describe('buildSankeyFlows', () => {
       expect(row).toBeDefined();
       expect(buildSankeyFlows(row, false).uses.find((u) => u.id === 'earlyPenalty')?.value).toBeCloseTo(row.earlyWdPenalty, 6);
     }
+  });
+
+  it('the Net Spending bar carries the note that tells it apart from the table\'s Net Spend', () => {
+    const row = runProjection(G.planA_simple()).rows.find((r) => r.netSpend > 0)!;
+    expect(buildSankeyFlows(row).uses.find((u) => u.id === 'spend')?.note).toBe(NET_SPENDING_NOTE);
   });
 
   it('a plan without an HSA has no HSA source or use', () => {

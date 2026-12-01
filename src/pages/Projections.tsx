@@ -7,6 +7,7 @@ import CashFlowsBalanced from '../components/charts/CashFlowsBalanced';
 import WhatIfBar from '../components/WhatIfBar';
 import ChartFrame from '../components/charts/ChartFrame';
 import type { YearDecision } from '../engine/explain/yearDecisions';
+import { totalOutflow } from '../components/charts/sankeyFlows';
 
 const fmt = (n: number, mode: DisplayMode, inflF: number): string => {
   if (!isFinite(n) || n === 0) return '—';
@@ -62,6 +63,23 @@ const deductionApplies = (r: Row) => r.ordIncome + r.ltcg > 0;
 
 const inheritedIncome = (r: Row) => (r.lumpSumOrdinaryIncome ?? 0) + (r.lumpSumForcedRothDist ?? 0)
   + (r.inheritedTradFromWd ?? 0) + (r.inheritedRothFromWd ?? 0);
+
+/** Gain share of the year's taxable draw (P7.0a): the part of each dollar above its cost basis. */
+const realizedGainTooltip = (r: Row, $: Money): string => {
+  if (!(r.wdTax > 0)) return '';
+  const share = Math.round(100 * r.realizedGain / r.wdTax);
+  return `${share}% of the ${$(r.wdTax)} taxable draw was gain (1 − basis / balance); the rest returned your cost basis untaxed.`;
+};
+
+/** LTCG = realized gain + qualified dividends + TIPS gain, less any retiree HSA deduction ordinary income couldn't absorb. */
+const ltcgTooltip = (r: Row, $: Money): string => {
+  if (!(r.ltcg > 0) && !(r.realizedGain > 0)) return '';
+  const tips = r.tipsGain ?? 0;
+  const hsaDed = Math.max(0, r.realizedGain + r.qualifiedDiv + tips - r.ltcg);
+  const parts = [`Realized gain ${$(r.realizedGain)}`, `qualified dividends ${$(r.qualifiedDiv)}`];
+  if (tips > 0) parts.push(`TIPS gain ${$(tips)}`);
+  return parts.join(' + ') + (hsaDed > 0.5 ? ` − HSA deduction ${$(hsaDed)}` : '');
+};
 
 /** Splits a year's Charitable spending into the QCD part and the part paid from other accounts. */
 const givingTooltip = (r: Row, $: Money): string => {
@@ -119,12 +137,14 @@ const COLUMNS: Column[] = [
   { key: 'rothConv',  label: 'Roth Conv',  group: 'withdrawals', essential: false, fmt: 'money', get: (r) => r.rothConv,  bg: BG.withdrawals },
 
   // Spending — what you actually consume
-  { key: 'netSpend',   label: 'Net Spend',   group: 'spending', essential: true,  fmt: 'money', get: (r) => r.netSpend,   bg: BG.spending },
+  { key: 'netSpend',   label: 'Net Spend',   group: 'spending', essential: true,  fmt: 'money', get: (r) => r.netSpend,   tooltip: () => 'Your expense rows. Taxes, IRMAA and ACA premiums are paid on top (see Total Outflow).', bg: BG.spending },
   { key: 'acaPremium', label: 'ACA Premium', group: 'spending', essential: false, fmt: 'money', get: (r) => r.acaPremium, tooltip: (r, $) => `ACA MAGI (AGI + non-taxable SS): ${$(r.acaMagi)}`, bg: BG.spending },
+  { key: 'totalOutflow', label: 'Total Outflow', group: 'spending', essential: false, fmt: 'money', get: totalOutflow, tooltip: () => 'Net Spend + Fed + State + IRMAA + NIIT + ACA + HSA and early-withdrawal penalties. Matches the Cash Flow Sankey\'s spending, charity, medical, tax, ACA and penalty bars (not conversions, deposits or savings).', bg: BG.spending },
 
   // Taxes — inputs first (what creates the liability), then outputs (what you pay)
   { key: 'ordIncome',    label: 'Ord Income',  group: 'taxes', essential: true,  fmt: 'money', get: (r) => r.ordIncome,                              bg: BG.taxes },
-  { key: 'ltcg',         label: 'LTCG',        group: 'taxes', essential: true,  fmt: 'money', get: (r) => r.ltcg,                                   bg: BG.taxes },
+  { key: 'ltcg',         label: 'LTCG',        group: 'taxes', essential: true,  fmt: 'money', get: (r) => r.ltcg,                                   tooltip: ltcgTooltip, bg: BG.taxes },
+  { key: 'realizedGain', label: 'Realized Gain', group: 'taxes', essential: false, fmt: 'money', get: (r) => r.realizedGain,                         tooltip: realizedGainTooltip, bg: BG.taxes },
   { key: 'stdDeduction', label: 'Std Deduct',  group: 'taxes', essential: false, fmt: 'money', get: (r) => deductionApplies(r) ? r.stdDeduction - r.seniorBonus - r.charityDeduction : 0, bg: BG.taxes },
   { key: 'seniorBonus',  label: 'Senior Bonus',group: 'taxes', essential: false, fmt: 'money', get: (r) => deductionApplies(r) ? r.seniorBonus : 0,     bg: BG.taxes },
   { key: 'taxableIncome',label: 'Taxable Inc', group: 'taxes', essential: false, fmt: 'money', get: (r) => Math.max(0, r.magi - r.stdDeduction),     bg: BG.taxes },
