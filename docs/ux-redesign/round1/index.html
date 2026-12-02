@@ -1,0 +1,317 @@
+<title>FireOpt UX Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (~72ch) with wide breakouts for the flow diagram and option comparison. */
+:root{
+  --bg:#f6f7f5; --surface:#ffffff; --sunken:#eef0ec; --ink:#111614; --ink-2:#4a524e; --muted:#6b736f;
+  --line:#dde1dc; --accent:#0f6e5f; --accent-soft:#dff0ea; --on-accent:#ffffff;
+  --hi:#b42318; --hi-soft:#fde8e6; --med:#9a5b00; --med-soft:#fdf0d9; --lo:#45607a; --lo-soft:#e5edf4;
+  --f-display:"Bricolage Grotesque", "Hanken Grotesk", system-ui, sans-serif;
+  --f-body:"Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1312; --surface:#161b19; --sunken:#1c2220; --ink:#eef1ee; --ink-2:#b9c1bc; --muted:#8c9590;
+  --line:#2a322f; --accent:#4cc7ad; --accent-soft:#163a33; --on-accent:#06201b;
+  --hi:#f2867b; --hi-soft:#3a1d1a; --med:#e9b25a; --med-soft:#36290f; --lo:#93b2cf; --lo-soft:#1b2834; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1312; --surface:#161b19; --sunken:#1c2220; --ink:#eef1ee; --ink-2:#b9c1bc; --muted:#8c9590;
+  --line:#2a322f; --accent:#4cc7ad; --accent-soft:#163a33; --on-accent:#06201b;
+  --hi:#f2867b; --hi-soft:#3a1d1a; --med:#e9b25a; --med-soft:#36290f; --lo:#93b2cf; --lo-soft:#1b2834; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding-block:48px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.col{max-width:72ch}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:700}
+h2{font-size:28px;line-height:1.15;font-weight:700;margin-top:72px}
+h3{font-size:19px;font-weight:600;line-height:1.3}
+p{margin:0}
+.stack{display:flex;flex-direction:column;gap:14px}
+.eyebrow{font:500 12px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:19px;color:var(--ink-2);line-height:1.55}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+code{font:13px var(--f-mono);background:var(--sunken);padding:1px 5px;border-radius:4px;word-break:break-word}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--surface)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn small{font-weight:500;color:inherit;opacity:.7}
+.head{display:grid;gap:22px;padding-bottom:32px;border-bottom:1px solid var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--muted)}
+
+.tldr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
+.tldr div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.tldr b{display:block;font-family:var(--f-display);font-size:17px;margin-bottom:6px}
+.tldr p{font-size:15px;color:var(--ink-2)}
+@media (max-width:760px){.tldr{grid-template-columns:1fr}}
+
+.figure{margin-top:24px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;overflow-x:auto}
+.figure svg{display:block;min-width:820px;width:100%;height:auto}
+.figcap{font-size:14px;color:var(--muted);margin-top:10px}
+svg text{font-family:var(--f-body)}
+
+.findings{display:grid;gap:14px;margin-top:24px}
+.finding{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 20px}
+.finding .sev{grid-row:span 3}
+.finding p{color:var(--ink-2);font-size:15.5px}
+.finding ul{margin:4px 0 0;padding-left:18px;color:var(--ink-2);font-size:15px}
+.finding li{margin:3px 0}
+.refs{font:12.5px var(--f-mono);color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
+@media (max-width:640px){.finding{grid-template-columns:1fr}.finding .sev{grid-row:auto}}
+.sev{display:inline-flex;align-self:start;align-items:center;gap:6px;font:600 12px/1 var(--f-body);padding:6px 9px;border-radius:999px;width:max-content}
+.sev::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.sev.hi{color:var(--hi);background:var(--hi-soft)}.sev.med{color:var(--med);background:var(--med-soft)}.sev.lo{color:var(--lo);background:var(--lo-soft)}
+
+.principles{counter-reset:p;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px;margin-top:24px}
+.principles div{border-top:2px solid var(--ink);padding-top:12px}
+.principles p{color:var(--ink-2);font-size:15.5px;margin-top:4px}
+@media (max-width:700px){.principles{grid-template-columns:1fr}}
+
+.tablewrap{overflow-x:auto;margin-top:24px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:12px 16px;border-bottom:1px solid var(--line)}
+th{font:600 12px/1.2 var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--sunken)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600;white-space:nowrap}
+td{color:var(--ink-2)}
+.opt-head{display:flex;flex-direction:column;gap:2px}
+.opt-head a{font-weight:500;font-size:13px}
+
+.phases{display:grid;gap:0;margin-top:24px;border-left:2px solid var(--line);margin-left:8px}
+.phase{position:relative;padding:0 0 26px 26px}
+.phase::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.phase.found::before{background:var(--accent)}
+.phase .when{font:500 12px var(--f-mono);color:var(--muted);letter-spacing:.04em}
+.phase p,.phase li{color:var(--ink-2);font-size:15.5px}
+.phase ul{margin:6px 0 0;padding-left:18px}
+
+.wins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:24px}
+.win{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:4px}
+.win b{font-size:15.5px}
+.win span{font-size:14.5px;color:var(--ink-2)}
+.win .refs{margin:0}
+.tag{font:600 11px var(--f-mono);letter-spacing:.05em;text-transform:uppercase}
+.tag.bug{color:var(--hi)}.tag.fix{color:var(--accent)}
+@media (max-width:700px){.wins{grid-template-columns:1fr}}
+
+.layers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px}
+.layers > div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.layers ul{margin:8px 0 0;padding-left:18px;color:var(--ink-2);font-size:15px}
+@media (max-width:700px){.layers{grid-template-columns:1fr}}
+footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <div class="eyebrow">UX review · optimizer-v2 branch · 2 Dec 2026</div>
+    <h1>FireOpt UX Review</h1>
+    <p class="lede col">The engine has grown into a serious planner. The interface grew alongside it one card at a time, and now has no home for each idea. This review maps where the friction comes from, sets six principles, and proposes two directions you can click through.</p>
+    <div class="cta">
+      <a class="btn primary" href="proto-a.html">Prototype A · Refresh <small>keeps 5 pages</small></a>
+      <a class="btn" href="proto-b.html">Prototype B · Workspace <small>re-architects the flow</small></a>
+    </div>
+    <div class="meta"><span>Method: walked every page at 1440px and 375px; read the pages, shell, strategy and store code</span><span>Prototypes use illustrative numbers, not engine output</span></div>
+  </header>
+
+  <section class="tldr" aria-label="Summary">
+    <div><b>Inputs and answers live apart</b><p>A 2,600px form with no feedback, then a jump to the Dashboard. A projection takes 1–5 ms, so the app could answer as you type.</p></div>
+    <div><b>Strategy has no single home</b><p>Goal and conversion controls appear on two pages. Five buttons run the optimizer. Each page reports "out of date" in its own way, and Inputs not at all.</p></div>
+    <div><b>The look is a template, not a system</b><p>Web fonts never load, most text is 10–13px, ~880 inline styles, seven separately built dialogs, no dark mode.</p></div>
+  </section>
+
+  <h2 id="flow">How the flow works today, and how it could</h2>
+  <p class="col" style="margin-top:12px;color:var(--ink-2)">Today the user fills a long form, presses Build Plan, then finds the strategy controls a second time on the Dashboard. The proposal gives each concept one place and one plan-status indicator that every page shares.</p>
+  <div class="figure" role="img" aria-label="Diagram comparing today's flow with five optimizer entry points against the proposed Plan, Strategy, Insights flow with one review step">
+    <svg viewBox="0 0 980 420" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+      </defs>
+      <text x="0" y="18" font-size="12" font-weight="600" fill="var(--muted)" letter-spacing="1">TODAY</text>
+      <g font-size="13" fill="var(--ink)">
+        <rect x="0" y="34" width="150" height="120" rx="10" fill="var(--sunken)" stroke="var(--line)"/>
+        <text x="14" y="58" font-weight="700">Inputs</text>
+        <text x="14" y="80" fill="var(--ink-2)" font-size="12">People · Income · Expenses</text>
+        <text x="14" y="98" fill="var(--ink-2)" font-size="12">Portfolio · HSA · TIPS</text>
+        <text x="14" y="116" fill="var(--hi)" font-size="12">Optimization Goal ①</text>
+        <text x="14" y="140" fill="var(--hi)" font-size="12" font-weight="600">Build Plan → ②</text>
+        <rect x="200" y="34" width="170" height="120" rx="10" fill="var(--sunken)" stroke="var(--line)"/>
+        <text x="214" y="58" font-weight="700">Dashboard</text>
+        <text x="214" y="80" fill="var(--ink-2)" font-size="12">9 equal KPI tiles</text>
+        <text x="214" y="98" fill="var(--hi)" font-size="12">Strategy chooser ① again</text>
+        <text x="214" y="116" fill="var(--hi)" font-size="12">Re-optimize ③ · Rationale ④</text>
+        <text x="214" y="134" fill="var(--ink-2)" font-size="12">What-if · 5 charts · Pins</text>
+        <rect x="420" y="34" width="150" height="56" rx="10" fill="var(--sunken)" stroke="var(--line)"/>
+        <text x="434" y="58" font-weight="700">Projections</text>
+        <text x="434" y="76" fill="var(--hi)" font-size="12">Stale banner ⑤ · What-if</text>
+        <rect x="420" y="98" width="150" height="56" rx="10" fill="var(--sunken)" stroke="var(--line)"/>
+        <text x="434" y="122" font-weight="700">Taxes</text>
+        <text x="434" y="140" fill="var(--hi)" font-size="12">Stale banner ⑤ · mixed data</text>
+        <rect x="620" y="34" width="170" height="120" rx="10" fill="var(--sunken)" stroke="var(--line)"/>
+        <text x="634" y="58" font-weight="700">Monte Carlo</text>
+        <text x="634" y="80" fill="var(--hi)" font-size="12">Stale banner ⑤</text>
+        <text x="634" y="98" fill="var(--hi)" font-size="12">Optimize for robustness ⑥</text>
+        <text x="634" y="116" fill="var(--hi)" font-size="12">Its own Apply / Discard</text>
+        <rect x="830" y="34" width="150" height="120" rx="10" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>
+        <text x="844" y="58" font-weight="700">Help</text>
+        <text x="844" y="80" fill="var(--ink-2)" font-size="12">Opens a new tab</text>
+        <text x="844" y="98" fill="var(--ink-2)" font-size="12">No nav back</text>
+        <text x="844" y="116" fill="var(--ink-2)" font-size="12">13.7k words</text>
+      </g>
+      <path d="M150,140 L198,120" stroke="var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+      <path d="M370,62 L418,62" stroke="var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+      <path d="M370,126 L418,126" stroke="var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+      <path d="M570,94 L618,94" stroke="var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+      <text x="0" y="186" font-size="12" fill="var(--hi)">① – ⑥  six places that change or run the strategy, each with its own staleness wording</text>
+
+      <line x1="0" y1="214" x2="980" y2="214" stroke="var(--line)"/>
+      <text x="0" y="246" font-size="12" font-weight="600" fill="var(--accent)" letter-spacing="1">PROPOSED</text>
+      <rect x="0" y="262" width="980" height="34" rx="8" fill="var(--accent-soft)"/>
+      <circle cx="20" cy="279" r="5" fill="var(--accent)"/>
+      <text x="34" y="284" font-size="13" fill="var(--ink)"><tspan font-weight="700">Plan status</tspan>  one chip in the header on every page:  Up to date  ·  Inputs changed → Re-optimize  ·  Result ready → Review</text>
+      <g font-size="13" fill="var(--ink)">
+        <rect x="0" y="312" width="280" height="96" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="16" y="338" font-weight="700">Plan</text>
+        <text x="16" y="360" fill="var(--ink-2)" font-size="12">Facts only, in collapsible cards</text>
+        <text x="16" y="378" fill="var(--ink-2)" font-size="12">Live result beside the form</text>
+        <text x="16" y="396" fill="var(--ink-2)" font-size="12">Simple by default · Advanced layer</text>
+        <rect x="350" y="312" width="280" height="96" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="366" y="338" font-weight="700">Strategy</text>
+        <text x="366" y="360" fill="var(--ink-2)" font-size="12">Goal → Optimize → Review changes</text>
+        <text x="366" y="378" fill="var(--ink-2)" font-size="12">One Apply / Discard</text>
+        <text x="366" y="396" fill="var(--ink-2)" font-size="12">"Set it myself" on the same screen</text>
+        <rect x="700" y="312" width="280" height="96" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="716" y="338" font-weight="700">Insights</text>
+        <text x="716" y="360" fill="var(--ink-2)" font-size="12">Verdict first, then what the plan does</text>
+        <text x="716" y="378" fill="var(--ink-2)" font-size="12">Cash flow · Taxes · Risk · Data tabs</text>
+        <text x="716" y="396" fill="var(--ink-2)" font-size="12">Explore mode for what-ifs</text>
+      </g>
+      <path d="M280,360 L348,360" stroke="var(--accent)" stroke-width="1.5" fill="none" marker-end="url(#ar2)"/>
+      <path d="M630,360 L698,360" stroke="var(--accent)" stroke-width="1.5" fill="none" marker-end="url(#ar2)"/>
+    </svg>
+  </div>
+  <p class="figcap">Scroll sideways on narrow screens.</p>
+
+  <h2 id="findings">Findings</h2>
+  <p class="col" style="margin-top:12px;color:var(--ink-2)">Ordered by how much each one shapes the experience. Severity reflects user impact, not effort.</p>
+  <div class="findings">
+    <article class="finding"><span class="sev hi">High</span>
+      <h3>1 · Inputs and results are disconnected</h3>
+      <p>Inputs is one 2,600px scroll with about 60 controls for one person and 110–130 for a couple. It shows no results. Feedback appears only after Build Plan sends you to the Dashboard, so every change is a round trip across pages. The projection is synchronous and fast, so this is a UI choice, not an engine limit.</p>
+      <div class="refs"><span>src/pages/InputsPage.tsx:380–1125</span><span>useProjection()</span></div>
+    </article>
+    <article class="finding"><span class="sev hi">High</span>
+      <h3>2 · Strategy appears twice, and six controls run or change it</h3>
+      <p>Goal pills, Roth-conversion pills, "pay taxes from brokerage" and the 59½ rule exist on both Inputs and the Dashboard. "Set it myself" exists only on the Dashboard. The optimizer starts from Build Plan, Re-optimize, the stale banner, the rationale dialog and Monte Carlo's robustness run. Apply / Discard appears in only two of those places.</p>
+      <div class="refs"><span>InputsPage.tsx:983–1054</span><span>StrategyChooser.tsx:150–305</span><span>MonteCarlo.tsx:375–485</span></div>
+    </article>
+    <article class="finding"><span class="sev hi">High</span>
+      <h3>3 · "Out of date" means something different on every page</h3>
+      <ul>
+        <li>Inputs, where the change happens, shows nothing. The Dashboard shows a small amber badge. Projections, Taxes and Monte Carlo show a banner.</li>
+        <li>The banner re-runs the goal of the old result, so a goal you just picked on Inputs gets reverted. It also says "your plan changed" when only the goal changed.</li>
+        <li>On Taxes, the charts show the unsaved result while the Roth, QCD and HSA cards show the saved plan.</li>
+        <li>Unsaved results disappear on reload while the badge still reads "applied".</li>
+      </ul>
+      <div class="refs"><span>StalePlanBanner.tsx:17–19</span><span>strategyActions.ts:47–54</span><span>TaxPlanning.tsx:21–42</span><span>useOptimizerStore.ts:25</span></div>
+    </article>
+    <article class="finding"><span class="sev med">Medium</span>
+      <h3>4 · Results have no hierarchy</h3>
+      <p>The Dashboard opens with nine numbers of equal weight, then the strategy controls, the what-if bar, five stacked charts and pinned scenarios. Nothing answers "am I OK, and what should I do?" first. Metrics repeat across pages under different names ("All-in Tax" against "Lifetime Federal Tax"), and on a phone the nine tiles stack into one long column.</p>
+      <div class="refs"><span>Dashboard.tsx:187–440</span><span>ScenarioCompare.tsx:26</span></div>
+    </article>
+    <article class="finding"><span class="sev med">Medium</span>
+      <h3>5 · No first-run path</h3>
+      <p>A new user lands on a form of zeros with Build Plan already enabled, and every results page shows numbers that look real. The suggested order of steps lives only in the Help tab. A realistic sample plan exists but only tests use it, and an onboarding flag is stored but never read.</p>
+      <div class="refs"><span>schemas/plan.ts:367</span><span>InputsPage.tsx:299–301</span><span>usePlanStore.ts:35, 87</span></div>
+    </article>
+    <article class="finding"><span class="sev med">Medium</span>
+      <h3>6 · Names drift and copy points at pages that are gone</h3>
+      <p>One page is called "Taxes &amp; Roth Conversions", "Tax Planning" and "Taxes". Another is "Monte Carlo" and "Simulate". Captions send people to a "Strategy page" and to "Set Goals", neither of which exists, and Income says "your portfolio above" when Portfolio sits below it.</p>
+      <div class="refs"><span>TaxPlanning.tsx:120, 212</span><span>CustomBlendPanel.tsx:127</span><span>InputsPage.tsx:551</span><span>BottomTabBar.tsx:29–48</span></div>
+    </article>
+    <article class="finding"><span class="sev med">Medium</span>
+      <h3>7 · The visual layer is styles, not a system</h3>
+      <p>Fonts are named in CSS but never loaded, so the intended look falls back to system serif and sans. There is no type scale: most text is 10–13px. Panels use centred uppercase titles on gold bands. Behind that: about 880 inline style objects, 98 buttons in 13 variants, 12 corner radii, 7 dialogs each built by hand, unused CSS for modals, toasts and tooltips, and no dark mode.</p>
+      <div class="refs"><span>index.html (no font link)</span><span>styles/clarity.css:495–531</span><span>charts/setup.ts:48–79</span></div>
+    </article>
+    <article class="finding"><span class="sev lo">Low</span>
+      <h3>8 · Accessibility and mobile gaps</h3>
+      <p>The pages have no headings at all. Focus rings are a 10% gold tint. Only one of eight dialogs moves and traps focus. Explanations sit in <code>title</code> tooltips that keyboards and touch can't reach. On phones, Reset, Import and Export disappear with no replacement, and the layout relies on about 20 <code>!important</code> overrides.</p>
+      <div class="refs"><span>clarity.css:684–691, 1332</span><span>TipsBuilderModal.tsx:47–66</span><span>AppShell.tsx:116–138</span></div>
+    </article>
+  </div>
+
+  <h2 id="principles">Six principles</h2>
+  <div class="principles">
+    <div><h3>Answer first</h3><p>One verdict, three supporting numbers. Everything else is one click away, never on top.</p></div>
+    <div><h3>One home per concept</h3><p>One strategy screen, one Apply / Discard, one plan-status chip shared by every page.</p></div>
+    <div><h3>Live where cheap, deliberate where slow</h3><p>Projections update as you type. The optimizer is an explicit step that ends with a review of what changed.</p></div>
+    <div><h3>Simple by default, deep on request</h3><p>An Advanced switch reveals HSA, TIPS, yields, survivor %, per-stream state tax and the IRMAA detail.</p></div>
+    <div><h3>One vocabulary</h3><p>The nav label, page title, KPI name and caption all say the same word.</p></div>
+    <div><h3>A system, not styles</h3><p>Tokens, about ten shared components, both themes, AA contrast and full keyboard access.</p></div>
+  </div>
+
+  <h2 id="options">Two directions</h2>
+  <p class="col" style="margin-top:12px;color:var(--ink-2)">Both share the same foundation (tokens, components, the plan-status model). They differ in how far the page structure moves.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th></th><th><span class="opt-head">A · Refresh <a href="proto-a.html">Open prototype</a></span></th><th><span class="opt-head">B · Workspace <a href="proto-b.html">Open prototype</a></span></th></tr></thead>
+      <tbody>
+        <tr><td>Structure</td><td>Keeps 5 pages: Plan, Overview, Cash flow, Taxes, Risk. Sidebar on desktop, bottom bar on phones.</td><td>Three areas: Plan, Strategy, Insights. What-ifs become an Explore mode, not a page.</td></tr>
+        <tr><td>Inputs</td><td>Collapsible section cards with a one-line summary. Income and expense rows become cards that open an editor.</td><td>Same cards, with a live results rail beside them that updates on every change. A five-step guided setup on first run.</td></tr>
+        <tr><td>Strategy</td><td>One side sheet reached from the header chip or Overview. Removed from Inputs.</td><td>A full screen: choose goal → optimize → review current against proposed → apply. Robustness tuning is a goal option.</td></tr>
+        <tr><td>Results</td><td>Overview leads with a verdict and three numbers; charts move into tabs. Monte Carlo is renamed Risk.</td><td>A story: verdict, then the plan's key moves on a timeline, then Cash flow, Taxes, Risk and Data tabs.</td></tr>
+        <tr><td>Power users</td><td>Advanced switch; year table unchanged.</td><td>Advanced switch, ⌘K command palette, scenario compare tray.</td></tr>
+        <tr><td>Effort</td><td>Moderate. Mostly page-level rework on top of the new components.</td><td>Large. New shell and routing, live rail, setup flow. Engine untouched.</td></tr>
+        <tr><td>Risk</td><td>Low. E2E flows keep their routes.</td><td>Medium. Routes and E2E tests change; saved plans and the store are unaffected.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="col" style="margin-top:16px;color:var(--ink-2)"><strong style="color:var(--ink)">Recommendation:</strong> treat B as the destination and A as the route. A's steps (foundation, status model, inputs cards, answer-first overview) are each useful alone and are all prerequisites for B. Decide on B's live rail and guided setup once A has shipped and you can see how much friction remains.</p>
+
+  <h2 id="layers">What Simple and Advanced show</h2>
+  <div class="layers">
+    <div><h3>Simple (default)</h3><ul>
+      <li>People: name, birth date, retire age, plan-through age, state</li>
+      <li>Money in: Social Security, pensions, one-time events</li>
+      <li>Money out: expense rows with amount and timing</li>
+      <li>Savings: three balances per person, yearly contribution</li>
+      <li>Goal: three goal choices; the optimizer decides the rest</li>
+    </ul></div>
+    <div><h3>Advanced (switch on)</h3><ul>
+      <li>Expected-return split, dividend and interest yields</li>
+      <li>HSA block, TIPS ladder and builder</li>
+      <li>Survivor %, growth %, per-stream state tax %</li>
+      <li>End-balance tax rates for heirs; ACA modelling</li>
+      <li>Manual draw order, custom blends, bracket targets, IRMAA view</li>
+    </ul></div>
+  </div>
+
+  <h2 id="wins">Quick wins and bugs</h2>
+  <p class="col" style="margin-top:12px;color:var(--ink-2)">Small, independent fixes that help whichever direction you choose.</p>
+  <div class="wins">
+    <div class="win"><span class="tag bug">Bug</span><b>Stale banner reverts the chosen goal</b><span>It re-runs the old result's goal and writes it back. Run the current goal instead, and word goal-only changes differently.</span><div class="refs">StalePlanBanner.tsx:19 · strategyActions.ts:54</div></div>
+    <div class="win"><span class="tag bug">Bug</span><b>Taxes ?tab= never works</b><span>It reads <code>location.search</code>, which is always empty in hash routing, and the /irmaa redirect drops it anyway.</span><div class="refs">TaxPlanning.tsx:31 · App.tsx:34</div></div>
+    <div class="win"><span class="tag bug">Bug</span><b>Help link assumes the site root</b><span><code>window.open('/#/help')</code> breaks in the single-file build or a sub-path deploy, and Help has no way back.</span><div class="refs">AppShell.tsx:109</div></div>
+    <div class="win"><span class="tag bug">Bug</span><b>Undefined button class</b><span><code>.btn-primary</code> is used for Re-optimize but never defined.</span><div class="refs">StalePlanBanner.tsx:47</div></div>
+    <div class="win"><span class="tag fix">Fix</span><b>Load the web fonts</b><span>Add the Google Fonts link (or self-host). The cheapest visible upgrade in the app.</span><div class="refs">index.html</div></div>
+    <div class="win"><span class="tag fix">Fix</span><b>Correct dead copy</b><span>"Strategy page", "Set Goals", "portfolio above", and the Monte Carlo comparison with a Dashboard success rate that isn't shown.</span><div class="refs">TaxPlanning.tsx:120, 212 · CustomBlendPanel.tsx:127 · MonteCarlo.tsx:506</div></div>
+    <div class="win"><span class="tag fix">Fix</span><b>Headings and focus rings</b><span>Give each page an h1 and each panel an h2; add a 2px <code>:focus-visible</code> ring.</span><div class="refs">clarity.css:684–691</div></div>
+    <div class="win"><span class="tag fix">Fix</span><b>Delete dead code</b><span>Unused <code>index.css</code>, <code>App.css</code>, Vite assets, the HowToGuide modal, and CSS for toasts, tooltips and modals nothing uses.</span><div class="refs">src/index.css · src/App.css · HowToGuide.tsx:17–111</div></div>
+  </div>
+
+  <h2 id="path">Suggested sequence</h2>
+  <div class="phases">
+    <div class="phase found"><div class="when">PHASE 0 · FOUNDATION</div><h3>Tokens and components</h3><p>Color, type, spacing, radius and motion tokens with light and dark values. About ten components: Button, Field, Card, Dialog, Sheet, Tabs, Tooltip, Chip, Stat, Toast. Chart palette read from the same tokens. Migrate page by page; no layout change yet.</p></div>
+    <div class="phase found"><div class="when">PHASE 1 · STATE MODEL</div><h3>One plan-status chip and one strategy home</h3><p>A single selector built on <code>resultStatus</code> drives the header chip. Remove the strategy panel from Inputs, keep one Apply / Discard, and fix the banner goal bug. This phase removes most of the "random" feeling on its own.</p></div>
+    <div class="phase"><div class="when">PHASE 2 · INPUTS</div><h3>Section cards and the Advanced layer</h3><p>Collapsible cards with summaries, row cards with an editor in place of the wide tables, and the Simple / Advanced switch.</p></div>
+    <div class="phase"><div class="when">PHASE 3 · RESULTS</div><h3>Answer-first Overview</h3><p>Verdict plus three numbers, charts in tabs, What-if shown as change chips. Monte Carlo becomes Risk. This completes Option A.</p></div>
+    <div class="phase"><div class="when">PHASE 4 · WORKSPACE</div><h3>Option B</h3><ul><li>Live results rail on Plan</li><li>Guided setup that uses the existing sample plan</li><li>Strategy review screen comparing current and proposed</li><li>Explore mode and ⌘K</li></ul></div>
+  </div>
+
+  <footer>Prepared from the <code>optimizer-v2</code> branch at commit b8ba6e2. Prototype figures come from a simplified model written for these pages and will not match FireOpt's engine.</footer>
+</div>

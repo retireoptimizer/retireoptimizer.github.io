@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FireOpt Workspace Prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* Layout: top bar with 3 areas; Plan = facts column + sticky live rail; Explore = docked right drawer. */
+:root{
+  --bg:#f4f5f3; --surface:#ffffff; --sunken:#eceee9; --ink:#111614; --ink-2:#4a524e; --muted:#6b736f;
+  --line:#dde1dc; --line-strong:#c7ccc6; --accent:#0f6e5f; --accent-soft:#dff0ea; --on-ink:#ffffff;
+  --good:#0b7a3e; --good-soft:#e1f3e7; --warn:#9a5b00; --warn-soft:#fdf0d9; --bad:#b42318; --bad-soft:#fde8e6;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --grid:#e6e8e3; --overlay:rgba(17,22,20,.38);
+  --f-display:"Bricolage Grotesque","Hanken Grotesk",system-ui,sans-serif;
+  --f-body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --r:10px; --r-lg:14px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1312; --surface:#161b19; --sunken:#1d2321; --ink:#eef1ee; --ink-2:#b9c1bc; --muted:#8c9590;
+  --line:#29312e; --line-strong:#3a4440; --accent:#4cc7ad; --accent-soft:#163a33; --on-ink:#0f1312;
+  --good:#4fd18b; --good-soft:#143322; --warn:#e9b25a; --warn-soft:#36290f; --bad:#f2867b; --bad-soft:#3a1d1a;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --grid:#232a27; --overlay:rgba(0,0,0,.55); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1312; --surface:#161b19; --sunken:#1d2321; --ink:#eef1ee; --ink-2:#b9c1bc; --muted:#8c9590;
+  --line:#29312e; --line-strong:#3a4440; --accent:#4cc7ad; --accent-soft:#163a33; --on-ink:#0f1312;
+  --good:#4fd18b; --good-soft:#143322; --warn:#e9b25a; --warn-soft:#36290f; --bad:#f2867b; --bad-soft:#3a1d1a;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --grid:#232a27; --overlay:rgba(0,0,0,.55); color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);padding-top:env(safe-area-inset-top,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:28px;font-weight:700;line-height:1.15}
+h2{font-size:18px;font-weight:600}
+h3{font-size:15px;font-weight:600;font-family:var(--f-body)}
+p{margin:0}
+.muted{color:var(--muted)}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .in{display:flex;align-items:center;gap:14px;height:60px;max-width:1360px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font:700 18px var(--f-display);white-space:nowrap}
+.brand i{width:26px;height:26px;border-radius:8px;background:var(--ink);display:grid;place-items:center;color:var(--on-ink);font:700 13px var(--f-mono);font-style:normal}
+.areas{display:flex;gap:2px;background:var(--sunken);padding:3px;border-radius:10px}
+.areas a{padding:6px 14px;border-radius:7px;color:var(--ink-2);text-decoration:none;font-weight:500;font-size:14px}
+.areas a[aria-current="page"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px 6px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--good)}
+.chip[data-s="stale"]{background:var(--warn-soft);border-color:transparent;color:var(--warn)}.chip[data-s="stale"] .dot{background:var(--warn)}
+.chip[data-s="running"] .dot{background:var(--accent);animation:pulse 1s infinite}
+.chip[data-s="ready"]{background:var(--accent-soft);border-color:transparent;color:var(--accent)}.chip[data-s="ready"] .dot{background:var(--accent)}
+@keyframes pulse{50%{opacity:.3}}
+.tbtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:500;white-space:nowrap}
+.tbtn[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+kbd{font:500 11px var(--f-mono);border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--muted)}
+.tbtn[aria-pressed="true"] kbd{color:inherit}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.switch input{appearance:none;width:34px;height:20px;border-radius:999px;background:var(--line-strong);position:relative;margin:0;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--surface);transition:transform .15s}
+.switch input:checked{background:var(--accent)}.switch input:checked::after{transform:translateX(14px)}
+
+/* primitives */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--r);padding:10px 16px;font-weight:600;border:1px solid var(--line-strong);background:var(--surface);white-space:nowrap}
+.btn.primary{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.btn.ghost{border-color:transparent;background:none;color:var(--ink-2)}
+.btn.sm{padding:6px 11px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.seg{display:inline-flex;background:var(--sunken);border-radius:var(--r);padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:7px;font-weight:500;font-size:13.5px;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.inp{display:flex;align-items:center;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);padding:0 10px;height:38px}
+.inp:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.inp input,.inp select{border:0;outline:0;background:none;width:100%;min-width:0;height:100%;font-variant-numeric:tabular-nums}
+.inp span{color:var(--muted);font-size:13px}
+.adv{font:600 10.5px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:2px 6px;border-radius:4px;margin-left:6px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lab{font-size:13px;color:var(--muted);font-weight:500}
+.big{font:700 30px/1.1 var(--f-display);font-variant-numeric:tabular-nums}
+.mid{font:700 20px/1.2 var(--f-display);font-variant-numeric:tabular-nums}
+.delta{display:inline-block;font:600 12px var(--f-body);padding:2px 7px;border-radius:6px}
+.delta.up{background:var(--good-soft);color:var(--good)}.delta.down{background:var(--bad-soft);color:var(--bad)}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--good-soft);color:var(--good);font-weight:600;font-size:13px;padding:4px 10px;border-radius:999px}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+
+/* layout */
+.shell{display:grid;grid-template-columns:minmax(0,1fr) auto;max-width:1360px;margin:0 auto}
+.view{min-width:0;padding-block:28px 120px}
+.plan{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+.facts{display:flex;flex-direction:column;gap:14px}
+.fact{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.fact .fh{display:flex;align-items:baseline;gap:12px}
+.fact .fh .muted{margin-left:auto;font-size:13px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.line:first-of-type{border-top:0}
+.line b{font-weight:600}.line small{display:block;color:var(--muted);font-size:12.5px}
+.line .inp{width:150px}
+.rail{position:sticky;top:84px;display:flex;flex-direction:column;gap:12px}
+.rail .card{padding:18px}
+.rail .rows{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:baseline;margin-top:14px}
+.rail .rows .v{font:700 17px var(--f-display);text-align:right;font-variant-numeric:tabular-nums}
+.spark{height:120px;position:relative;margin-top:14px}
+.changed{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:var(--r);background:var(--warn-soft);color:var(--warn);font-size:13.5px;font-weight:600}
+.flash{animation:flash .6s}
+@keyframes flash{0%{background:var(--accent-soft)}100%{background:transparent}}
+
+/* strategy */
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 22px}
+.step{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:var(--sunken);font-size:13.5px;color:var(--muted);font-weight:500}
+.step i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--surface);font:600 12px var(--f-mono);font-style:normal}
+.step.on{background:var(--ink);color:var(--on-ink)}.step.on i{background:var(--on-ink);color:var(--ink)}
+.step.done{color:var(--ink)}.step.done i{background:var(--good);color:#fff}
+.goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.goal{display:flex;gap:12px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+.goal[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.goal .rad{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line-strong);flex:none;margin-top:2px}
+.goal[aria-pressed="true"] .rad{border:5px solid var(--accent)}
+.goal small{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+.progress{height:8px;border-radius:999px;background:var(--sunken);overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.compare .card{padding:18px}
+.compare .card.prop{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin-top:12px;font-variant-numeric:tabular-nums}
+.kv .v{text-align:right;font-weight:600}
+.moves{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.move{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:var(--r);background:var(--sunken)}
+.move .ic{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:var(--accent);color:var(--on-ink);font-weight:700;font-size:13px;flex:none}
+
+/* insights */
+.story{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.story .card{padding:22px}
+.tl{position:relative;margin-top:16px}
+.tl .axis{display:flex;justify-content:space-between;font:500 11.5px var(--f-mono);color:var(--muted);border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.tl .lane{position:relative;height:30px;margin:6px 0}
+.tl .bar{position:absolute;top:0;height:100%;border-radius:6px;display:flex;align-items:center;padding:0 10px;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;color:var(--ink)}
+.tl .bar.b1{background:color-mix(in srgb,var(--s1) 22%,var(--surface))}
+.tl .bar.b2{background:color-mix(in srgb,var(--s2) 22%,var(--surface))}
+.tl .bar.b3{background:color-mix(in srgb,var(--s3) 26%,var(--surface))}
+.tl .bar.b0{background:var(--sunken);color:var(--ink-2)}
+.tl .now{position:absolute;top:-4px;bottom:24px;width:2px;background:var(--ink)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:28px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.panel{padding-top:18px}
+.canvas{position:relative;height:300px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink-2);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font:600 11.5px var(--f-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--sunken)}
+td:first-child,th:first-child{text-align:left}
+
+/* explore drawer */
+.explore{width:340px;border-left:1px solid var(--line);background:var(--surface);position:sticky;top:60px;height:calc(100vh - 60px);overflow:auto;padding:20px;display:flex;flex-direction:column;gap:18px}
+.sl label{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink-2);font-weight:500}
+.sl output{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.sl input{width:100%;accent-color:var(--accent)}
+.tray{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;gap:8px;align-items:center;background:var(--ink);color:var(--on-ink);padding:8px 8px 8px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100% - 32px);overflow-x:auto}
+.tray .sc{display:inline-flex;gap:6px;align-items:center;background:color-mix(in srgb,var(--on-ink) 14%,transparent);padding:5px 10px;border-radius:8px;font-size:13px;white-space:nowrap}
+.tray button{border:0;background:none;color:inherit}
+.tray .go{background:var(--on-ink);color:var(--ink);border-radius:8px;padding:6px 12px;font-weight:600;font-size:13px;white-space:nowrap}
+
+/* overlays */
+.scrim{position:fixed;inset:0;background:var(--overlay);z-index:50}
+.dialog{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(560px,calc(100% - 32px));background:var(--surface);border-radius:var(--r-lg);z-index:51;box-shadow:0 30px 60px rgba(0,0,0,.25);overflow:hidden}
+.cmdk input{width:100%;border:0;border-bottom:1px solid var(--line);padding:16px 18px;font-size:16px;background:none;outline:0}
+.cmdk ul{list-style:none;margin:0;padding:6px;max-height:340px;overflow:auto}
+.cmdk li{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:8px;cursor:pointer}
+.cmdk li[aria-selected="true"]{background:var(--sunken)}
+.cmdk li span:last-child{color:var(--muted);font-size:12.5px}
+.setup{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top,0px)}
+.setup .in{max-width:680px;margin:0 auto;padding-block:40px 60px}
+.setup .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:36px}
+.dots{display:flex;gap:6px}
+.dots i{width:28px;height:4px;border-radius:2px;background:var(--line-strong)}
+.dots i.on{background:var(--ink)}
+.setup .q{font:700 32px/1.15 var(--f-display);margin-bottom:6px;text-wrap:balance}
+.setup .why{color:var(--ink-2);margin-bottom:24px}
+.setup .nav{display:flex;justify-content:space-between;margin-top:28px;gap:12px}
+.preview{margin-top:24px;padding:16px 18px;border-radius:var(--r-lg);border:1px dashed var(--line-strong);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--on-ink);padding:10px 16px;border-radius:10px;font-weight:500;z-index:70;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.note{font-size:12px;color:var(--muted);margin-top:28px}
+
+@media (max-width:1100px){.plan{grid-template-columns:minmax(0,1fr) 300px}.explore{position:fixed;right:0;top:calc(60px + env(safe-area-inset-top,0px));bottom:0;height:auto;z-index:25;box-shadow:-20px 0 40px rgba(0,0,0,.12)}}
+@media (max-width:860px){
+  .plan{grid-template-columns:1fr}.rail{position:static;order:-1}
+  .story,.compare,.goals{grid-template-columns:1fr}
+  .top .in{height:auto;flex-wrap:wrap;padding-block:10px;gap:10px}
+  .areas{order:5;width:100%}.areas a{flex:1;text-align:center}
+  .hide-sm{display:none!important}
+  .g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .explore{left:0;width:auto;top:auto;max-height:70vh;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:520px){.g2,.g3,.g4{grid-template-columns:1fr}.line{grid-template-columns:1fr}.line .inp{width:100%}.setup .q{font-size:26px}.big{font-size:26px}.canvas{height:240px}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in gut">
+  <div class="brand"><i>F</i><span class="hide-sm">FireOpt</span></div>
+  <nav class="areas" id="areas" aria-label="Areas"></nav>
+  <span class="sp"></span>
+  <button class="chip" id="status" data-s="current" aria-live="polite"></button>
+  <button class="tbtn" id="exploreBtn" aria-pressed="false">Explore</button>
+  <button class="tbtn hide-sm" id="cmdBtn" aria-label="Command palette">Search <kbd>⌘K</kbd></button>
+  <label class="switch"><input type="checkbox" id="adv"><span class="hide-sm">Advanced</span></label>
+  <button class="tbtn hide-sm" id="themeBtn" aria-label="Switch light or dark">◐</button>
+</div></header>
+<div class="shell">
+  <main class="view gut" id="view"></main>
+  <aside class="explore" id="explore" hidden aria-label="Explore what-ifs"></aside>
+</div>
+<div class="tray" id="tray" hidden></div>
+<div id="overlay"></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+// ---------- mock model (today's dollars) ----------
+function taxOf(x){const std=30000;let t=0,inc=Math.max(0,x-std),prev=0;
+  for(const [cap,r] of [[23850,.10],[96950,.12],[206700,.22],[394600,.24],[501050,.32],[751600,.35],[1e12,.37]]){if(inc>prev)t+=(Math.min(inc,cap)-prev)*r;prev=cap}return t}
+function project(p){
+  const real=(1+p.ret/100)/(1+p.infl/100)-1;
+  let T=p.taxable,P=p.pretax,R=p.roth;const rows=[];let depleted=null,taxSum=0,convSum=0,ssSum=0,rmdSum=0;
+  const ageA0=53,ageB0=51,years=Math.max(p.planA-ageA0,p.planB-ageB0);
+  for(let i=0;i<=years;i++){
+    const a=ageA0+i,b=ageB0+i,workA=a<p.retireA,workB=b<p.retireB;
+    const contrib=(workA?p.contribA:0)+(workB?p.contribB:0);
+    let spend=0,ss=0,conv=0,rmd=0;
+    if(!workA&&!workB)spend=(p.spend-(a>=82?p.travel:0))*p.spendMult;
+    else if(!workA||!workB)spend=p.spend*p.spendMult*0.35;
+    if(a>=p.ssAgeA)ss+=p.ssA; if(b>=p.ssAgeB)ss+=p.ssB; ssSum+=ss;
+    if(a>=75)rmd=P/Math.max(8,26.5-(a-75));
+    const need=Math.max(0,spend-ss);
+    if(p.convOn&&a>=p.convStart&&a<p.convEnd&&P>0)conv=Math.min(P,p.convAmt);
+    let left=need,fromP=rmd;left-=Math.min(left,rmd);
+    const tx=Math.min(T,left);T-=tx;left-=tx;
+    const pre=Math.max(0,Math.min(P-rmd,left*1.22));fromP+=pre;left-=pre/1.22;
+    if(left>1){const r=Math.min(R,left);R-=r;left-=r}
+    if(left>1&&depleted===null&&spend>0)depleted=a;
+    P-=fromP;const ordinary=fromP+conv+ss*0.85,tax=taxOf(ordinary);taxSum+=tax;
+    P-=conv;R+=conv;convSum+=conv;
+    const convTax=conv?taxOf(ordinary)-taxOf(ordinary-conv):0;T-=Math.min(T,convTax);
+    const excess=Math.max(0,rmd-need*1.22);if(excess>0)T+=excess*0.75;
+    P+=contrib*0.8;R+=contrib*0.2;T*=1+real-0.004;P*=1+real;R*=1+real;
+    T=Math.max(0,T);P=Math.max(0,P);R=Math.max(0,R);rmdSum+=rmd;
+    rows.push({y:2026+i,a,b,T,P,R,total:T+P+R,spend,ss,tax,conv,rmd,w:fromP});
+  }
+  const last=rows[rows.length-1],fr=rows.findIndex(r=>r.spend>0&&r.a>=p.retireA&&r.b>=p.retireB),first=rows[fr];
+  return {rows,depleted,taxSum,convSum,ssSum,rmdSum,end:last.total,taxAdj:last.T*0.85+last.P*(1-p.heirRate/100)+last.R,
+    wr:first&&fr>0?Math.max(0,first.spend-first.ss)/rows[fr-1].total*100:0,spend:first?first.spend:0};
+}
+
+// ---------- state ----------
+const SAMPLE={nameA:'Person A',nameB:'Person B',birthA:1973,birthB:1975,retireA:65,retireB:63,planA:94,planB:92,state:'Illinois',
+  taxable:0,pretax:2700000,roth:0,contribA:23000,contribB:18000,ret:5.5,infl:2.5,heirRate:22,
+  ssA:30000,ssB:18000,ssAgeA:67,ssAgeB:67,spend:151000,travel:30000,spendMult:1,hsa:0};
+const S={setup:true,step:0,plan:{...SAMPLE,pretax:0,spend:0,travel:0,ssA:0,ssB:0},strat:{mode:'opt',goal:'legacy',convOn:false,convStart:65,convEnd:75,convAmt:100000,order:'taxfirst'},
+  status:'current',edits:0,phase:'goal',proposal:null,adv:false,explore:false,wi:{retire:0,ret:0,infl:0,spend:100},scenarios:[],tab:'cash'};
+const fmt=(v)=>{const a=Math.abs(v);if(a>=1e6)return '$'+(v/1e6).toFixed(2)+'M';if(a>=1e3)return '$'+Math.round(v/1e3)+'K';return '$'+Math.round(v)};
+const money=(n)=>Math.round(n).toLocaleString('en-US');
+const wiOn=()=>S.wi.retire||S.wi.ret||S.wi.infl||S.wi.spend!==100;
+function params(withWi=true,over={}){const p=S.plan,s=S.strat,w=withWi&&S.explore?S.wi:{retire:0,ret:0,infl:0,spend:100};
+  return {...p,retireA:p.retireA+w.retire,retireB:p.retireB+w.retire,ret:p.ret+w.ret,infl:p.infl+w.infl,spendMult:w.spend/100,convOn:s.convOn,convStart:s.convStart,convEnd:s.convEnd,convAmt:s.convAmt,...over}}
+const css=(v)=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2400)}
+
+// ---------- charts ----------
+const charts={};
+function opts(stacked,{ticks=true,money:mny=true}={}){const ink=css('--muted'),grid=css('--grid');
+  return {responsive:true,maintainAspectRatio:false,animation:{duration:200},interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{backgroundColor:css('--ink'),titleColor:css('--bg'),bodyColor:css('--bg'),padding:10,
+      callbacks:{title:(i)=>'Age '+i[0].label,label:(c)=>' '+c.dataset.label+': '+(mny?fmt(c.parsed.y):c.parsed.y)}}},
+    scales:{x:{display:ticks,grid:{display:false},ticks:{color:ink,maxTicksLimit:8},border:{color:grid}},y:{display:ticks,stacked,grid:{color:grid},border:{display:false},ticks:{color:ink,callback:(v)=>fmt(v)}}}}}
+function draw(id,cfg){if(charts[id])charts[id].destroy();const c=document.getElementById(id);if(c)charts[id]=new Chart(c,cfg)}
+const area=(rows,k,label,col)=>({label,data:rows.map(r=>r[k]),backgroundColor:col,borderColor:col,fill:true,pointRadius:0,borderWidth:0,tension:.25});
+
+// ---------- setup ----------
+const STEPS=[
+  {q:'Who is this plan for?',why:'Ages drive Social Security, Medicare and required withdrawals.',f:()=>`<div class="grid g3">${fld('Your name','nameA',S.plan.nameA)}${fld('Born in','birthA',S.plan.birthA)}${fld('Retire at','retireA',S.plan.retireA,'yrs')}${fld('Partner (optional)','nameB',S.plan.nameB)}${fld('Born in','birthB',S.plan.birthB)}${fld('Retire at','retireB',S.plan.retireB,'yrs')}</div>`},
+  {q:'What income will you have?',why:'Social Security estimates are on ssa.gov. Add pensions or rental income later.',f:()=>`<div class="grid g2">${fld(S.plan.nameA+' · Social Security','ssA',money(S.plan.ssA),'$','per year, today\'s $')}${fld('Claim at','ssAgeA',S.plan.ssAgeA,'yrs')}${fld(S.plan.nameB+' · Social Security','ssB',money(S.plan.ssB),'$')}${fld('Claim at','ssAgeB',S.plan.ssAgeB,'yrs')}</div>`},
+  {q:'What will you spend each year?',why:'One total is enough to start. Leave out income tax; FireOpt works it out.',f:()=>`<div class="grid g2">${fld('Yearly spending in retirement','spend',money(S.plan.spend),'$')}${fld('Of which travel, ending at 82','travel',money(S.plan.travel),'$')}</div>`},
+  {q:'What have you saved so far?',why:'Totals across both of you. You can split by person later.',f:()=>`<div class="grid g3">${fld('Taxable / brokerage','taxable',money(S.plan.taxable),'$')}${fld('Pre-tax 401k / IRA','pretax',money(S.plan.pretax),'$')}${fld('Roth','roth',money(S.plan.roth),'$')}${fld('Saving per year · you','contribA',money(S.plan.contribA),'$')}${fld('Saving per year · partner','contribB',money(S.plan.contribB),'$')}</div>`},
+  {q:'What matters most?',why:'The optimizer tunes draw order and Roth conversions for this goal. You can change it any time.',f:()=>goalCards()},
+];
+function fld(label,k,v,unit,hint){return `<div class="field"><label for="f-${k}">${label}</label><div class="inp">${unit==='$'?'<span>$</span>':''}<input id="f-${k}" data-k="${k}" value="${v}" inputmode="decimal">${unit&&unit!=='$'?`<span>${unit}</span>`:''}</div>${hint?`<span class="muted" style="font-size:12px">${hint}</span>`:''}</div>`}
+function goalCards(){return `<div class="goals">${[['legacy','Largest after-tax legacy','Leave the most behind, after heirs\' taxes.'],['spend','Highest spending','Spend the most each year and stay funded.'],['early','Earliest retirement','The soonest age the plan still works.'],['robust','Most robust','Best chance of success across 5,000 market paths.']].map(([k,l,d])=>`<button class="goal" aria-pressed="${S.strat.goal===k}" data-goal="${k}"><span class="rad"></span><span><b>${l}</b><small>${d}</small></span></button>`).join('')}</div>`}
+function bindFields(root,after){root.querySelectorAll('input[data-k]').forEach(i=>i.addEventListener('input',()=>{const k=i.dataset.k;
+  if(k==='nameA'||k==='nameB'){S.plan[k]=i.value}else{const n=parseFloat(i.value.replace(/[$,%\s]/g,''));if(isNaN(n))return;S.plan[k]=n}
+  after&&after(k)}))}
+function renderSetup(){
+  const o=document.getElementById('overlay');
+  document.querySelector('.top').inert=S.setup;document.querySelector('.shell').inert=S.setup;
+  if(!S.setup){o.innerHTML='';return}
+  const st=STEPS[S.step],ready=S.plan.pretax+S.plan.taxable+S.plan.roth>0&&S.plan.spend>0,r=ready?project(params(false)):null;
+  o.innerHTML=`<div class="setup" role="dialog" aria-modal="true" aria-labelledby="sq"><div class="in gut">
+    <div class="bar"><div class="brand"><i>F</i>FireOpt</div><div class="dots" aria-label="Step ${S.step+1} of 5">${STEPS.map((_,i)=>`<i class="${i<=S.step?'on':''}"></i>`).join('')}</div>
+      <button class="btn sm" id="sample">Start from a sample plan</button></div>
+    <div class="muted" style="font:500 12px var(--f-mono);letter-spacing:.06em;margin-bottom:8px">STEP ${S.step+1} OF 5</div>
+    <h1 class="q" id="sq">${st.q}</h1><p class="why">${st.why}</p>
+    <div id="sf">${st.f()}</div>
+    <div class="preview" id="pv">${ready?`<span class="pill ${r.depleted?'bad':''}">${r.depleted?'Runs short at '+r.depleted:'✓ Funded through '+S.plan.planA}</span><span><span class="lab">After-tax legacy</span> <b>${fmt(r.taxAdj)}</b></span><span><span class="lab">Spending</span> <b>${fmt(r.spend)}</b></span>`:`<span class="muted">Your first result appears here once savings and spending are in. Nothing is shown before then, so you never see a plan built on zeros.</span>`}</div>
+    <div class="nav"><button class="btn ghost" id="back" ${S.step===0?'disabled':''}>Back</button><button class="btn primary" id="next">${S.step===4?'See my plan':'Continue'}</button></div>
+  </div></div>`;
+  bindFields(o.querySelector('#sf'),()=>{const pv=document.getElementById('pv');const ready=S.plan.pretax+S.plan.taxable+S.plan.roth>0&&S.plan.spend>0;if(ready){const r=project(params(false));pv.innerHTML=`<span class="pill ${r.depleted?'bad':''}">${r.depleted?'Runs short at '+r.depleted:'✓ Funded through '+S.plan.planA}</span><span><span class="lab">After-tax legacy</span> <b>${fmt(r.taxAdj)}</b></span><span><span class="lab">Spending</span> <b>${fmt(r.spend)}</b></span>`}});
+  o.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{S.strat.goal=b.dataset.goal;renderSetup()});
+  document.getElementById('back').onclick=()=>{S.step--;renderSetup()};
+  document.getElementById('next').onclick=()=>{if(S.step<4){S.step++;renderSetup();document.querySelector('#sf input,#sf button')?.focus()}else finishSetup()};
+  document.getElementById('sample').onclick=()=>{S.plan={...SAMPLE};finishSetup();toast('Sample plan loaded. Change any fact and watch the result.')};
+}
+function finishSetup(){S.setup=false;S.fresh=true;S.status='stale';renderSetup();location.hash='plan';render()}
+
+// ---------- shell ----------
+const AREAS=[['plan','Plan'],['strategy','Strategy'],['insights','Insights']];
+const cur=()=>{const h=location.hash.slice(1);return AREAS.some(a=>a[0]===h)?h:'plan'};
+function renderShell(){
+  document.getElementById('areas').innerHTML=AREAS.map(([k,l])=>`<a href="#${k}" ${cur()===k?'aria-current="page"':''}>${l}</a>`).join('');
+  const st=document.getElementById('status');st.dataset.s=S.status;
+  st.innerHTML={current:'<span class="dot"></span>Up to date',stale:S.fresh?'<span class="dot"></span>Not optimized yet · Optimize':`<span class="dot"></span>${S.edits} change${S.edits===1?'':'s'} · Re-optimize`,running:'<span class="dot"></span>Optimizing…',ready:'<span class="dot"></span>Result ready · Review'}[S.status];
+  document.getElementById('exploreBtn').setAttribute('aria-pressed',String(S.explore));
+  renderExplore();renderTray();
+}
+function changed(k){S.keys=S.keys||new Set();S.keys.add(k||'x');S.edits=S.keys.size;if(S.status!=='running'){S.status='stale';S.proposal=null;if(S.phase==='review')S.phase='goal'}renderShell()}
+const V=document.getElementById('view');
+function render(){renderShell();({plan:viewPlan,strategy:viewStrategy,insights:viewInsights})[cur()]()}
+
+// ---------- Plan ----------
+function line(title,sub,k,v,unit,adv){if(adv&&!S.adv)return '';return `<div class="line"><span><b>${title}${adv?'<span class="adv">Adv</span>':''}</b>${sub?`<small>${sub}</small>`:''}</span><div class="inp">${unit==='$'?'<span>$</span>':''}<input aria-label="${title}" data-k="${k}" value="${v}" inputmode="decimal">${unit&&unit!=='$'?`<span>${unit}</span>`:''}</div></div>`}
+function viewPlan(){
+  const p=S.plan;
+  V.innerHTML=`<div class="plan"><div class="facts">
+    <div><h1>Plan</h1><p class="muted" style="margin-top:4px">Facts only. Every change updates the result on the right straight away.</p></div>
+    <section class="card fact"><div class="fh"><h2>People</h2><span class="muted">${p.nameA} &amp; ${p.nameB} · ${p.state}</span></div><div>
+      ${line(p.nameA+' retires at','born '+p.birthA,'retireA',p.retireA,'yrs')}${line(p.nameB+' retires at','born '+p.birthB,'retireB',p.retireB,'yrs')}${line('Plan through age',p.nameA,'planA',p.planA,'yrs')}${line('Pre-Medicare health cover','ACA premium and subsidy modelling','aca','0','$',true)}</div></section>
+    <section class="card fact"><div class="fh"><h2>Money in</h2><span class="muted">${fmt(p.ssA+p.ssB)}/yr from Social Security</span></div><div>
+      ${line('Social Security · '+p.nameA,'claim at '+p.ssAgeA,'ssA',money(p.ssA),'$')}${line('Social Security · '+p.nameB,'claim at '+p.ssAgeB,'ssB',money(p.ssB),'$')}${line('Survivor benefit','share continuing to the survivor','surv','100','%',true)}</div>
+      <button class="btn sm" style="align-self:flex-start" data-toast="Opens a type picker: pension, annuity, rental, inheritance, home sale…">+ Add income or one-time event</button></section>
+    <section class="card fact"><div class="fh"><h2>Money out</h2><span class="muted">${fmt(p.spend)}/yr</span></div><div>
+      ${line('Yearly spending','in retirement, today\'s $','spend',money(p.spend),'$')}${line('Travel ends at 82','included above','travel',money(p.travel),'$')}</div>
+      <button class="btn sm" style="align-self:flex-start" data-toast="Split spending into categories with their own timing">Split into categories</button></section>
+    <section class="card fact"><div class="fh"><h2>Savings</h2><span class="muted">${fmt(p.taxable+p.pretax+p.roth)} today</span></div><div>
+      ${line('Taxable','brokerage','taxable',money(p.taxable),'$')}${line('Pre-tax','401k, traditional IRA','pretax',money(p.pretax),'$')}${line('Roth','Roth 401k, Roth IRA','roth',money(p.roth),'$')}${line('Saving per year',p.nameA,'contribA',money(p.contribA),'$')}${line('Saving per year',p.nameB,'contribB',money(p.contribB),'$')}${line('HSA','health savings account','hsa',money(p.hsa),'$',true)}${line('TIPS ladder','inflation-protected bonds held to maturity','tips','0','$',true)}</div></section>
+    <section class="card fact"><div class="fh"><h2>Assumptions</h2><span class="muted">${p.ret}% return · ${p.infl}% inflation</span></div><div>
+      ${line('Expected return','yearly, before inflation','ret',p.ret,'%')}${line('Inflation','yearly','infl',p.infl,'%')}${line('Heirs\' tax rate','on inherited pre-tax money','heirRate',p.heirRate,'%',true)}</div>
+      ${S.adv?'':'<p class="muted" style="font-size:13px">Turn on Advanced for HSA, TIPS, survivor %, ACA and heirs\' tax rate.</p>'}</section>
+    <p class="note">Prototype with illustrative numbers from a simplified model. Figures will not match FireOpt's engine.</p>
+  </div><aside class="rail" id="rail" aria-label="Live result"></aside></div>`;
+  bindFields(V,(k)=>{changed(k);renderRail(true)});
+  V.querySelectorAll('[data-toast]').forEach(b=>b.onclick=()=>toast(b.dataset.toast));
+  renderRail();
+}
+function renderRail(flash){
+  const r=project(params()),b=S.explore&&wiOn()?project(params(false)):null,rail=document.getElementById('rail');if(!rail)return;
+  const d=(v,bv)=>{if(!b)return '';const x=v-bv;if(Math.abs(x)<500)return '';return ` <span class="delta ${x>0?'up':'down'}">${x>0?'+':'−'}${fmt(Math.abs(x))}</span>`};
+  rail.innerHTML=`<div class="card ${flash?'flash':''}">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill ${r.depleted?'bad':''}">${r.depleted?'⚠ Runs short at '+r.depleted:'✓ Funded through '+S.plan.planA}</span><span class="muted" style="font-size:12px">${b?'What-if':'Live'}</span></div>
+      <div class="lab" style="margin-top:14px">After-tax legacy</div><div class="big">${fmt(r.taxAdj)}${d(r.taxAdj,b?.taxAdj)}</div>
+      <div class="spark"><canvas id="c-spark" aria-label="Portfolio balance by age"></canvas></div>
+      <div class="rows"><span class="lab">Spending</span><span class="v">${fmt(r.spend)}</span><span class="lab">First-year withdrawal</span><span class="v">${r.wr.toFixed(2)}%</span><span class="lab">Lifetime tax</span><span class="v">${fmt(r.taxSum)}</span></div>
+    </div>
+    ${S.status==='stale'?`<div class="changed"><span>${S.fresh?'Not optimized yet. Strategy finds the best draw order and Roth conversions.':S.edits+' change'+(S.edits===1?'':'s')+' since the strategy was optimized'}</span><a class="btn sm" href="#strategy">Review</a></div>`:''}
+    ${S.status==='ready'?`<div class="changed" style="background:var(--accent-soft);color:var(--accent)"><span>A better strategy is ready</span><a class="btn sm" href="#strategy">Review</a></div>`:''}`;
+  const sets=[{label:'Balance',data:r.rows.map(x=>x.total),borderColor:css('--accent'),backgroundColor:css('--accent-soft'),fill:true,borderWidth:2,pointRadius:0,tension:.3}];
+  if(b)sets.push({label:'Saved plan',data:b.rows.map(x=>x.total),borderColor:css('--muted'),borderDash:[4,4],borderWidth:1.5,pointRadius:0,fill:false});
+  draw('c-spark',{type:'line',data:{labels:r.rows.map(x=>x.a),datasets:sets},options:{...opts(false,{ticks:false}),animation:false}});
+}
+
+// ---------- Strategy ----------
+function viewStrategy(){
+  const s=S.strat,ph=S.phase,idx={goal:0,running:1,review:2,applied:3}[ph];
+  const steps=['Goal','Optimize','Review','Applied'].map((l,i)=>`<span class="step ${i===idx?'on':i<idx?'done':''}"><i>${i<idx?'✓':i+1}</i>${l}</span>`).join('');
+  let body='';
+  if(s.mode==='manual'){
+    body=`<section class="card" style="padding:20px;display:flex;flex-direction:column;gap:16px">
+      <div class="field"><label>Draw order</label><div class="seg">${[['taxfirst','Taxable first'],['proportional','Proportional'],['bracket','Bracket-fill']].map(([k,l])=>`<button aria-pressed="${s.order===k}" data-o="${k}">${l}</button>`).join('')}</div></div>
+      <div class="field"><label>Roth conversions</label><div class="seg"><button aria-pressed="${!s.convOn}" data-c="0">None</button><button aria-pressed="${s.convOn}" data-c="1">Fixed amount</button></div></div>
+      ${s.convOn?`<div class="grid g3">${fld('Per year','convAmt',money(s.convAmt),'$')}${fld('From age','convStart',s.convStart)}${fld('Until age','convEnd',s.convEnd)}</div>`:''}
+      ${S.adv?'<div class="field"><label>Custom blend by age<span class="adv">Adv</span></label><button class="btn sm" style="align-self:flex-start" data-toast="Opens the age-window blend editor">Edit blend windows</button></div>':''}
+      <p class="muted" style="font-size:13.5px">Manual settings apply instantly. Your optimizer settings are kept separately.</p></section>`;
+  } else if(ph==='goal'||ph==='applied'){
+    body=`${ph==='applied'?`<div class="changed" style="background:var(--good-soft);color:var(--good);margin-bottom:16px"><span>Applied. Your plan now uses this strategy.</span><a class="btn sm" href="#insights">See insights</a></div>`:''}
+      <h2 style="margin-bottom:12px">What should the plan aim for?</h2>${goalCards()}
+      <div style="display:flex;gap:12px;align-items:center;margin-top:20px;flex-wrap:wrap"><button class="btn primary" id="run">Optimize</button><span class="muted" style="font-size:13.5px">Tests about 3,000 draw-order and conversion combinations. Nothing is saved until you review it.</span></div>`;
+  } else if(ph==='running'){
+    body=`<section class="card" style="padding:24px;display:flex;flex-direction:column;gap:14px"><h2 id="phTxt">Exploring a coarse grid…</h2><div class="progress"><i id="pg"></i></div><p class="muted">You can keep editing your plan meanwhile. The chip in the header tells you when the result is ready.</p></section>`;
+  } else if(ph==='review'){
+    const P=S.proposal,c=P.cur,pr=P.prop,dd=(a,b,inv)=>{const x=b-a;if(Math.abs(x)<500)return '<span class="muted">—</span>';const g=inv?x<0:x>0;return `<span class="delta ${g?'up':'down'}">${x>0?'+':'−'}${fmt(Math.abs(x))}</span>`};
+    body=P.none?`<section class="card" style="padding:20px"><h2>Your current strategy is already the best found</h2><p class="muted" style="margin-top:6px">No change needed for this goal.</p><button class="btn primary" style="margin-top:14px" id="discard">Done</button></section>`:`
+      <div class="compare">
+        <section class="card"><div class="lab">Current</div><div class="mid">${fmt(c.taxAdj)}</div><div class="kv"><span class="muted">Lifetime tax</span><span class="v">${fmt(c.taxSum)}</span><span class="muted">Required withdrawals</span><span class="v">${fmt(c.rmdSum)}</span><span class="muted">Roth conversions</span><span class="v">None</span></div></section>
+        <section class="card prop"><div class="lab" style="color:var(--accent)">Proposed</div><div class="mid">${fmt(pr.taxAdj)} ${dd(c.taxAdj,pr.taxAdj)}</div><div class="kv"><span class="muted">Lifetime tax</span><span class="v">${fmt(pr.taxSum)} ${dd(c.taxSum,pr.taxSum,true)}</span><span class="muted">Required withdrawals</span><span class="v">${fmt(pr.rmdSum)} ${dd(c.rmdSum,pr.rmdSum,true)}</span><span class="muted">Roth conversions</span><span class="v">${fmt(pr.convSum)}</span></div></section>
+      </div>
+      <h2 style="margin:24px 0 8px">What changes</h2>
+      <div class="moves"><div class="move"><span class="ic">1</span><div><b>Convert $100K a year to Roth from 65 to 74</b><div class="muted" style="font-size:13.5px">Fills the 22% bracket in the low-income years before Social Security and RMDs.</div></div></div>
+        <div class="move"><span class="ic">2</span><div><b>Required withdrawals shrink by ${fmt(c.rmdSum-pr.rmdSum)}</b><div class="muted" style="font-size:13.5px">Less is forced out at higher brackets after 75.</div></div></div></div>
+      <section class="card" style="padding:18px;margin-top:16px"><div class="canvas" style="height:220px"><canvas id="c-cmp"></canvas></div><div class="legend"><span><i style="background:var(--accent)"></i>Proposed</span><span><i style="background:var(--muted)"></i>Current</span></div></section>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn primary" id="apply">Apply to plan</button><button class="btn" id="discard">Discard</button><button class="btn ghost" data-toast="Opens the year-by-year decision trace">Why this?</button></div>`;
+  }
+  V.innerHTML=`<div style="max-width:860px"><h1>Strategy</h1><p class="muted" style="margin-top:4px">How money comes out of your accounts, and whether to convert to Roth. One place to change it.</p>
+    <div style="margin-top:18px"><div class="seg"><button aria-pressed="${s.mode==='opt'}" data-m="opt">Optimize for me</button><button aria-pressed="${s.mode==='manual'}" data-m="manual">Set it myself</button></div></div>
+    ${s.mode==='opt'?`<div class="steps">${steps}</div>`:'<div style="height:18px"></div>'}${body}
+    <p class="note">Prototype. "Most robust" folds Monte Carlo's separate optimizer into this flow, so there is one Apply.</p></div>`;
+  V.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.strat.mode=b.dataset.m;viewStrategy()});
+  V.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{if(S.strat.goal!==b.dataset.goal){S.strat.goal=b.dataset.goal;if(S.phase==='applied')S.phase='goal';changed('goal')}viewStrategy()});
+  V.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{S.strat.order=b.dataset.o;viewStrategy();toast('Applied instantly')});
+  V.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.strat.convOn=b.dataset.c==='1';viewStrategy();toast('Applied instantly')});
+  V.querySelectorAll('[data-toast]').forEach(b=>b.onclick=()=>toast(b.dataset.toast));
+  V.querySelectorAll('input[data-k]').forEach(i=>i.addEventListener('change',()=>{const n=parseFloat(i.value.replace(/[$,\s]/g,''));if(!isNaN(n)){S.strat[i.dataset.k]=n;toast('Applied instantly')}}));
+  const run=document.getElementById('run');if(run)run.onclick=runOpt;
+  const ap=document.getElementById('apply');if(ap)ap.onclick=()=>{Object.assign(S.strat,{convOn:true,convAmt:100000,convStart:65,convEnd:75});S.proposal=null;S.status='current';S.edits=0;S.keys=new Set();S.phase='applied';render();toast('Applied to your plan')};
+  const di=document.getElementById('discard');if(di)di.onclick=()=>{S.proposal=null;S.status='current';S.edits=0;S.keys=new Set();S.phase='goal';render()};
+  if(ph==='review'&&S.proposal&&!S.proposal.none){const c=S.proposal.cur,p=S.proposal.prop,adj=(r)=>r.T*.85+r.P*.78+r.R;
+    draw('c-cmp',{type:'line',data:{labels:c.rows.map(r=>r.a),datasets:[{label:'Proposed',data:p.rows.map(adj),borderColor:css('--accent'),borderWidth:2,pointRadius:0},{label:'Current',data:c.rows.map(adj),borderColor:css('--muted'),borderWidth:2,borderDash:[5,4],pointRadius:0}]},options:opts(false)})}
+}
+function runOpt(){
+  S.fresh=false;S.phase='running';S.status='running';render();
+  const txt=['Exploring a coarse grid…','Refining the best region…','Polishing with Nelder-Mead…'];let p=0;
+  const t=setInterval(()=>{p+=5;const g=document.getElementById('pg');if(g)g.style.width=p+'%';const h=document.getElementById('phTxt');if(h)h.textContent=txt[Math.min(2,Math.floor(p/34))];
+    if(p>=100){clearInterval(t);const c=project(params(false)),pr=project(params(false,{convOn:true,convAmt:100000,convStart:65,convEnd:75}));
+      S.proposal=S.strat.convOn||pr.taxAdj-c.taxAdj<1000?{none:true}:{cur:c,prop:pr};S.status=S.proposal.none?'current':'ready';S.edits=0;S.keys=new Set();S.phase='review';
+      if(cur()==='strategy')render();else{renderShell();toast('Result ready. Click the chip to review.')}}},90);
+}
+
+// ---------- Insights ----------
+function viewInsights(){
+  const r=project(params()),b=S.explore&&wiOn()?project(params(false)):null,p=S.plan,s=S.strat;
+  const dl=(v,bv,inv)=>{if(!b)return '';const x=v-bv;if(Math.abs(x)<500)return '';const g=inv?x<0:x>0;return `<span class="delta ${g?'up':'down'}" style="margin-top:4px">${x>0?'+':'−'}${fmt(Math.abs(x))} vs saved</span>`};
+  const span=p.planA-53,pos=(age)=>((age-53)/span*100).toFixed(2)+'%',w=(a,b2)=>((b2-a)/span*100).toFixed(2)+'%';
+  const lanes=[['b0','Working and saving',53,p.retireA],...(s.convOn?[['b3','Convert to Roth',s.convStart,s.convEnd]]:[]),['b1','Social Security',p.ssAgeA,p.planA],['b2','Travel budget',p.retireA,82],['b2','Required withdrawals',75,p.planA]];
+  V.innerHTML=`<h1>Insights</h1><p class="muted" style="margin-top:4px">${b?'Showing a what-if. Dashed lines are your saved plan.':'Your plan as saved, in today\'s dollars.'}</p>
+  <div class="story" style="margin-top:20px">
+    <section class="card"><span class="pill ${r.depleted?'bad':''}">${r.depleted?'⚠ Runs short':'✓ On track'}</span>
+      <h2 style="font-size:24px;margin-top:12px;line-height:1.25">${r.depleted?`Money runs out at ${r.depleted}.`:`You can spend ${fmt(r.spend)} a year and leave ${fmt(r.taxAdj)} after tax.`}</h2>
+      <p class="muted" style="margin-top:8px">${s.convOn?'Roth conversions in your 60s cut required withdrawals later and keep more for heirs.':'No Roth conversions yet. Strategy can test whether they help.'}</p>
+      <div class="tl" aria-label="What the plan does, by age">${lanes.map(([c,l,a,e])=>`<div class="lane"><div class="bar ${c}" style="left:${pos(a)};width:${w(a,e)}" title="${l}: ${a}–${e}">${l}</div></div>`).join('')}
+        <div class="axis"><span>53</span><span>${p.retireA}</span><span>75</span><span>${p.planA}</span></div></div>
+    </section>
+    <section class="card" style="display:grid;gap:16px;align-content:start">
+      <div><div class="lab">After-tax legacy</div><div class="big">${fmt(r.taxAdj)}</div>${dl(r.taxAdj,b?.taxAdj)}</div>
+      <div class="grid g2"><div><div class="lab">Spending</div><div class="mid">${fmt(r.spend)}</div>${dl(r.spend,b?.spend)}</div><div><div class="lab">Lifetime tax</div><div class="mid">${fmt(r.taxSum)}</div>${dl(r.taxSum,b?.taxSum,true)}</div>
+      <div><div class="lab">Chance of success</div><div class="mid">87%</div></div><div><div class="lab">First-year withdrawal</div><div class="mid">${r.wr.toFixed(2)}%</div></div></div>
+    </section>
+  </div>
+  <div class="tabs" role="tablist">${[['cash','Cash flow'],['tax','Taxes'],['risk','Risk'],['data','Year by year']].map(([k,l])=>`<button role="tab" aria-selected="${S.tab===k}" data-t="${k}">${l}</button>`).join('')}</div>
+  <div class="panel" id="panel"></div>
+  <p class="note">Prototype with illustrative numbers from a simplified model.</p>`;
+  V.querySelectorAll('[data-t]').forEach(t=>t.onclick=()=>{S.tab=t.dataset.t;viewInsights()});
+  const P=document.getElementById('panel');
+  if(S.tab==='cash'){P.innerHTML=`<div class="card" style="padding:18px"><div class="canvas"><canvas id="c-bal"></canvas></div><div class="legend"><span><i style="background:var(--s1)"></i>Taxable</span><span><i style="background:var(--s2)"></i>Pre-tax</span><span><i style="background:var(--s3)"></i>Roth</span>${b?'<span><i style="border:2px dashed var(--ink);background:none"></i>Saved plan</span>':''}</div></div>`;
+    const sets=[area(r.rows,'T','Taxable',css('--s1')),area(r.rows,'P','Pre-tax',css('--s2')),area(r.rows,'R','Roth',css('--s3'))];
+    if(b)sets.push({label:'Saved plan',data:b.rows.map(x=>x.total),borderColor:css('--ink'),borderDash:[5,4],borderWidth:2,pointRadius:0,fill:false,stack:'b'});
+    draw('c-bal',{type:'line',data:{labels:r.rows.map(x=>x.a),datasets:sets},options:opts(true)})}
+  else if(S.tab==='tax'){const rr=r.rows.filter(x=>x.a>=60);P.innerHTML=`<div class="card" style="padding:18px"><div class="canvas"><canvas id="c-tx"></canvas></div><div class="legend"><span><i style="background:var(--s2)"></i>Federal tax</span>${S.adv?'<span class="muted">Advanced: State and IRMAA views sit in this tab as a toggle.</span>':''}</div></div>`;
+    draw('c-tx',{type:'bar',data:{labels:rr.map(x=>x.a),datasets:[{label:'Federal tax',data:rr.map(x=>x.tax),backgroundColor:css('--s2'),borderRadius:3}]},options:opts(false)})}
+  else if(S.tab==='risk'){const L=r.rows.map(x=>x.a),bb=(k,i)=>Math.max(0,r.rows[i].total*(1+k*Math.min(1,i/25)));
+    P.innerHTML=`<div class="card" style="padding:18px"><div class="canvas"><canvas id="c-mc"></canvas></div><div class="legend"><span><i style="background:var(--s1);opacity:.3"></i>10th–90th percentile</span><span><i style="background:var(--s1);opacity:.6"></i>25th–75th</span><span><i style="background:var(--ink)"></i>Median</span></div><p class="muted" style="font-size:13px;margin-top:8px">Runs automatically with 1,000 paths. Raise to 5,000 in Advanced.</p></div>`;
+    draw('c-mc',{type:'line',data:{labels:L,datasets:[{label:'90th',data:L.map((_,i)=>bb(.9,i)),fill:'+1',backgroundColor:css('--s1')+'33',borderWidth:0,pointRadius:0},{label:'10th',data:L.map((_,i)=>bb(-.75,i)),borderWidth:0,pointRadius:0,fill:false},{label:'75th',data:L.map((_,i)=>bb(.35,i)),fill:'+1',backgroundColor:css('--s1')+'77',borderWidth:0,pointRadius:0},{label:'25th',data:L.map((_,i)=>bb(-.4,i)),borderWidth:0,pointRadius:0,fill:false},{label:'Median',data:L.map((_,i)=>bb(-.18,i)),borderColor:css('--ink'),borderWidth:2,pointRadius:0,fill:false}]},options:opts(false)})}
+  else {P.innerHTML=`<div class="card tablewrap"><table><thead><tr><th>Year</th><th>Ages</th><th>Spending</th><th>Soc. Sec.</th><th>Withdrawn</th><th>Converted</th><th>Tax</th><th>Balance</th></tr></thead><tbody>${r.rows.filter((_,i)=>i>=10&&i<=32).map(x=>`<tr><td>${x.y}</td><td>${x.a} / ${x.b}</td><td>${fmt(x.spend)}</td><td>${x.ss?fmt(x.ss):'—'}</td><td>${x.w?fmt(x.w):'—'}</td><td>${x.conv?fmt(x.conv):'—'}</td><td>${fmt(x.tax)}</td><td>${fmt(x.total)}</td></tr>`).join('')}</tbody></table></div>`}
+}
+
+// ---------- Explore ----------
+function renderExplore(){
+  const el=document.getElementById('explore');el.hidden=!S.explore;if(!S.explore)return;
+  if(el.dataset.built==='1')return;el.dataset.built='1';
+  const sl=(k,l,min,max,step,f)=>`<div class="sl"><label for="x-${k}">${l} <output id="o-${k}">${f(S.wi[k])}</output></label><input id="x-${k}" type="range" min="${min}" max="${max}" step="${step}" value="${S.wi[k]}" data-wi="${k}"></div>`;
+  const sg=(v,u)=>(v>0?'+':'')+v+u;
+  el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h2>Explore</h2><button class="btn sm ghost" id="xClose" aria-label="Close Explore">✕</button></div>
+    <p class="muted" style="font-size:13.5px">Try changes without touching your plan. Results everywhere show the difference.</p>
+    ${sl('retire','Retire later',-3,5,1,(v)=>sg(v,' yrs'))}${sl('ret','Return',-3,2,.5,(v)=>sg(v,'%'))}${sl('infl','Inflation',-1,3,.5,(v)=>sg(v,'%'))}${sl('spend','Spending',70,130,5,(v)=>v+'%')}
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="xSave">Save as scenario</button><button class="btn sm ghost" id="xReset">Reset</button></div>
+    <div class="muted" style="font-size:12.5px;border-top:1px solid var(--line);padding-top:12px">Saved scenarios appear in the tray at the bottom, ready to compare.</div>`;
+  el.querySelectorAll('[data-wi]').forEach(i=>i.addEventListener('input',()=>{const k=i.dataset.wi;S.wi[k]=parseFloat(i.value);document.getElementById('o-'+k).textContent={retire:sg(S.wi.retire,' yrs'),ret:sg(S.wi.ret,'%'),infl:sg(S.wi.infl,'%'),spend:S.wi.spend+'%'}[k];refreshLive()}));
+  document.getElementById('xClose').onclick=()=>{S.explore=false;el.dataset.built='';render()};
+  document.getElementById('xReset').onclick=()=>{S.wi={retire:0,ret:0,infl:0,spend:100};el.dataset.built='';renderExplore();refreshLive()};
+  document.getElementById('xSave').onclick=()=>{if(!wiOn()){toast('Move a slider first');return}const parts=[];if(S.wi.retire)parts.push('Retire '+(S.wi.retire>0?'+':'')+S.wi.retire);if(S.wi.ret)parts.push('Return '+(S.wi.ret>0?'+':'')+S.wi.ret+'%');if(S.wi.infl)parts.push('Inflation '+(S.wi.infl>0?'+':'')+S.wi.infl+'%');if(S.wi.spend!==100)parts.push('Spend '+S.wi.spend+'%');
+    const r=project(params());S.scenarios.push({name:parts.join(', '),legacy:r.taxAdj,spend:r.spend,dep:r.depleted});renderTray();toast('Scenario saved')};
+}
+function refreshLive(){if(cur()==='plan')renderRail();else if(cur()==='insights')viewInsights()}
+function renderTray(){const t=document.getElementById('tray');if(!S.scenarios.length){t.hidden=true;return}t.hidden=false;
+  t.innerHTML=`<span style="font-weight:600;font-size:13px;white-space:nowrap">Scenarios</span>${S.scenarios.map((s,i)=>`<span class="sc">${s.name}<button aria-label="Remove" data-rm="${i}">✕</button></span>`).join('')}<button class="go" id="cmp">Compare</button>`;
+  t.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.scenarios.splice(+b.dataset.rm,1);renderTray()});
+  document.getElementById('cmp').onclick=openCompare;
+}
+function openCompare(){const base=project(params(false));
+  dialog(`<div style="padding:20px"><h2>Compare scenarios</h2><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Scenario</th><th>Legacy</th><th>Spending</th><th>Outcome</th></tr></thead><tbody>
+    <tr><td><b>Saved plan</b></td><td>${fmt(base.taxAdj)}</td><td>${fmt(base.spend)}</td><td>${base.depleted?'Short at '+base.depleted:'Funded'}</td></tr>
+    ${S.scenarios.map(s=>`<tr><td>${s.name}</td><td>${fmt(s.legacy)}</td><td>${fmt(s.spend)}</td><td>${s.dep?'Short at '+s.dep:'Funded'}</td></tr>`).join('')}</tbody></table></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn" id="dClose">Close</button></div></div>`);
+  document.getElementById('dClose').onclick=closeDialog;
+}
+
+// ---------- dialogs & command palette ----------
+let lastFocus=null;
+function dialog(html,cls=''){lastFocus=document.activeElement;document.getElementById('overlay').innerHTML=`<div class="scrim" id="scrim"></div><div class="dialog ${cls}" role="dialog" aria-modal="true">${html}</div>`;
+  document.getElementById('scrim').onclick=closeDialog;const d=document.querySelector('.dialog');d.querySelector('input,button')?.focus();
+  d.addEventListener('keydown',(e)=>{if(e.key==='Escape')closeDialog()})}
+function closeDialog(){document.getElementById('overlay').innerHTML='';lastFocus?.focus()}
+const CMDS=[
+  ['Go to Plan','Area',()=>location.hash='plan'],['Go to Strategy','Area',()=>location.hash='strategy'],['Go to Insights','Area',()=>location.hash='insights'],
+  ['Optimize now','Action',()=>{location.hash='strategy';setTimeout(runOpt,50)}],['Open Explore','Action',()=>{S.explore=true;render()}],
+  ['Toggle Advanced inputs','Setting',()=>{const a=document.getElementById('adv');a.checked=!a.checked;a.onchange()}],
+  ['Switch light / dark','Setting',()=>toggleTheme()],['Jump to Social Security','Field',()=>{location.hash='plan';setTimeout(()=>{const i=document.querySelector('[data-k="ssA"]');i?.focus();i?.scrollIntoView({block:'center'})},60)}],
+  ['Jump to yearly spending','Field',()=>{location.hash='plan';setTimeout(()=>{const i=document.querySelector('[data-k="spend"]');i?.focus();i?.scrollIntoView({block:'center'})},60)}],
+  ['Show year-by-year table','View',()=>{S.tab='data';location.hash='insights';viewInsights()}],['Restart guided setup','Action',()=>{S.setup=true;S.step=0;renderSetup()}],
+];
+function openCmdk(){
+  dialog(`<div class="cmdk"><input id="cq" placeholder="Search actions, fields and pages…" aria-label="Command" autocomplete="off"><ul id="cl" role="listbox"></ul></div>`,'cmdk');
+  let sel=0,list=CMDS;const q=document.getElementById('cq'),ul=document.getElementById('cl');
+  const paint=()=>{list=CMDS.filter(c=>c[0].toLowerCase().includes(q.value.toLowerCase()));sel=Math.min(sel,Math.max(0,list.length-1));
+    ul.innerHTML=list.map((c,i)=>`<li role="option" aria-selected="${i===sel}" data-i="${i}"><span>${c[0]}</span><span>${c[1]}</span></li>`).join('')||'<li><span class="muted">No matches</span></li>';
+    ul.querySelectorAll('[data-i]').forEach(li=>li.onclick=()=>{closeDialog();list[+li.dataset.i][2]()})};
+  q.oninput=()=>{sel=0;paint()};
+  q.onkeydown=(e)=>{if(e.key==='ArrowDown'){sel=Math.min(list.length-1,sel+1);paint();e.preventDefault()}if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);paint();e.preventDefault()}if(e.key==='Enter'&&list[sel]){closeDialog();list[sel][2]()}};
+  paint();
+}
+function toggleTheme(){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark'}
+
+// ---------- wiring ----------
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+addEventListener('keydown',(e)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmdk()}});
+document.getElementById('cmdBtn').onclick=openCmdk;
+document.getElementById('status').onclick=()=>{if(S.status==='stale'){location.hash='strategy';if(cur()==='strategy')setTimeout(runOpt,0);else setTimeout(runOpt,50)}else location.hash='strategy'};
+document.getElementById('exploreBtn').onclick=()=>{S.explore=!S.explore;document.getElementById('explore').dataset.built='';render()};
+document.getElementById('adv').onchange=()=>{S.adv=document.getElementById('adv').checked;render();toast(S.adv?'Advanced inputs shown':'Advanced inputs hidden')};
+document.getElementById('themeBtn').onclick=toggleTheme;
+new MutationObserver(()=>{if(!S.setup)render()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.setup)render()});
+if(window.Chart)Chart.defaults.font.family='Hanken Grotesk, system-ui, sans-serif';
+render();renderSetup();
+</script>
+</body>
+</html>
