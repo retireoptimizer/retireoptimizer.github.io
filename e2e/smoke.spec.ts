@@ -474,3 +474,16 @@ test('a plan saved by v37 with a current result opens with no stale banner and t
   await expect(staleBanner(page)).toHaveCount(0);
   expect((await storedPlan(page)).strategy.result?.inputKey).toBe(plan.strategy.result?.inputKey);
 });
+
+test('routing: legacy /irmaa opens the IRMAA tab; the help button opens /help, which links back to the app', async ({ page }) => {
+  await seedPlan(page, saved(planA_simple()));
+  await page.goto('/#/irmaa');
+  await expect(page).toHaveURL(/#\/taxes\?tab=irmaa$/);
+  await expect(page.getByRole('tab', { name: 'IRMAA' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('Projected MAGI vs IRMAA Thresholds')).toBeVisible();
+
+  const [help] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'How-to Guide' }).click()]);
+  await expect(help).toHaveURL(/\/#\/help$/);
+  await help.getByRole('link', { name: /Back to the app/ }).click();
+  await expect(help).toHaveURL(/#\/inputs$/);
+});

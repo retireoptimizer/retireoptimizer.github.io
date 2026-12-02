@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { usePlanStore, useProjection, useEnginePlan } from '../store/usePlanStore';
 import StalePlanBanner from '../components/StalePlanBanner';
 import IrmaaMagiLine from '../components/charts/IrmaaMagiLine';
@@ -25,13 +26,13 @@ export default function TaxPlanning() {
   const stateProfile = STATE_PROFILES[plan.state] ?? STATE_PROFILES.IL;
   const actualStateRate = plan.state === 'CUSTOM' ? (plan.customStateTaxRate ?? 0) : stateProfile.effectiveRate;
 
-  // Honor ?tab=… from legacy /irmaa redirect.
-  const initialTab: TaxTab = (() => {
-    if (typeof window === 'undefined') return 'federal';
-    const q = new URLSearchParams(window.location.search).get('tab');
+  // Honor ?tab=… (e.g. from the legacy /irmaa redirect). Under HashRouter the query lives inside
+  // the hash, so it comes from the router, not window.location.search.
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<TaxTab>(() => {
+    const q = searchParams.get('tab');
     return q === 'state' || q === 'irmaa' ? q : 'federal';
-  })();
-  const [tab, setTab] = useState<TaxTab>(initialTab);
+  });
   const [qcdHelpOpen, setQcdHelpOpen] = useState(false);
   const [hsaHelpOpen, setHsaHelpOpen] = useState(false);
   // HSA card: what the HSA pays tax-free and (when a retiree keeps contributing) the ACA effect. Null without either.
@@ -117,7 +118,7 @@ export default function TaxPlanning() {
               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Federal tax paid (bars, left axis) · Effective rate (line, right axis)</span>
             </div>
             <div className="panel-body">
-              <ChartFrame caption="Bars are dollars of federal tax paid each year; the line is what % of taxable income that represents. To change the shape of this curve, adjust your withdrawal or Roth conversion strategy on the Strategy page.">
+              <ChartFrame caption="Bars are dollars of federal tax paid each year; the line is what % of taxable income that represents. To change the shape of this curve, adjust your withdrawal or Roth conversion strategy in Optimization Goal on Inputs or in the strategy panel on the Dashboard.">
                 <TaxDrag proj={proj} real={real} height={300} />
               </ChartFrame>
             </div>
@@ -209,7 +210,7 @@ export default function TaxPlanning() {
                 ? `Conversions save ${fmtK(Math.abs(taxDelta))} in lifetime federal tax (${dollarLabel})`
                 : taxDelta > 1000
                 ? `Conversions add ${fmtK(taxDelta)} in lifetime federal tax (${dollarLabel}) — consider reducing scope`
-                : 'Conversion impact is currently minimal — enable a conversion mode on the Strategy page'}
+                : 'Conversion impact is currently minimal — enable a conversion mode in Optimization Goal on Inputs or in the strategy panel on the Dashboard'}
             </div>
           </div>
         </div>

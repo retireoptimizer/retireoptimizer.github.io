@@ -30,10 +30,10 @@ export const MC_SIMULATE_HELP: HelpTopic = {
       ],
     },
     {
-      heading: 'Why this reads higher than the Dashboard',
+      heading: 'Why this looks better than the Dashboard',
       paras: [
-        'The Dashboard grows your money by one fixed return every year, taken from your own assumptions, and gives you the same answer each time you open it. That figure is set on the cautious side.',
-        'Real market history has averaged closer to 8% a year for a stock-heavy mix, so success rates here normally come out above the Dashboard number.',
+        'The Dashboard grows your money by one fixed return every year, taken from your own assumptions, and tells you whether the plan is fully funded. It gives the same answer each time you open it and shows no success rate. That fixed return is set on the cautious side.',
+        'Real market history has averaged closer to 8% a year for a stock-heavy mix, so a plan that runs short on the Dashboard often still succeeds in most runs here.',
         'Use the Dashboard as your planning baseline and this page for the range of luck around it.',
       ],
     },

@@ -31,7 +31,7 @@ export default function App() {
           <Route path="withdrawal" element={<Navigate to="/inputs" replace />} />
           <Route path="roth" element={<Navigate to="/inputs" replace />} />
           <Route path="plan-health" element={<Navigate to="/dashboard" replace />} />
-          <Route path="irmaa" element={<Navigate to="/taxes" replace />} />
+          <Route path="irmaa" element={<Navigate to="/taxes?tab=irmaa" replace />} />
         </Route>
       </Routes>
     </HashRouter>

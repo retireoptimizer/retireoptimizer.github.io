@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, useLocation, useHref } from 'react-router-dom';
 import { useRef, useState } from 'react';
 import BottomTabBar from './BottomTabBar';
 import ReleaseNotes from './ReleaseNotes';
@@ -18,6 +18,9 @@ export default function AppShell() {
   const [releaseOpen, setReleaseOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  // Router-built href ('#/help' under HashRouter): it resolves against the current document, so it
+  // works in the single-file build (file://) and under a sub-path deploy, unlike '/#/help'.
+  const helpHref = useHref('/help');
 
   const showToast = (kind: 'ok' | 'err', text: string) => {
     setToast({ kind, text });
@@ -106,7 +109,7 @@ export default function AppShell() {
           <button className="appbar-action-btn" onClick={onExport}>Export</button>
           <button
             className="appbar-help-btn"
-            onClick={() => window.open('/#/help', '_blank', 'noopener')}
+            onClick={() => window.open(helpHref, '_blank', 'noopener')}
             aria-label="How-to Guide"
             title="How-to Guide"
           >?</button>

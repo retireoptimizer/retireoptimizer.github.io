@@ -548,7 +548,7 @@ export default function InputsPage() {
           <div className="panel-body" style={{ padding: '14px 18px' }}>
             <div className="subsection-label">Income Streams</div>
             <div className="helper-text" style={{ marginBottom: 8 }}>
-              Enter income whose principal is <em>not</em> in your portfolio above — pensions, rental, external bond ladders. Dividends and interest from the brokerage balance are already modeled by the yield fields in Portfolio.
+              Enter income whose principal is <em>not</em> in your Portfolio below — pensions, rental, external bond ladders. Dividends and interest from the brokerage balance are already modeled by the yield fields in Portfolio.
             </div>
             {(asm.taxableExemptYield ?? 0) > 0 && plan.incomeStreams.some((s) => s.type === 'MuniBond') && (
               <MuniDoubleCountWarning exemptYield={asm.taxableExemptYield ?? 0} where="income" />
