@@ -9,7 +9,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "1f348e564d7c4196",
+  "key": "b98a326d655e7577",
   "error": null,
   "metric": 2288430.1272029756,
   "ranOut": false,
@@ -56,7 +56,7 @@
   "idempotent": null,
   "policyHash": "f9c08f8260a8c0ce",
   "evaluations": 17238,
-  "seconds": 3.0458895410001277,
+  "seconds": 3.219352417,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 4.4828,
@@ -526,7 +526,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "9be21d96c19f05b8",
+  "key": "4fa3ce4896a7fd09",
   "error": null,
   "metric": 21555.124256632753,
   "ranOut": false,
@@ -578,7 +578,7 @@
   "idempotent": null,
   "policyHash": "e54cee7af31d50b7",
   "evaluations": 30507,
-  "seconds": 4.433730958999999,
+  "seconds": 5.487212874999999,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.3285468750000002,
@@ -1048,7 +1048,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "0104a671e0ff2668",
+  "key": "7648382f43106eac",
   "error": null,
   "metric": 43151.607856683426,
   "ranOut": false,
@@ -1100,7 +1100,7 @@
   "idempotent": null,
   "policyHash": "22d6b6009a7d5dd7",
   "evaluations": 46218,
-  "seconds": 9.267931832998991,
+  "seconds": 9.986474667000584,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 4.4637,
@@ -1630,7 +1630,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "28a4d5724e7126e5",
+  "key": "68342935e5cb6e42",
   "error": null,
   "metric": 2293633.509226614,
   "ranOut": false,
@@ -1677,7 +1677,7 @@
   "idempotent": null,
   "policyHash": "1ddc62d1ccab1ad3",
   "evaluations": 226997,
-  "seconds": 29.753513083999998,
+  "seconds": 43.394297417000004,
   "contractFailures": [],
   "conversionYears": 15,
   "tvPreTax": 2.5297652533858725,
@@ -2147,7 +2147,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "34103dbd3773aa09",
+  "key": "0dd8c3b21914dfd2",
   "error": null,
   "metric": 19802.87047781104,
   "ranOut": false,
@@ -2199,7 +2199,7 @@
   "idempotent": null,
   "policyHash": "c622692259e50efd",
   "evaluations": 218244,
-  "seconds": 29.792516083000226,
+  "seconds": 39.36687670799903,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -2671,7 +2671,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "9e0ea04e3b48547a",
+  "key": "5b0133c6fc2be110",
   "error": null,
   "metric": 42264.85863480758,
   "ranOut": false,
@@ -2723,7 +2723,7 @@
   "idempotent": null,
   "policyHash": "1a1db801f1e402ab",
   "evaluations": 302714,
-  "seconds": 42.32128516699979,
+  "seconds": 72.92197979199979,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -3256,7 +3256,7 @@
    "tradHeavy"
   ],
   "engine": "v1",
-  "key": "8adb79ebd9688af4",
+  "key": "09ac43c4e67b2bc5",
   "error": null,
   "metric": 5518184.532987777,
   "ranOut": false,
@@ -3303,7 +3303,7 @@
   "idempotent": null,
   "policyHash": "2e30b790301ce981",
   "evaluations": 13667,
-  "seconds": 1.7878584590032696,
+  "seconds": 2.3132469159998,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -3789,7 +3789,7 @@
    "tradHeavy"
   ],
   "engine": "v1",
-  "key": "c3c6b8f8b84f9901",
+  "key": "ffd5cef0cce402f7",
   "error": null,
   "metric": 12045.297602501028,
   "ranOut": false,
@@ -3841,7 +3841,7 @@
   "idempotent": null,
   "policyHash": "9403ed11a81368bc",
   "evaluations": 34173,
-  "seconds": 5.471658541999758,
+  "seconds": 6.337497708,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.7119,
@@ -4327,7 +4327,7 @@
    "tradHeavy"
   ],
   "engine": "v1",
-  "key": "86cd7a9098886622",
+  "key": "32d96d0cfacf2475",
   "error": null,
   "metric": 1596025.014883295,
   "ranOut": false,
@@ -4374,7 +4374,7 @@
   "idempotent": null,
   "policyHash": "a4796548c6cfad09",
   "evaluations": 72161,
-  "seconds": 9.783992415999993,
+  "seconds": 11.428269916000001,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -5042,7 +5042,7 @@
    "tradHeavy"
   ],
   "engine": "v1",
-  "key": "892db663a5f68b0d",
+  "key": "3d7d06fc2d2d9230",
   "error": null,
   "metric": 5643366.885766428,
   "ranOut": false,
@@ -5089,7 +5089,7 @@
   "idempotent": null,
   "policyHash": "2ab9104b46b6abc5",
   "evaluations": 205510,
-  "seconds": 21.072831416,
+  "seconds": 29.26175774999999,
   "contractFailures": [],
   "conversionYears": 31,
   "tvPreTax": 1.1018,
@@ -5575,7 +5575,7 @@
    "tradHeavy"
   ],
   "engine": "v1",
-  "key": "7ba8532c153ee7ac",
+  "key": "d85a25e466350e0b",
   "error": null,
   "metric": 20227.94297018812,
   "ranOut": false,
@@ -5627,7 +5627,7 @@
   "idempotent": null,
   "policyHash": "707d952d476a4058",
   "evaluations": 230590,
-  "seconds": 43.07191187500209,
+  "seconds": 48.126686958000064,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -6115,7 +6115,7 @@
    "tradHeavy"
   ],
   "engine": "v1",
-  "key": "cfb13ba1f3ce8f96",
+  "key": "1bb1140afbf8b3f8",
   "error": null,
   "metric": 1837638.3549028176,
   "ranOut": false,
@@ -6162,7 +6162,7 @@
   "idempotent": null,
   "policyHash": "fe7811f122ba2bfe",
   "evaluations": 818572,
-  "seconds": 119.99130633399996,
+  "seconds": 166.832791,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -6829,7 +6829,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "7a89d4c60ab37b12",
+  "key": "bd199406467c0045",
   "error": null,
   "metric": 5430276.428726096,
   "ranOut": false,
@@ -6876,7 +6876,7 @@
   "idempotent": null,
   "policyHash": "13aee087bb9e522e",
   "evaluations": 36376,
-  "seconds": 4.885154374999925,
+  "seconds": 6.557567082999274,
   "contractFailures": [],
   "conversionYears": 3,
   "tvPreTax": 3.6315999999999997,
@@ -7346,7 +7346,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "467e2027b9c79a7e",
+  "key": "a174bd42fda0bacd",
   "error": null,
   "metric": 14257.346733024897,
   "ranOut": false,
@@ -7398,7 +7398,7 @@
   "idempotent": null,
   "policyHash": "cd2d131a52e70fe9",
   "evaluations": 42244,
-  "seconds": 7.479240375000052,
+  "seconds": 11.313788333000614,
   "contractFailures": [],
   "conversionYears": 8,
   "tvPreTax": 2.5392,
@@ -7868,7 +7868,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "bf0e673b662ff2c8",
+  "key": "6a0c5b8e0dee3169",
   "error": null,
   "metric": 641983.2246615539,
   "ranOut": false,
@@ -7920,7 +7920,7 @@
   "idempotent": null,
   "policyHash": "09c6ea415a6aa7a4",
   "evaluations": 85825,
-  "seconds": 15.840119291000068,
+  "seconds": 20.420774749999865,
   "contractFailures": [],
   "conversionYears": 13,
   "tvPreTax": 5.571709375,
@@ -8510,7 +8510,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "cf7c204472461916",
+  "key": "2db260b730525e77",
   "error": null,
   "metric": 5430600.179125163,
   "ranOut": false,
@@ -8557,7 +8557,7 @@
   "idempotent": null,
   "policyHash": "ad1fa8b4847ea17d",
   "evaluations": 232827,
-  "seconds": 32.157103125000376,
+  "seconds": 41.905673709000006,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2.6943,
@@ -9027,7 +9027,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "ea6a665f2e10a117",
+  "key": "18a33f060d39233f",
   "error": null,
   "metric": 15283.740679228558,
   "ranOut": false,
@@ -9079,7 +9079,7 @@
   "idempotent": null,
   "policyHash": "862ba925ef9437d2",
   "evaluations": 219877,
-  "seconds": 36.057218582999894,
+  "seconds": 42.79633875,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -9551,7 +9551,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "ba696bfa72bed2e8",
+  "key": "9cbe571bddbc210e",
   "error": null,
   "metric": 713590.3609707307,
   "ranOut": false,
@@ -9603,7 +9603,7 @@
   "idempotent": null,
   "policyHash": "2f89d6d43f1dee9f",
   "evaluations": 608656,
-  "seconds": 90.419729625,
+  "seconds": 120.47443062499998,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -10197,7 +10197,7 @@
    "taxableHeavy"
   ],
   "engine": "v1",
-  "key": "c005b17959e40132",
+  "key": "9080370b397d0dff",
   "error": null,
   "metric": 5573143.76513944,
   "ranOut": false,
@@ -10244,7 +10244,7 @@
   "idempotent": null,
   "policyHash": "09b8049c66328720",
   "evaluations": 28355,
-  "seconds": 5.130100917004049,
+  "seconds": 6.771964833999984,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -10988,7 +10988,7 @@
    "taxableHeavy"
   ],
   "engine": "v1",
-  "key": "342e676e4fbc0043",
+  "key": "b48b42183bf7fd11",
   "error": null,
   "metric": 21047.97310621804,
   "ranOut": false,
@@ -11040,7 +11040,7 @@
   "idempotent": null,
   "policyHash": "0b9d828f6b3ee944",
   "evaluations": 65877,
-  "seconds": 13.842852958000032,
+  "seconds": 18.23585316600022,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -11784,7 +11784,7 @@
    "taxableHeavy"
   ],
   "engine": "v1",
-  "key": "3d2f8aeb4960041e",
+  "key": "538262a1010daeb2",
   "error": null,
   "metric": 2195724.737425778,
   "ranOut": false,
@@ -11831,7 +11831,7 @@
   "idempotent": null,
   "policyHash": "48bfcff3b284e172",
   "evaluations": 49392,
-  "seconds": 6.830599166999571,
+  "seconds": 8.943480832999573,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1.0981999999999998,
@@ -12633,7 +12633,7 @@
    "taxableHeavy"
   ],
   "engine": "v1",
-  "key": "464a285b750bd585",
+  "key": "7f975cb4897c0519",
   "error": null,
   "metric": 5960877.998865472,
   "ranOut": false,
@@ -12680,7 +12680,7 @@
   "idempotent": null,
   "policyHash": "6d33219d433bcd0c",
   "evaluations": 168759,
-  "seconds": 28.281569666000085,
+  "seconds": 43.73552333300002,
   "contractFailures": [],
   "conversionYears": 24,
   "tvPreTax": 4.2132000000000005,
@@ -13422,7 +13422,7 @@
    "taxableHeavy"
   ],
   "engine": "v1",
-  "key": "88df032ce1d65166",
+  "key": "51c2b04b898a1ac3",
   "error": null,
   "metric": 29066.55499125779,
   "ranOut": false,
@@ -13474,7 +13474,7 @@
   "idempotent": null,
   "policyHash": "c393f7cf45aff142",
   "evaluations": 358399,
-  "seconds": 64.4248971669972,
+  "seconds": 77.34919212500006,
   "contractFailures": [
    "round-trip-conversion",
    "pre-59-pre-tax"
@@ -14219,7 +14219,7 @@
    "taxableHeavy"
   ],
   "engine": "v1",
-  "key": "482cf92a75958ecb",
+  "key": "7eb17db031c8c0c2",
   "error": null,
   "metric": 2545122.7098938217,
   "ranOut": false,
@@ -14266,7 +14266,7 @@
   "idempotent": null,
   "policyHash": "ab9aa4f3ebb50004",
   "evaluations": 241643,
-  "seconds": 29.346922041999175,
+  "seconds": 39.96852187500001,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -15069,7 +15069,7 @@
    "rothHeavy"
   ],
   "engine": "v1",
-  "key": "b4b54511ffb63c5b",
+  "key": "88d8adc96c78dedc",
   "error": null,
   "metric": 6207153.461970318,
   "ranOut": false,
@@ -15116,7 +15116,7 @@
   "idempotent": null,
   "policyHash": "81d94c3e2ff447b0",
   "evaluations": 12065,
-  "seconds": 0.9556800829991698,
+  "seconds": 1.1431128749999917,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -15587,7 +15587,7 @@
    "rothHeavy"
   ],
   "engine": "v1",
-  "key": "6fdd8a7048fe7372",
+  "key": "2e12b5f557c22d3c",
   "error": null,
   "metric": 20994.85008400723,
   "ranOut": false,
@@ -15639,7 +15639,7 @@
   "idempotent": null,
   "policyHash": "81d94c3e2ff447b0",
   "evaluations": 27735,
-  "seconds": 2.5558928750000196,
+  "seconds": 3.192592208000016,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -16110,7 +16110,7 @@
    "rothHeavy"
   ],
   "engine": "v1",
-  "key": "883a3fe99486d7aa",
+  "key": "23fec50a3ebd6cda",
   "error": null,
   "metric": 386716.64939917455,
   "ranOut": false,
@@ -16162,7 +16162,7 @@
   "idempotent": null,
   "policyHash": "4d2b650127e3c943",
   "evaluations": 43901,
-  "seconds": 3.4534437080025673,
+  "seconds": 4.707065541000105,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -16768,7 +16768,7 @@
    "rothHeavy"
   ],
   "engine": "v1",
-  "key": "dad75ab6ae12ac9b",
+  "key": "1bfc47cb68e8703f",
   "error": null,
   "metric": 6207153.461970318,
   "ranOut": false,
@@ -16815,7 +16815,7 @@
   "idempotent": null,
   "policyHash": "583712c84483f8eb",
   "evaluations": 25752,
-  "seconds": 1.9160322910000105,
+  "seconds": 3.078159666999942,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -17286,7 +17286,7 @@
    "rothHeavy"
   ],
   "engine": "v1",
-  "key": "996d0538dce3bb4d",
+  "key": "9196f8c557dd8e53",
   "error": null,
   "metric": 20994.85008400723,
   "ranOut": false,
@@ -17338,7 +17338,7 @@
   "idempotent": null,
   "policyHash": "7a0050c5662eacfc",
   "evaluations": 27735,
-  "seconds": 2.1233267500000075,
+  "seconds": 2.608268458999693,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -17809,7 +17809,7 @@
    "rothHeavy"
   ],
   "engine": "v1",
-  "key": "1e11945c066be08b",
+  "key": "c19f6bb05bd52364",
   "error": null,
   "metric": 386716.64939917455,
   "ranOut": false,
@@ -17861,7 +17861,7 @@
   "idempotent": null,
   "policyHash": "7dbc88a083faa5b7",
   "evaluations": 43901,
-  "seconds": 3.3042841670000924,
+  "seconds": 5.5615275419997054,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -18467,7 +18467,7 @@
    "tradHeavy"
   ],
   "engine": "v1",
-  "key": "6e5f14997a72d6d6",
+  "key": "56f4d82bd9189ce4",
   "error": null,
   "metric": 6881721.9637629,
   "ranOut": false,
@@ -18514,7 +18514,7 @@
   "idempotent": null,
   "policyHash": "fd0fe64dd4d4ccda",
   "evaluations": 31234,
-  "seconds": 5.782422708004713,
+  "seconds": 5.049959499999881,
   "contractFailures": [],
   "conversionYears": 10,
   "tvPreTax": 0.1384,
@@ -18985,7 +18985,7 @@
    "tradHeavy"
   ],
   "engine": "v1",
-  "key": "a4a492f4adee75ed",
+  "key": "3f6cfdfab00ec8ab",
   "error": null,
   "metric": 15751.768240708781,
   "ranOut": false,
@@ -19037,7 +19037,7 @@
   "idempotent": null,
   "policyHash": "392317036e19858f",
   "evaluations": 31819,
-  "seconds": 5.538065249999985,
+  "seconds": 7.4342128340000055,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 2.7674,
@@ -19508,7 +19508,7 @@
    "tradHeavy"
   ],
   "engine": "v1",
-  "key": "b0b0f339508f5da5",
+  "key": "a1d8aaf95d3f9094",
   "error": null,
   "metric": 108070.00294862667,
   "ranOut": false,
@@ -19560,7 +19560,7 @@
   "idempotent": null,
   "policyHash": "d8f3801a1cb7fa83",
   "evaluations": 76129,
-  "seconds": 13.290359999999405,
+  "seconds": 15.23427224999998,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -20198,7 +20198,7 @@
    "tradHeavy"
   ],
   "engine": "v1",
-  "key": "192069d6f3f5d6e7",
+  "key": "024ca054cc8b3f71",
   "error": null,
   "metric": 6963512.602124211,
   "ranOut": false,
@@ -20245,7 +20245,7 @@
   "idempotent": null,
   "policyHash": "9accc4df616bc5fa",
   "evaluations": 191862,
-  "seconds": 28.847840708000003,
+  "seconds": 33.48383362499997,
   "contractFailures": [],
   "conversionYears": 30,
   "tvPreTax": 3.5,
@@ -20716,7 +20716,7 @@
    "tradHeavy"
   ],
   "engine": "v1",
-  "key": "6f78f7f1fab4fa95",
+  "key": "2e8378bce02e32dd",
   "error": null,
   "metric": 28505.60353521831,
   "ranOut": false,
@@ -20768,7 +20768,7 @@
   "idempotent": null,
   "policyHash": "c7c3fc524cecb403",
   "evaluations": 305556,
-  "seconds": 53.75368929199875,
+  "seconds": 65.49254908300004,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -21241,7 +21241,7 @@
    "tradHeavy"
   ],
   "engine": "v1",
-  "key": "eec1cb8b6a8dd9cb",
+  "key": "24d2cae2220313e2",
   "error": null,
   "metric": 503472.0082775706,
   "ranOut": false,
@@ -21293,7 +21293,7 @@
   "idempotent": null,
   "policyHash": "a8528c6f31c8ae2d",
   "evaluations": 715488,
-  "seconds": 117.31494845799998,
+  "seconds": 167.310058375,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -21931,7 +21931,7 @@
    "CA"
   ],
   "engine": "v1",
-  "key": "8b7d0dc76c6f3c6d",
+  "key": "bbd11d254d0b2a88",
   "error": null,
   "metric": 6122142.745343928,
   "ranOut": false,
@@ -21978,7 +21978,7 @@
   "idempotent": null,
   "policyHash": "a883b6dfe7e6bfa5",
   "evaluations": 44033,
-  "seconds": 5.6363898330004885,
+  "seconds": 7.067074040999636,
   "contractFailures": [],
   "conversionYears": 6,
   "tvPreTax": 1.8746,
@@ -22449,7 +22449,7 @@
    "CA"
   ],
   "engine": "v1",
-  "key": "96b10a47b351918e",
+  "key": "6b22c36ac5dbea57",
   "error": null,
   "metric": 10339.66719668655,
   "ranOut": false,
@@ -22501,7 +22501,7 @@
   "idempotent": null,
   "policyHash": "291340714cc17448",
   "evaluations": 44178,
-  "seconds": 7.89464862500038,
+  "seconds": 13.534271417000332,
   "contractFailures": [],
   "conversionYears": 6,
   "tvPreTax": 4.965330952380953,
@@ -22972,7 +22972,7 @@
    "CA"
   ],
   "engine": "v1",
-  "key": "fd571a9c0bf51d03",
+  "key": "4be4b1099d74936c",
   "error": null,
   "metric": 535062.393870365,
   "ranOut": false,
@@ -23024,7 +23024,7 @@
   "idempotent": null,
   "policyHash": "e6ce769e3050c420",
   "evaluations": 92983,
-  "seconds": 13.903500792004168,
+  "seconds": 18.99345941600017,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 3.4250000000000007,
@@ -23630,7 +23630,7 @@
    "CA"
   ],
   "engine": "v1",
-  "key": "d24dcd3462eefe5a",
+  "key": "3ab07a9c5400df6d",
   "error": null,
   "metric": 6137467.872704008,
   "ranOut": false,
@@ -23677,7 +23677,7 @@
   "idempotent": null,
   "policyHash": "80966bd2e206a014",
   "evaluations": 184547,
-  "seconds": 22.30814237499982,
+  "seconds": 33.96631129200006,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 5.599600000000001,
@@ -24148,7 +24148,7 @@
    "CA"
   ],
   "engine": "v1",
-  "key": "bb861fdb5c31c882",
+  "key": "0a2db56b92bdbcc2",
   "error": null,
   "metric": 23679.62099464706,
   "ranOut": false,
@@ -24200,7 +24200,7 @@
   "idempotent": null,
   "policyHash": "896f9f5fe86afce2",
   "evaluations": 286910,
-  "seconds": 49.73005029200017,
+  "seconds": 58.19003049999999,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -24673,7 +24673,7 @@
    "CA"
   ],
   "engine": "v1",
-  "key": "bd3734536d5b08bd",
+  "key": "58a6407ef165a1e0",
   "error": null,
   "metric": 661719.372786047,
   "ranOut": false,
@@ -24725,7 +24725,7 @@
   "idempotent": null,
   "policyHash": "5bfa7f03a47994b7",
   "evaluations": 491863,
-  "seconds": 72.76769187500003,
+  "seconds": 103.52625566700007,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -25332,7 +25332,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "e029702b94f250ae",
+  "key": "7fa8cd6c717f63ae",
   "error": null,
   "metric": 2825635.7969041397,
   "ranOut": false,
@@ -25379,7 +25379,7 @@
   "idempotent": null,
   "policyHash": "cd16f3c3799a85ca",
   "evaluations": 14816,
-  "seconds": 2.2325942500010134,
+  "seconds": 2.6452553750015797,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.3406000000000002,
@@ -25819,7 +25819,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "99af49cf49da864f",
+  "key": "bbebc7ed598ea62e",
   "error": null,
   "metric": 1075.6881651610302,
   "ranOut": false,
@@ -25871,7 +25871,7 @@
   "idempotent": null,
   "policyHash": "04fe63a73ba37368",
   "evaluations": 35181,
-  "seconds": 5.371239375000121,
+  "seconds": 8.645091749999672,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.0476,
@@ -26311,7 +26311,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "4da69d8fd62821a4",
+  "key": "a4b85afe85943817",
   "error": null,
   "metric": 231052.98294462316,
   "ranOut": false,
@@ -26363,7 +26363,7 @@
   "idempotent": null,
   "policyHash": "880ca05bc64e207b",
   "evaluations": 42420,
-  "seconds": 6.5127870419994,
+  "seconds": 7.931450042000041,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.286583333333333,
@@ -26878,7 +26878,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "594f594ba1bf14bc",
+  "key": "a6bc0a28dade13ec",
   "error": null,
   "metric": 2825635.7969041397,
   "ranOut": false,
@@ -26925,7 +26925,7 @@
   "idempotent": null,
   "policyHash": "cd16f3c3799a85ca",
   "evaluations": 169714,
-  "seconds": 22.536936000000686,
+  "seconds": 39.41584970899951,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.3406000000000002,
@@ -27365,7 +27365,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "4419b0e7581a6a42",
+  "key": "8c29d411fce6749f",
   "error": null,
   "metric": 11133.321236223077,
   "ranOut": false,
@@ -27417,7 +27417,7 @@
   "idempotent": null,
   "policyHash": "e6a0092827e9d382",
   "evaluations": 247884,
-  "seconds": 35.292815417006615,
+  "seconds": 48.149525625000706,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -27859,7 +27859,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "f16a2045cbbc1ec1",
+  "key": "9ee0fde9c192173b",
   "error": null,
   "metric": 244121.4069557527,
   "ranOut": false,
@@ -27911,7 +27911,7 @@
   "idempotent": null,
   "policyHash": "adc647c26dbfb628",
   "evaluations": 315326,
-  "seconds": 40.90855200000014,
+  "seconds": 57.176994542,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -28429,7 +28429,7 @@
    "pension"
   ],
   "engine": "v1",
-  "key": "3c14870f63dcedfd",
+  "key": "212d24b6e6bc2bca",
   "error": null,
   "metric": 2393164.8958492437,
   "ranOut": false,
@@ -28476,7 +28476,7 @@
   "idempotent": null,
   "policyHash": "2144fa8860785173",
   "evaluations": 17130,
-  "seconds": 2.9911804169993848,
+  "seconds": 4.050850958000054,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2.6180000000000003,
@@ -28947,7 +28947,7 @@
    "pension"
   ],
   "engine": "v1",
-  "key": "4fbe820c13fc56a5",
+  "key": "d6f5b6797377745e",
   "error": null,
   "metric": 6144.65446073502,
   "ranOut": false,
@@ -28999,7 +28999,7 @@
   "idempotent": null,
   "policyHash": "c55dc035d749d81d",
   "evaluations": 31748,
-  "seconds": 5.726102834000019,
+  "seconds": 9.352524040999823,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1.9782428304036457,
@@ -29470,7 +29470,7 @@
    "pension"
   ],
   "engine": "v1",
-  "key": "80d321f18df55aaf",
+  "key": "f0d4cf3997061772",
   "error": null,
   "metric": 157456.222663559,
   "ranOut": false,
@@ -29522,7 +29522,7 @@
   "idempotent": null,
   "policyHash": "4c3ede5fd824238d",
   "evaluations": 45312,
-  "seconds": 8.856451832994818,
+  "seconds": 11.146937041999772,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 4.162852604166668,
@@ -30053,7 +30053,7 @@
    "pension"
   ],
   "engine": "v1",
-  "key": "df6438afb723d42f",
+  "key": "deb163f0fc6dbf9e",
   "error": null,
   "metric": 2393164.8958492437,
   "ranOut": false,
@@ -30100,7 +30100,7 @@
   "idempotent": null,
   "policyHash": "2144fa8860785173",
   "evaluations": 208630,
-  "seconds": 34.05197433400014,
+  "seconds": 59.4186314170002,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2.6180000000000003,
@@ -30571,7 +30571,7 @@
    "pension"
   ],
   "engine": "v1",
-  "key": "306d7c2105dd1cb6",
+  "key": "882e73ac1d0e00eb",
   "error": null,
   "metric": 6505.205292779278,
   "ranOut": false,
@@ -30623,7 +30623,7 @@
   "idempotent": null,
   "policyHash": "1a6f454b5f5d67c8",
   "evaluations": 219765,
-  "seconds": 36.81722137499973,
+  "seconds": 46.45800841699913,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -31096,7 +31096,7 @@
    "pension"
   ],
   "engine": "v1",
-  "key": "a32fadfcaed0c82e",
+  "key": "000fbbd85077c100",
   "error": null,
   "metric": 159342.38075174743,
   "ranOut": false,
@@ -31148,7 +31148,7 @@
   "idempotent": null,
   "policyHash": "08a38e4a2f4cdd5b",
   "evaluations": 312930,
-  "seconds": 52.11602941699978,
+  "seconds": 90.00636262500007,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -31680,7 +31680,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "91ae9c0ecd68c4e6",
+  "key": "490a09bd9b391882",
   "error": null,
   "metric": 11404106.574902682,
   "ranOut": false,
@@ -31727,7 +31727,7 @@
   "idempotent": null,
   "policyHash": "b442d682c1996971",
   "evaluations": 24179,
-  "seconds": 4.677683416001499,
+  "seconds": 6.3868910830002275,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1.75,
@@ -32317,7 +32317,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "edc78729bd7aa4c6",
+  "key": "9a27962b42ac625f",
   "error": null,
   "metric": 48418.928484910546,
   "ranOut": false,
@@ -32369,7 +32369,7 @@
   "idempotent": null,
   "policyHash": "64e01d5a9236a689",
   "evaluations": 41213,
-  "seconds": 7.530121749999933,
+  "seconds": 11.09338595799997,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.475658984375,
@@ -32959,7 +32959,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "e8905a2bba55d350",
+  "key": "0d87598ff4cd55bc",
   "error": null,
   "metric": 7236671.606472984,
   "ranOut": false,
@@ -33006,7 +33006,7 @@
   "idempotent": null,
   "policyHash": "29e6d00b4daddf91",
   "evaluations": 62923,
-  "seconds": 13.395766958000138,
+  "seconds": 15.89031158400001,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 4.0984,
@@ -33686,7 +33686,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "3771f5a2a9fd47a9",
+  "key": "9251feea1416f82c",
   "error": null,
   "metric": 11592064.570419017,
   "ranOut": false,
@@ -33733,7 +33733,7 @@
   "idempotent": null,
   "policyHash": "b816f273b7ee4799",
   "evaluations": 303483,
-  "seconds": 55.55894649999985,
+  "seconds": 79.27109387499979,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -34325,7 +34325,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "ce984b732891fea8",
+  "key": "07f91eb3abf0c681",
   "error": null,
   "metric": 55939.732669024896,
   "ranOut": false,
@@ -34377,7 +34377,7 @@
   "idempotent": null,
   "policyHash": "a9d400ee357ea8c2",
   "evaluations": 292930,
-  "seconds": 67.29835408300161,
+  "seconds": 67.1268131249994,
   "contractFailures": [
    "round-trip",
    "round-trip-conversion"
@@ -34970,7 +34970,7 @@
    "couple"
   ],
   "engine": "v1",
-  "key": "3eed706701c53d3b",
+  "key": "62f798434b90a756",
   "error": null,
   "metric": 7984993.032000073,
   "ranOut": false,
@@ -35017,7 +35017,7 @@
   "idempotent": null,
   "policyHash": "4b2789a06388213f",
   "evaluations": 526143,
-  "seconds": 92.82635458300007,
+  "seconds": 132.0848369160001,
   "contractFailures": [
    "round-trip-conversion",
    "pre-59-pre-tax"
@@ -35700,7 +35700,7 @@
    "wideGap"
   ],
   "engine": "v1",
-  "key": "6043fcfed93a7351",
+  "key": "4e28bb910f9dcb5c",
   "error": null,
   "metric": 1314765.9112574377,
   "ranOut": false,
@@ -35747,7 +35747,7 @@
   "idempotent": null,
   "policyHash": "805514353e402230",
   "evaluations": 14906,
-  "seconds": 2.310664667000063,
+  "seconds": 2.9845123340003195,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2.7929999999999993,
@@ -36157,7 +36157,7 @@
    "wideGap"
   ],
   "engine": "v1",
-  "key": "bc8f42e3db754a80",
+  "key": "941611f92ac38d3b",
   "error": null,
   "metric": 13461.302804433335,
   "ranOut": false,
@@ -36209,7 +36209,7 @@
   "idempotent": null,
   "policyHash": "41893e3cdadf793e",
   "evaluations": 27673,
-  "seconds": 4.258347666000016,
+  "seconds": 6.874394458999857,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.6714,
@@ -36619,7 +36619,7 @@
    "wideGap"
   ],
   "engine": "v1",
-  "key": "750d65a882df4f9f",
+  "key": "38bbbf3e836a3b24",
   "error": null,
   "metric": 916586.7641799715,
   "ranOut": false,
@@ -36666,7 +36666,7 @@
   "idempotent": null,
   "policyHash": "b168eff2ff701edf",
   "evaluations": 54012,
-  "seconds": 9.847228291004896,
+  "seconds": 12.229822707999498,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2.6517999999999997,
@@ -37181,7 +37181,7 @@
    "wideGap"
   ],
   "engine": "v1",
-  "key": "70baf43cdcfa9e9c",
+  "key": "7972c2b1fd8c8259",
   "error": null,
   "metric": 1390728.277469715,
   "ranOut": false,
@@ -37228,7 +37228,7 @@
   "idempotent": null,
   "policyHash": "4e1f60a43ca8aff3",
   "evaluations": 182865,
-  "seconds": 23.42158370799944,
+  "seconds": 37.13403262500011,
   "contractFailures": [],
   "conversionYears": 13,
   "tvPreTax": 2.8845948183575127,
@@ -37638,7 +37638,7 @@
    "wideGap"
   ],
   "engine": "v1",
-  "key": "d8aa072981211c4f",
+  "key": "6e5ab1de64cfcab2",
   "error": null,
   "metric": 13953.988766247367,
   "ranOut": false,
@@ -37690,7 +37690,7 @@
   "idempotent": null,
   "policyHash": "07657c191f2358a2",
   "evaluations": 186389,
-  "seconds": 1014.9604997920003,
+  "seconds": 34.818351792,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -38102,7 +38102,7 @@
    "wideGap"
   ],
   "engine": "v1",
-  "key": "4c5ab9f0f91d1c2d",
+  "key": "828d4bd01c94e08e",
   "error": null,
   "metric": 1315296.5676428692,
   "ranOut": false,
@@ -38149,7 +38149,7 @@
   "idempotent": null,
   "policyHash": "4b99718f5b36c48e",
   "evaluations": 336096,
-  "seconds": 38.12071341600013,
+  "seconds": 67.06307799999975,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -38666,7 +38666,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "2657098c78f56106",
+  "key": "b1b0b2e0888cf05f",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -38708,11 +38708,12 @@
     "ranOut": true
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "954f34449b871459",
   "evaluations": 9653,
-  "seconds": 2.8851848340001887,
+  "seconds": 1.5037447500005365,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -39092,7 +39093,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "5d4757056ec2800d",
+  "key": "ce189fc12c866484",
   "error": null,
   "metric": 187.65762561314992,
   "ranOut": false,
@@ -39139,11 +39140,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "1db134ea7b8c3f85",
   "evaluations": 22957,
-  "seconds": 7.355339667000808,
+  "seconds": 4.3407575409999115,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1.75,
@@ -39523,7 +39525,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "0b4b3baef800a1d2",
+  "key": "d3a09fb1e04e1364",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -39546,7 +39548,7 @@
     "feasible": false,
     "endValue": null
    },
-   "evaluations": 7132
+   "evaluations": 7144
   },
   "stability": {
    "spend×0.995": {
@@ -39570,11 +39572,12 @@
     "ranOut": true
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "c872dbc559cf54ff",
   "evaluations": 5474,
-  "seconds": 1.6480060419999063,
+  "seconds": 0.8968245419990272,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1,
@@ -39954,7 +39957,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "674fcda1b84a4f08",
+  "key": "0ffa65566b83f88f",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -39996,11 +39999,12 @@
     "ranOut": true
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "bc62d0f803d72dd7",
   "evaluations": 83214,
-  "seconds": 20.852318458999974,
+  "seconds": 13.0621379170008,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -40380,7 +40384,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "bb43aebad6de30f9",
+  "key": "ca51ff6347bb2b05",
   "error": null,
   "metric": 992.7751974341264,
   "ranOut": false,
@@ -40390,10 +40394,10 @@
   "legacyTarget": 0,
   "verify": {
    "baseScore": 992.7751974341264,
-   "auditScore": 1076.5541900119624,
-   "perturbScore": 1093.061139896328,
-   "gap": 100.28594246220166,
-   "gapPct": 10.1015761394317,
+   "auditScore": 992.7751974341264,
+   "perturbScore": null,
+   "gap": 0,
+   "gapPct": 0,
    "floorScore": null,
    "floorMargin": null,
    "inversionsBefore": 23,
@@ -40403,7 +40407,7 @@
     "feasible": false,
     "endValue": 0
    },
-   "evaluations": 74691
+   "evaluations": 60383
   },
   "stability": {
    "spend×0.995": {
@@ -40427,11 +40431,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "fbefdba8fef07ac0",
   "evaluations": 197417,
-  "seconds": 44.50988124999963,
+  "seconds": 24.951494209000842,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -40813,7 +40818,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "f131d9156f1b7845",
+  "key": "d98e463410efce37",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -40836,7 +40841,7 @@
     "feasible": false,
     "endValue": null
    },
-   "evaluations": 24447
+   "evaluations": 24459
   },
   "stability": {
    "spend×0.995": {
@@ -40860,11 +40865,12 @@
     "ranOut": true
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "6c0bd28a77167e7c",
   "evaluations": 35228,
-  "seconds": 9.647860582999884,
+  "seconds": 5.63635295900004,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1,
@@ -41244,7 +41250,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "42a6a863ab6d11ac",
+  "key": "a430dcc7964d5536",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -41262,7 +41268,7 @@
    "floorMargin": null,
    "inversionsBefore": 0,
    "inversionsAfter": 0,
-   "evaluations": 5353
+   "evaluations": 5348
   },
   "stability": {
    "spend×0.995": {
@@ -41286,11 +41292,12 @@
     "ranOut": true
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "aeaf9f9b19e3906c",
   "evaluations": 10457,
-  "seconds": 3.049774292000104,
+  "seconds": 1.6896089579998514,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -41685,7 +41692,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "9424b2ce327cf199",
+  "key": "2dee8b5a357b8698",
   "error": null,
   "metric": 492.31753846329286,
   "ranOut": false,
@@ -41708,7 +41715,7 @@
     "feasible": false,
     "endValue": 0
    },
-   "evaluations": 22043
+   "evaluations": 22038
   },
   "stability": {
    "spend×0.995": {
@@ -41732,11 +41739,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "16ab59e3f5d616cf",
   "evaluations": 25095,
-  "seconds": 7.599351417000405,
+  "seconds": 4.367356082999613,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1.8054000000000001,
@@ -42138,7 +42146,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "0a5e129cccaa734c",
+  "key": "207d48cde83eb7f5",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -42185,7 +42193,7 @@
   "idempotent": null,
   "policyHash": "928ccecaaeddbac9",
   "evaluations": 41321,
-  "seconds": 5.915249209001661,
+  "seconds": 12.78875445799902,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -42889,7 +42897,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "7da57863f063569c",
+  "key": "9a2299336e4f9e04",
   "error": null,
   "metric": 699.2865858526638,
   "ranOut": false,
@@ -42941,7 +42949,7 @@
   "idempotent": null,
   "policyHash": "4ea43f11236e48fe",
   "evaluations": 42498,
-  "seconds": 526.9895035839975,
+  "seconds": 14.99694366700016,
   "contractFailures": [],
   "conversionYears": 12,
   "tvPreTax": 2.0536,
@@ -43643,7 +43651,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "ea88fadc0200725c",
+  "key": "5eb7052da16d5b2c",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -43695,7 +43703,7 @@
   "idempotent": null,
   "policyHash": "ef4eb5145560d59e",
   "evaluations": 10262,
-  "seconds": 1.7690179169997573,
+  "seconds": 2.1947192500010133,
   "contractFailures": [],
   "conversionYears": 6,
   "tvPreTax": 1,
@@ -44397,7 +44405,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "f520e71e2e7f8f77",
+  "key": "fa3f663cf4013f02",
   "error": null,
   "metric": 5921831.765891509,
   "ranOut": false,
@@ -44444,7 +44452,7 @@
   "idempotent": null,
   "policyHash": "d88049a5fa015d0b",
   "evaluations": 345106,
-  "seconds": 59.55743491700012,
+  "seconds": 85.30965524999984,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -45073,7 +45081,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "26172538a382c096",
+  "key": "1f37534d6f0ee190",
   "error": null,
   "metric": 509212.09254996607,
   "ranOut": false,
@@ -45125,7 +45133,7 @@
   "idempotent": null,
   "policyHash": "46924389dbf8ef75",
   "evaluations": 361364,
-  "seconds": 53.55356158300024,
+  "seconds": 119.14570962500014,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -45754,7 +45762,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "232d11817402b960",
+  "key": "c2a036a699e33cea",
   "error": null,
   "metric": 3058646.9666394764,
   "ranOut": false,
@@ -45801,7 +45809,7 @@
   "idempotent": null,
   "policyHash": "7ca702941c991ba0",
   "evaluations": 460128,
-  "seconds": 86.08446233300026,
+  "seconds": 145.3556217919998,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -46505,7 +46513,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "467b07d4956bb0b6",
+  "key": "009b81ff85773440",
   "error": null,
   "metric": 7760571.342951296,
   "ranOut": false,
@@ -46552,7 +46560,7 @@
   "idempotent": null,
   "policyHash": "5ea46fba9f6fa227",
   "evaluations": 161763,
-  "seconds": 26.002281875000335,
+  "seconds": 55.077633541001006,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -47181,7 +47189,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "7c81bec4202c3a65",
+  "key": "5e38cc89a23f8fba",
   "error": null,
   "metric": 523934.9621710783,
   "ranOut": false,
@@ -47233,7 +47241,7 @@
   "idempotent": null,
   "policyHash": "fcc0b8a6fbfdd4dd",
   "evaluations": 294630,
-  "seconds": 53.41424287499953,
+  "seconds": 75.98865445800125,
   "contractFailures": [
    "round-trip-conversion",
    "pre-59-pre-tax"
@@ -47863,7 +47871,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "d5f6b5ce88c08278",
+  "key": "ceb58aedfacd3b7e",
   "error": null,
   "metric": 4989975.80115774,
   "ranOut": false,
@@ -47910,7 +47918,7 @@
   "idempotent": null,
   "policyHash": "39989132d5567c12",
   "evaluations": 166571,
-  "seconds": 26.017555374994874,
+  "seconds": 48.98753737500124,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -48614,7 +48622,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "3735a7072a1e8c2b",
+  "key": "847423cef295bff3",
   "error": null,
   "metric": 1145534.4728012849,
   "ranOut": false,
@@ -48661,7 +48669,7 @@
   "idempotent": null,
   "policyHash": "af561a1f0fae2f50",
   "evaluations": 298110,
-  "seconds": 25.8885482499972,
+  "seconds": 68.87210854200087,
   "contractFailures": [],
   "conversionYears": 22,
   "tvPreTax": 2.4423480817606316,
@@ -49213,7 +49221,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "8c7f1dce82c9cb53",
+  "key": "ecc0d1d2d1655d29",
   "error": null,
   "metric": 10474.260254052642,
   "ranOut": false,
@@ -49265,7 +49273,7 @@
   "idempotent": null,
   "policyHash": "e7235aed018e754a",
   "evaluations": 280852,
-  "seconds": 34.20667766600102,
+  "seconds": 52.92514954200014,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -49819,7 +49827,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "4f0e8b9d67e33677",
+  "key": "8bd732e57cb5b418",
   "error": null,
   "metric": 533186.73939679,
   "ranOut": false,
@@ -49866,7 +49874,7 @@
   "idempotent": null,
   "policyHash": "8028fe71d900373b",
   "evaluations": 400904,
-  "seconds": 48.80866466700286,
+  "seconds": 80.66629591700062,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -50495,7 +50503,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "db67f9636f014eb2",
+  "key": "71e0afeef6ebece6",
   "error": null,
   "metric": 2034702.4856796542,
   "ranOut": false,
@@ -50542,7 +50550,7 @@
   "idempotent": null,
   "policyHash": "65333d762b4a7ce9",
   "evaluations": 240311,
-  "seconds": 35.310014999999666,
+  "seconds": 66.32858012500033,
   "contractFailures": [],
   "conversionYears": 12,
   "tvPreTax": 3.3306276733086357,
@@ -51094,7 +51102,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "4f90f31bf9e14376",
+  "key": "bb4f771339b41ed1",
   "error": null,
   "metric": 3435.809009424229,
   "ranOut": false,
@@ -51146,7 +51154,7 @@
   "idempotent": null,
   "policyHash": "2d10d25fc0393264",
   "evaluations": 261732,
-  "seconds": 31.175677124999464,
+  "seconds": 55.76368066699989,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -51700,7 +51708,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "a64ab55666ecbcb9",
+  "key": "23d29aa17e49ffa8",
   "error": null,
   "metric": 1017082.2280280442,
   "ranOut": false,
@@ -51747,7 +51755,7 @@
   "idempotent": null,
   "policyHash": "0b2bedce22b20693",
   "evaluations": 421340,
-  "seconds": 55.54499216699973,
+  "seconds": 80.53412920800038,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -52376,7 +52384,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "b8876434ca208328",
+  "key": "ce65a7eed732aad1",
   "error": null,
   "metric": 1990512.6719692955,
   "ranOut": false,
@@ -52423,7 +52431,7 @@
   "idempotent": null,
   "policyHash": "aff8b6b0f62c2315",
   "evaluations": 42283,
-  "seconds": 6.00606895800028,
+  "seconds": 9.247056083000265,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 2.3322,
@@ -52900,7 +52908,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "ec3fc1912b63674d",
+  "key": "83e856b586f56500",
   "error": null,
   "metric": 503663.0071174694,
   "ranOut": false,
@@ -52952,7 +52960,7 @@
   "idempotent": null,
   "policyHash": "4f0dab3ced9764f6",
   "evaluations": 37661,
-  "seconds": 6.389992334000766,
+  "seconds": 8.153067750000394,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 1.6024,
@@ -53429,7 +53437,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "a105e90143907a3d",
+  "key": "99c1149a4ab3901b",
   "error": null,
   "metric": 954627.2716097026,
   "ranOut": false,
@@ -53476,7 +53484,7 @@
   "idempotent": null,
   "policyHash": "642b49d794081d36",
   "evaluations": 40367,
-  "seconds": 4.976944374999963,
+  "seconds": 8.960081415999682,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 2.1128,
@@ -54028,7 +54036,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "155d39c6f1706e8b",
+  "key": "98923f1f7602d83b",
   "error": null,
   "metric": 1636119.4174847917,
   "ranOut": false,
@@ -54075,7 +54083,7 @@
   "idempotent": null,
   "policyHash": "73c46c2e98a94e78",
   "evaluations": 48679,
-  "seconds": 6.20550625000149,
+  "seconds": 8.666447292000056,
   "contractFailures": [],
   "conversionYears": 13,
   "tvPreTax": 2,
@@ -54627,7 +54635,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "bc95f78acd219837",
+  "key": "3ab8b7782b615da4",
   "error": null,
   "metric": 506917.82915545907,
   "ranOut": false,
@@ -54679,7 +54687,7 @@
   "idempotent": null,
   "policyHash": "23a5504764057f70",
   "evaluations": 34109,
-  "seconds": 5.809230957999826,
+  "seconds": 6.781262499999255,
   "contractFailures": [],
   "conversionYears": 14,
   "tvPreTax": 0.25,
@@ -55231,7 +55239,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "2e7456a118b79f88",
+  "key": "066e971f9d3dd866",
   "error": null,
   "metric": 583369.6825669372,
   "ranOut": false,
@@ -55278,7 +55286,7 @@
   "idempotent": null,
   "policyHash": "bad3d8484c26872e",
   "evaluations": 60248,
-  "seconds": 7.117131500000134,
+  "seconds": 10.907120540999808,
   "contractFailures": [],
   "conversionYears": 11,
   "tvPreTax": 1.8804,
@@ -55905,7 +55913,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "afc2c1a758552f1d",
+  "key": "94f6825a4312d217",
   "error": null,
   "metric": 3654091.040372285,
   "ranOut": false,
@@ -55952,7 +55960,7 @@
   "idempotent": null,
   "policyHash": "7debed27bb542915",
   "evaluations": 243885,
-  "seconds": 22.694105208000167,
+  "seconds": 33.40093762500025,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1.5254345572069201,
@@ -56429,7 +56437,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "ffba7cdbc70b4b55",
+  "key": "fdc5c94735338073",
   "error": null,
   "metric": 513333.43893347157,
   "ranOut": false,
@@ -56481,7 +56489,7 @@
   "idempotent": null,
   "policyHash": "6346c3bb82b89285",
   "evaluations": 214212,
-  "seconds": 18.631975874997675,
+  "seconds": 44.40319708400033,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -56960,7 +56968,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "e3a0abd0b29405e9",
+  "key": "770d2bf5c11becde",
   "error": null,
   "metric": 1568569.6263887237,
   "ranOut": false,
@@ -57007,7 +57015,7 @@
   "idempotent": null,
   "policyHash": "1c7e2155cdda6aee",
   "evaluations": 324811,
-  "seconds": 1040.6165040000008,
+  "seconds": 41.853675292000176,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -57561,7 +57569,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "ace85c3578ed2b0d",
+  "key": "eca6af5aac88bf63",
   "error": null,
   "metric": 2245485.2142409165,
   "ranOut": false,
@@ -57603,11 +57611,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "c141bd052e422b8f",
   "evaluations": 47940,
-  "seconds": 8.693063041001558,
+  "seconds": 8.703941333000548,
   "contractFailures": [],
   "conversionYears": 8,
   "tvPreTax": 0.9436,
@@ -58069,7 +58078,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "f6feec6de8f94622",
+  "key": "f8863d05476f027b",
   "error": null,
   "metric": 511372.16590778006,
   "ranOut": false,
@@ -58116,11 +58125,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "1e030b4ab6928dd7",
   "evaluations": 31443,
-  "seconds": 4.298130457997322,
+  "seconds": 4.680889000000432,
   "contractFailures": [],
   "conversionYears": 8,
   "tvPreTax": 1.4134,
@@ -58582,7 +58592,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "ec790f3011d50dc2",
+  "key": "0d6e93b2bd62501f",
   "error": null,
   "metric": 2440559.959542558,
   "ranOut": false,
@@ -58629,7 +58639,7 @@
   "idempotent": null,
   "policyHash": "1eb2e8f6f36adae4",
   "evaluations": 44693,
-  "seconds": 7.036988542000297,
+  "seconds": 10.967747750000097,
   "contractFailures": [],
   "conversionYears": 14,
   "tvPreTax": 0.125,
@@ -59181,7 +59191,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "81539ae19d725f51",
+  "key": "081cc792760908a0",
   "error": null,
   "metric": 509026.01654826594,
   "ranOut": false,
@@ -59233,7 +59243,7 @@
   "idempotent": null,
   "policyHash": "4cbe75e2d59f30fa",
   "evaluations": 58284,
-  "seconds": 10.931454666003585,
+  "seconds": 15.636672999999952,
   "contractFailures": [],
   "conversionYears": 14,
   "tvPreTax": 1.879,
@@ -59785,7 +59795,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "301acfbf5cd73ea9",
+  "key": "6d41352e76125323",
   "error": null,
   "metric": 1408900.1463163865,
   "ranOut": false,
@@ -59832,7 +59842,7 @@
   "idempotent": null,
   "policyHash": "2aedc15b98257588",
   "evaluations": 52202,
-  "seconds": 8.119454167000018,
+  "seconds": 13.673929750000127,
   "contractFailures": [],
   "conversionYears": 10,
   "tvPreTax": 2.5186,
@@ -60459,7 +60469,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "80436ccb0ab5d846",
+  "key": "23481efccca59679",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -60506,7 +60516,7 @@
   "idempotent": null,
   "policyHash": "928ccecaaeddbac9",
   "evaluations": 41321,
-  "seconds": 6.263023583002388,
+  "seconds": 16.86499825000018,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -61210,7 +61220,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "d676c07dba9dbead",
+  "key": "0e6bd5969875df09",
   "error": null,
   "metric": 308141.8273095526,
   "ranOut": false,
@@ -61262,7 +61272,7 @@
   "idempotent": null,
   "policyHash": "864a9eacb7d218a3",
   "evaluations": 37637,
-  "seconds": 4.126213541999925,
+  "seconds": 7.926578459000215,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 1.5,
@@ -61964,7 +61974,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "ae6037fb87493d68",
+  "key": "3db20c84a335d699",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -62016,7 +62026,7 @@
   "idempotent": null,
   "policyHash": "4e305b2689b8254b",
   "evaluations": 10262,
-  "seconds": 1.2037804589997978,
+  "seconds": 1.879262624999974,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -62720,7 +62730,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "25ed2ec742aba349",
+  "key": "cc82aeaf96cb1cba",
   "error": null,
   "metric": 911843.0746739054,
   "ranOut": false,
@@ -62767,7 +62777,7 @@
   "idempotent": null,
   "policyHash": "9df53323f5e5c74b",
   "evaluations": 42318,
-  "seconds": 5.552636375002563,
+  "seconds": 10.540060750000178,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 1.8413,
@@ -63244,7 +63254,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "bfdf57a58d20bec8",
+  "key": "e4b8dc15d0cea68f",
   "error": null,
   "metric": 8593.05494605073,
   "ranOut": false,
@@ -63296,7 +63306,7 @@
   "idempotent": null,
   "policyHash": "503b3c6560fb5293",
   "evaluations": 31684,
-  "seconds": 3.8140918330000715,
+  "seconds": 6.198017082999461,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 1.0568,
@@ -63773,7 +63783,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "5977f6e4034a8258",
+  "key": "74f468239f15c0e2",
   "error": null,
   "metric": 123431.64135654218,
   "ranOut": false,
@@ -63825,7 +63835,7 @@
   "idempotent": null,
   "policyHash": "609ecd18c3917ddb",
   "evaluations": 45379,
-  "seconds": 4.832235582999885,
+  "seconds": 5.364576208001003,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 2.7588000000000004,
@@ -64362,7 +64372,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "65780326c033adc3",
+  "key": "d509b2f11c0aeb9f",
   "error": null,
   "metric": 602094.9087501995,
   "ranOut": false,
@@ -64409,7 +64419,7 @@
   "idempotent": null,
   "policyHash": "06a3f29becfa4999",
   "evaluations": 290560,
-  "seconds": 43.18736899999995,
+  "seconds": 59.069650333999654,
   "contractFailures": [],
   "conversionYears": 25,
   "tvPreTax": 1.7226859022578047,
@@ -64961,7 +64971,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "2287884e6a529073",
+  "key": "fba4d4b24df21fa5",
   "error": null,
   "metric": 7063.712725501249,
   "ranOut": false,
@@ -65013,7 +65023,7 @@
   "idempotent": null,
   "policyHash": "a6564f4ce7e3bb8e",
   "evaluations": 301149,
-  "seconds": 52.10677704200148,
+  "seconds": 68.03673291700147,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -65567,7 +65577,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "cbb54f1276ac7671",
+  "key": "4a9e03e72d7969f3",
   "error": null,
   "metric": 19714.99951281128,
   "ranOut": false,
@@ -65614,7 +65624,7 @@
   "idempotent": null,
   "policyHash": "d213ceeca6372e22",
   "evaluations": 420210,
-  "seconds": 77.54749562499859,
+  "seconds": 100.93789525000005,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -66243,7 +66253,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "e99618270da9e87c",
+  "key": "86f07bb716975ea4",
   "error": null,
   "metric": 515973.15469004284,
   "ranOut": false,
@@ -66285,11 +66295,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "0c7376ead6235bd0",
   "evaluations": 208230,
-  "seconds": 41.45586295799911,
+  "seconds": 27.2401180409994,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0.7706000000000001,
@@ -66721,7 +66732,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "7f6e452833ac02b3",
+  "key": "7e00509bd75e429b",
   "error": null,
   "metric": 505972.40667910775,
   "ranOut": false,
@@ -66731,10 +66742,10 @@
   "legacyTarget": 500000,
   "verify": {
    "baseScore": 505972.40667910775,
-   "auditScore": 507633.2426323756,
-   "perturbScore": 507633.2504910432,
-   "gap": 1660.8438119354541,
-   "gapPct": 0.32824790245701607,
+   "auditScore": 505972.40667910775,
+   "perturbScore": null,
+   "gap": 0,
+   "gapPct": 0,
    "floorScore": 483675.2711036593,
    "floorMargin": -22297.135575448454,
    "inversionsBefore": 26,
@@ -66742,9 +66753,9 @@
    "boundary": {
     "probe": 85799.32492524438,
     "feasible": false,
-    "endValue": 493362.6445745211
+    "endValue": 491845.570101795
    },
-   "evaluations": 61286
+   "evaluations": 59654
   },
   "stability": {
    "spend×0.995": {
@@ -66768,11 +66779,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "783fb8e8c07f89b7",
   "evaluations": 216723,
-  "seconds": 55.611953959000296,
+  "seconds": 29.732760582998395,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -67206,7 +67218,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "d8a15ea719bd4ae4",
+  "key": "8f281e6ce9ed07f5",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -67253,7 +67265,7 @@
   "idempotent": null,
   "policyHash": "206dbfe59ab4ae01",
   "evaluations": 39535,
-  "seconds": 4.883602624999825,
+  "seconds": 6.804992624999955,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -67927,7 +67939,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "b789cec0228894cb",
+  "key": "6ab2590747e5cce0",
   "error": null,
   "metric": 501456.0588732204,
   "ranOut": false,
@@ -67979,7 +67991,7 @@
   "idempotent": null,
   "policyHash": "5df97bd2fd4fc388",
   "evaluations": 41344,
-  "seconds": 5.381250249999575,
+  "seconds": 13.074941375000403,
   "contractFailures": [],
   "conversionYears": 11,
   "tvPreTax": 1.4816,
@@ -68651,7 +68663,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "3198dcfb56177507",
+  "key": "7d05e7138c63037d",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -68703,7 +68715,7 @@
   "idempotent": null,
   "policyHash": "eb408f8bcac1a4c5",
   "evaluations": 9814,
-  "seconds": 1.1100965419998392,
+  "seconds": 1.9071790419993921,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -69377,7 +69389,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "316fb1ce82e677ee",
+  "key": "7b793d35ae3b5ab6",
   "error": null,
   "metric": 1305268.0016422097,
   "ranOut": false,
@@ -69424,7 +69436,7 @@
   "idempotent": null,
   "policyHash": "9564c5b422d46838",
   "evaluations": 36671,
-  "seconds": 5.926281334005297,
+  "seconds": 8.25973995900061,
   "contractFailures": [],
   "conversionYears": 8,
   "tvPreTax": 0.5580705915178572,
@@ -69946,7 +69958,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "b45ce9e38e5d5638",
+  "key": "c80f55b714061167",
   "error": null,
   "metric": 511366.25223918434,
   "ranOut": false,
@@ -69998,7 +70010,7 @@
   "idempotent": null,
   "policyHash": "507ad56007171fc7",
   "evaluations": 29756,
-  "seconds": 2.893521999999881,
+  "seconds": 4.743284666999709,
   "contractFailures": [],
   "conversionYears": 8,
   "tvPreTax": 2.1488,
@@ -70520,7 +70532,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "0fb91c0f9c5ab5fd",
+  "key": "e297c668a22d5e9c",
   "error": null,
   "metric": 694836.2228406679,
   "ranOut": false,
@@ -70567,7 +70579,7 @@
   "idempotent": null,
   "policyHash": "4ee11ff8f32f13a2",
   "evaluations": 40688,
-  "seconds": 4.221508709000424,
+  "seconds": 7.6558720420002935,
   "contractFailures": [],
   "conversionYears": 6,
   "tvPreTax": 3.686313910662596,
@@ -71164,7 +71176,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "3d8974c92ce4e459",
+  "key": "c919a985fd497603",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -71211,7 +71223,7 @@
   "idempotent": null,
   "policyHash": "9fdcd050980956e5",
   "evaluations": 111582,
-  "seconds": 171.57799787499755,
+  "seconds": 28.26487791599985,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -71885,7 +71897,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "b1da125928a3ab9a",
+  "key": "762e07054421a274",
   "error": null,
   "metric": 8216.975354557737,
   "ranOut": false,
@@ -71937,7 +71949,7 @@
   "idempotent": null,
   "policyHash": "9368e2ba6fa34f6f",
   "evaluations": 352647,
-  "seconds": 51.70340504199965,
+  "seconds": 97.31233491600025,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -72611,7 +72623,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "4ef08581eb0cd796",
+  "key": "32f751748caf10be",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -72663,7 +72675,7 @@
   "idempotent": null,
   "policyHash": "a5ff555d0b6bdb94",
   "evaluations": 58352,
-  "seconds": 10.422455874994396,
+  "seconds": 19.536907207999377,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1,
@@ -73335,7 +73347,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "721af64847d91226",
+  "key": "20ecd5e7d49a8adc",
   "error": null,
   "metric": 5198336.594662355,
   "ranOut": false,
@@ -73382,7 +73394,7 @@
   "idempotent": null,
   "policyHash": "c28bfb06361d9fcc",
   "evaluations": 65309,
-  "seconds": 13.869422000000254,
+  "seconds": 17.911182916000485,
   "contractFailures": [],
   "conversionYears": 13,
   "tvPreTax": 2.226,
@@ -73979,7 +73991,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "29c3f4bb7ec02aca",
+  "key": "9be097a6e14889af",
   "error": null,
   "metric": 519479.353141734,
   "ranOut": false,
@@ -74031,7 +74043,7 @@
   "idempotent": null,
   "policyHash": "bbaa36a3bc339c00",
   "evaluations": 57802,
-  "seconds": 13.413926541000604,
+  "seconds": 20.1782827920001,
   "contractFailures": [],
   "conversionYears": 11,
   "tvPreTax": 4.038200000000001,
@@ -74628,7 +74640,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "4a7db87787ee528c",
+  "key": "2cd0195026c32600",
   "error": null,
   "metric": 2314809.337710558,
   "ranOut": false,
@@ -74675,7 +74687,7 @@
   "idempotent": null,
   "policyHash": "9228f37b7207cbf5",
   "evaluations": 69021,
-  "seconds": 10.908405166000128,
+  "seconds": 21.26919841699954,
   "contractFailures": [],
   "conversionYears": 11,
   "tvPreTax": 4.6638,
@@ -75347,7 +75359,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "702b851fa39d3caa",
+  "key": "60aead31da121254",
   "error": null,
   "metric": 1239199.5559081202,
   "ranOut": false,
@@ -75394,7 +75406,7 @@
   "idempotent": null,
   "policyHash": "4c731387fc3e96a0",
   "evaluations": 67303,
-  "seconds": 11.939033416993915,
+  "seconds": 17.80375524999993,
   "contractFailures": [],
   "conversionYears": 19,
   "tvPreTax": 0.9491999999999999,
@@ -75991,7 +76003,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "1fabe149604e4efb",
+  "key": "3a2115617d27a3d5",
   "error": null,
   "metric": 331099.47268400464,
   "ranOut": false,
@@ -76043,7 +76055,7 @@
   "idempotent": null,
   "policyHash": "2fcf448c88b63c5b",
   "evaluations": 55807,
-  "seconds": 7.374896042000037,
+  "seconds": 12.739447792000137,
   "contractFailures": [],
   "conversionYears": 16,
   "tvPreTax": 1.8146999999999998,
@@ -76640,7 +76652,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "12857d9a8cbaa680",
+  "key": "b10c8df2e4fb2bec",
   "error": null,
   "metric": 166866.30313443448,
   "ranOut": false,
@@ -76692,7 +76704,7 @@
   "idempotent": null,
   "policyHash": "bcf958e7255cadff",
   "evaluations": 38190,
-  "seconds": 5.20757774999924,
+  "seconds": 7.456346999999136,
   "contractFailures": [],
   "conversionYears": 15,
   "tvPreTax": 4.0874,
@@ -77319,7 +77331,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "1c17cfbc692d708a",
+  "key": "d1c13d2d090a2058",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -77366,7 +77378,7 @@
   "idempotent": null,
   "policyHash": "e72ca7f4cffb1d2c",
   "evaluations": 93081,
-  "seconds": 10.921921082995832,
+  "seconds": 11.188675000000744,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -77813,7 +77825,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "a6e7b78eb66e19c7",
+  "key": "9a91be7c1475a246",
   "error": null,
   "metric": 510309.20213187346,
   "ranOut": false,
@@ -77865,7 +77877,7 @@
   "idempotent": null,
   "policyHash": "a5fe703eaf75b02b",
   "evaluations": 233266,
-  "seconds": 22.06668608299829,
+  "seconds": 27.714704042000697,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -78314,7 +78326,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "6ad352f062e471f2",
+  "key": "3d936d205f1634c0",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -78366,7 +78378,7 @@
   "idempotent": null,
   "policyHash": "68af8b88e088510e",
   "evaluations": 37706,
-  "seconds": 4.167730584003031,
+  "seconds": 7.379621541000903,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1,
@@ -78806,7 +78818,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "3b393aad3fa342b7",
+  "key": "88f6176993d7d953",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -78824,7 +78836,7 @@
    "floorMargin": null,
    "inversionsBefore": 6,
    "inversionsAfter": 6,
-   "evaluations": 16523
+   "evaluations": 16520
   },
   "stability": {
    "spend×0.995": {
@@ -78848,11 +78860,12 @@
     "ranOut": true
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "ce4b1a4b27722b8f",
   "evaluations": 79335,
-  "seconds": 19.46422041700035,
+  "seconds": 10.196379834000021,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -79247,7 +79260,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "1b8feef33cd991b5",
+  "key": "989743266a36da6d",
   "error": null,
   "metric": 5590.152203685753,
   "ranOut": false,
@@ -79257,20 +79270,20 @@
   "legacyTarget": 0,
   "verify": {
    "baseScore": 5590.152203685319,
-   "auditScore": 8702.08217997602,
-   "perturbScore": 8731.550150039826,
-   "gap": 3141.3979463545065,
-   "gapPct": 56.195213151504774,
+   "auditScore": 5590.152203685319,
+   "perturbScore": null,
+   "gap": 0,
+   "gapPct": 0,
    "floorScore": null,
    "floorMargin": null,
    "inversionsBefore": 24,
-   "inversionsAfter": 17,
+   "inversionsAfter": 24,
    "boundary": {
     "probe": 123242.07499990118,
     "feasible": false,
     "endValue": 0
    },
-   "evaluations": 74232
+   "evaluations": 62833
   },
   "stability": {
    "spend×0.995": {
@@ -79294,11 +79307,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "1a2e0e484a49ea8e",
   "evaluations": 243388,
-  "seconds": 63.841114082999525,
+  "seconds": 36.113974708999976,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -79702,7 +79716,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "da6db70e41745a7a",
+  "key": "244b4f7be38849f0",
   "error": null,
   "metric": 5091279.06893871,
   "ranOut": false,
@@ -79749,7 +79763,7 @@
   "idempotent": null,
   "policyHash": "2656a0701e2b07da",
   "evaluations": 60560,
-  "seconds": 8.383965833999216,
+  "seconds": 11.94804870899953,
   "contractFailures": [],
   "conversionYears": 14,
   "tvPreTax": 2.5,
@@ -80421,7 +80435,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "3492048a83e07c9f",
+  "key": "ccb51312bbc0684f",
   "error": null,
   "metric": 17101.114705140833,
   "ranOut": false,
@@ -80473,7 +80487,7 @@
   "idempotent": null,
   "policyHash": "db545c659d7f8dfc",
   "evaluations": 54847,
-  "seconds": 7.38806983299926,
+  "seconds": 11.384186749999412,
   "contractFailures": [],
   "conversionYears": 19,
   "tvPreTax": 1.9773999999999998,
@@ -81145,7 +81159,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "eb7f2c620a15006c",
+  "key": "a596c3dd02c6d0c8",
   "error": null,
   "metric": 2895100.9666200774,
   "ranOut": false,
@@ -81192,7 +81206,7 @@
   "idempotent": null,
   "policyHash": "599913839b63abce",
   "evaluations": 48933,
-  "seconds": 6.481083833001554,
+  "seconds": 6.446629165999592,
   "contractFailures": [],
   "conversionYears": 12,
   "tvPreTax": 1.75,
@@ -81939,7 +81953,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "ab921ea06c9dafae",
+  "key": "d5ecdf161d4d155f",
   "error": null,
   "metric": 1024007.5580376915,
   "ranOut": false,
@@ -81981,11 +81995,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "609d531bca98f861",
   "evaluations": 227972,
-  "seconds": 57.76795487499982,
+  "seconds": 40.86526879199967,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1.5605000000000002,
@@ -82432,7 +82447,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "9bb9ef60f996c775",
+  "key": "47b504985848bd2d",
   "error": null,
   "metric": 353011.01098883955,
   "ranOut": false,
@@ -82442,20 +82457,20 @@
   "legacyTarget": 350000,
   "verify": {
    "baseScore": 353011.01098883955,
-   "auditScore": 354125.1428104873,
-   "perturbScore": 354161.51134305773,
-   "gap": 1150.5003542181803,
-   "gapPct": 0.3259106142313939,
+   "auditScore": 353011.01098883955,
+   "perturbScore": null,
+   "gap": 0,
+   "gapPct": 0,
    "floorScore": 348248.3780114351,
    "floorMargin": -4762.632977404457,
    "inversionsBefore": 17,
-   "inversionsAfter": 19,
+   "inversionsAfter": 17,
    "boundary": {
     "probe": 79455.41054703882,
     "feasible": false,
-    "endValue": 340116.3990007456
+    "endValue": 338774.11298941914
    },
-   "evaluations": 58617
+   "evaluations": 51901
   },
   "stability": {
    "spend×0.995": {
@@ -82479,11 +82494,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "467f7eabd468ca47",
   "evaluations": 225161,
-  "seconds": 56.696822417000305,
+  "seconds": 33.84299600000028,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -82932,7 +82948,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "f27ce5c75d3d6847",
+  "key": "5a84d411e1de59ab",
   "error": null,
   "metric": 632324.2746040804,
   "ranOut": false,
@@ -82942,15 +82958,15 @@
   "legacyTarget": 350000,
   "verify": {
    "baseScore": 632324.2746040804,
-   "auditScore": 634237.9982579484,
-   "perturbScore": 634240.7510555163,
-   "gap": 1916.4764514359413,
-   "gapPct": 0.30308443442819144,
+   "auditScore": 632324.2746040804,
+   "perturbScore": null,
+   "gap": 0,
+   "gapPct": 0,
    "floorScore": 632342.7230770338,
    "floorMargin": 18.448472953401506,
    "inversionsBefore": 8,
-   "inversionsAfter": 0,
-   "evaluations": 46423
+   "inversionsAfter": 8,
+   "evaluations": 51949
   },
   "stability": {
    "spend×0.995": {
@@ -82974,11 +82990,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "876ea6954598c42e",
   "evaluations": 337336,
-  "seconds": 1925.2583757910002,
+  "seconds": 53.91763904199936,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -83502,7 +83519,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "8b9ac9154a3a4e30",
+  "key": "1f187e7258bfe4ef",
   "error": null,
   "metric": 851000.0000000002,
   "ranOut": false,
@@ -83544,11 +83561,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "4b46d1a694cc0c92",
   "evaluations": 208806,
-  "seconds": 18.921802166998386,
+  "seconds": 18.204121166999453,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1.325,
@@ -83980,7 +83998,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "67754ac4f1604efe",
+  "key": "61faf4dc6508eaf9",
   "error": null,
   "metric": 353082.7967415763,
   "ranOut": false,
@@ -83990,20 +84008,20 @@
   "legacyTarget": 350000,
   "verify": {
    "baseScore": 353082.7967415763,
-   "auditScore": 353666.8419225203,
-   "perturbScore": 353666.97831503284,
-   "gap": 584.1815734565607,
-   "gapPct": 0.16545172374516087,
+   "auditScore": 353082.7967415763,
+   "perturbScore": null,
+   "gap": 0,
+   "gapPct": 0,
    "floorScore": 351130.4079084456,
    "floorMargin": -1952.3888331307098,
    "inversionsBefore": 4,
-   "inversionsAfter": 0,
+   "inversionsAfter": 4,
    "boundary": {
     "probe": 73919.74154388768,
     "feasible": false,
-    "endValue": 340166.9783150327
+    "endValue": 339510.0949085804
    },
-   "evaluations": 49054
+   "evaluations": 47920
   },
   "stability": {
    "spend×0.995": {
@@ -84027,11 +84045,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "ee0a0af1af6936b8",
   "evaluations": 209714,
-  "seconds": 30.669332291999833,
+  "seconds": 20.17088683400024,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -84465,7 +84484,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "2e445af38c87e4a0",
+  "key": "9c253f80c0a6b564",
   "error": null,
   "metric": 207323.72920213355,
   "ranOut": false,
@@ -84507,11 +84526,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "8df8387b0cf4a353",
   "evaluations": 40836,
-  "seconds": 10.557730124999768,
+  "seconds": 5.435286208000034,
   "contractFailures": [],
   "conversionYears": 7,
   "tvPreTax": 3.1563999999999997,
@@ -84943,7 +84963,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "dde01aa3389095d1",
+  "key": "937716b87797db38",
   "error": null,
   "metric": 351423.1849842307,
   "ranOut": false,
@@ -84990,11 +85010,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "6a569d10cf23cae7",
   "evaluations": 24555,
-  "seconds": 5.902559666999616,
+  "seconds": 4.363508083000779,
   "contractFailures": [],
   "conversionYears": 7,
   "tvPreTax": 3,
@@ -85426,7 +85447,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "5a4ab8b7f0058b39",
+  "key": "6a510976d6f0dbfd",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -85473,7 +85494,7 @@
   "idempotent": null,
   "policyHash": "e9181f478f6af584",
   "evaluations": 78146,
-  "seconds": 10.184231541998685,
+  "seconds": 13.216052292000501,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -86072,7 +86093,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "89bed0bbe0c3c78c",
+  "key": "43993ddbbc962774",
   "error": null,
   "metric": 1173.9716618221871,
   "ranOut": false,
@@ -86124,7 +86145,7 @@
   "idempotent": null,
   "policyHash": "d84da533bb689fae",
   "evaluations": 280084,
-  "seconds": 973.209366666995,
+  "seconds": 55.91715779099986,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -86723,7 +86744,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "555577870889ef6c",
+  "key": "efd503489001d26f",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -86775,7 +86796,7 @@
   "idempotent": null,
   "policyHash": "419c2e223e789f9e",
   "evaluations": 30600,
-  "seconds": 3.364532457999885,
+  "seconds": 5.396148667000234,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1,
@@ -87372,7 +87393,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "797f2872d7f6fc30",
+  "key": "b15c35e1c2f471ae",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -87419,7 +87440,7 @@
   "idempotent": null,
   "policyHash": "16f9d0dcab624334",
   "evaluations": 88395,
-  "seconds": 933.5288837920018,
+  "seconds": 15.145597500000148,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -87941,7 +87962,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "d02c7171faada36d",
+  "key": "d54b41e0f9ce20ac",
   "error": null,
   "metric": 207826.3303252203,
   "ranOut": false,
@@ -87993,7 +88014,7 @@
   "idempotent": null,
   "policyHash": "81fdc273d0a3add4",
   "evaluations": 241268,
-  "seconds": 38.07487820800394,
+  "seconds": 46.25434025000036,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -88517,7 +88538,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "b4a21e7d8432ad68",
+  "key": "8a242e93f3847595",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -88569,7 +88590,7 @@
   "idempotent": null,
   "policyHash": "5545cf970d91b6ff",
   "evaluations": 38846,
-  "seconds": 4.562311708999798,
+  "seconds": 8.388987041998655,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1,
@@ -89091,7 +89112,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "681fce2f4e6a4d45",
+  "key": "51fc4a25f53a581b",
   "error": null,
   "metric": 951974.3636804703,
   "ranOut": false,
@@ -89102,14 +89123,14 @@
   "verify": {
    "baseScore": 951974.3636804703,
    "auditScore": 955356.1449767767,
-   "perturbScore": 955355.919216992,
+   "perturbScore": 955338.4068616007,
    "gap": 3381.781296306406,
    "gapPct": 0.35523869395305474,
    "floorScore": 941118.663157861,
    "floorMargin": -10855.700522609288,
    "inversionsBefore": 7,
    "inversionsAfter": 0,
-   "evaluations": 49087
+   "evaluations": 48670
   },
   "stability": {
    "spend×0.995": {
@@ -89133,11 +89154,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "df654f5bab03fcc5",
   "evaluations": 213649,
-  "seconds": 16.738325707998126,
+  "seconds": 31.469575082998723,
   "contractFailures": [],
   "conversionYears": 16,
   "tvPreTax": 0.75,
@@ -89569,7 +89591,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "e1b42c9564443652",
+  "key": "4e45096f95efa559",
   "error": null,
   "metric": 559.2503120554429,
   "ranOut": false,
@@ -89579,20 +89601,20 @@
   "legacyTarget": 0,
   "verify": {
    "baseScore": 559.2503120554429,
-   "auditScore": 1188.830578733563,
-   "perturbScore": 1255.7633139279396,
-   "gap": 696.5130018724967,
-   "gapPct": 124.54405243200756,
+   "auditScore": 559.2503120554429,
+   "perturbScore": null,
+   "gap": 0,
+   "gapPct": 0,
    "floorScore": null,
    "floorMargin": null,
    "inversionsBefore": 18,
-   "inversionsAfter": 21,
+   "inversionsAfter": 18,
    "boundary": {
     "probe": 90306.35577074304,
     "feasible": false,
     "endValue": 0
    },
-   "evaluations": 71977
+   "evaluations": 55069
   },
   "stability": {
    "spend×0.995": {
@@ -89616,11 +89638,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "fd2c58450e381b0e",
   "evaluations": 199601,
-  "seconds": 43.366804416000846,
+  "seconds": 28.53492504100129,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -90054,7 +90077,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "e958f7d7d628cbd4",
+  "key": "c67fb217f0a12491",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -90096,11 +90119,12 @@
     "ranOut": true
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "bd76ddd7b4088b4b",
   "evaluations": 60219,
-  "seconds": 10.808294916000218,
+  "seconds": 9.911534374998883,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -90532,7 +90556,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "f533754f7e07bc82",
+  "key": "e5da694da91b80d2",
   "error": null,
   "metric": 8136.664962699414,
   "ranOut": false,
@@ -90542,20 +90566,20 @@
   "legacyTarget": 0,
   "verify": {
    "baseScore": 8136.664962699414,
-   "auditScore": 10202.991129573595,
-   "perturbScore": 10375.725264281007,
-   "gap": 2239.060301581593,
-   "gapPct": 27.518157769135478,
+   "auditScore": 8136.664962699414,
+   "perturbScore": null,
+   "gap": 0,
+   "gapPct": 0,
    "floorScore": 6556.778341355843,
    "floorMargin": -1579.8866213435713,
    "inversionsBefore": 5,
-   "inversionsAfter": 0,
+   "inversionsAfter": 5,
    "boundary": {
     "probe": 35770.859648195474,
     "feasible": false,
     "endValue": 0
    },
-   "evaluations": 55599
+   "evaluations": 54706
   },
   "stability": {
    "spend×0.995": {
@@ -90579,11 +90603,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "747e77569bd81d02",
   "evaluations": 161207,
-  "seconds": 13.8579779590033,
+  "seconds": 17.46716425000038,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -91017,7 +91042,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "45219b8e53db0ed6",
+  "key": "aa7ae21c72b56d5b",
   "error": null,
   "metric": 4345531.411741101,
   "ranOut": false,
@@ -91064,7 +91089,7 @@
   "idempotent": null,
   "policyHash": "8c86bcf80dcf9e1a",
   "evaluations": 43963,
-  "seconds": 7.45910520799458,
+  "seconds": 11.41340191699937,
   "contractFailures": [],
   "conversionYears": 19,
   "tvPreTax": 3.3493999999999993,
@@ -91661,7 +91686,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "bb69b8f45014c56e",
+  "key": "fbd1f01676a57156",
   "error": null,
   "metric": 397541.28940670757,
   "ranOut": false,
@@ -91713,7 +91738,7 @@
   "idempotent": null,
   "policyHash": "9e92584dff9909c9",
   "evaluations": 37920,
-  "seconds": 7.209973374999594,
+  "seconds": 11.101198667000048,
   "contractFailures": [],
   "conversionYears": 19,
   "tvPreTax": 2.25,
@@ -92310,7 +92335,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "769791b7dc1bb1cc",
+  "key": "94790fd63f931f5e",
   "error": null,
   "metric": 2652543.394258267,
   "ranOut": false,
@@ -92357,7 +92382,7 @@
   "idempotent": null,
   "policyHash": "48b9cffc89c52cde",
   "evaluations": 48786,
-  "seconds": 7.356397082999349,
+  "seconds": 9.396839416000061,
   "contractFailures": [],
   "conversionYears": 19,
   "tvPreTax": 2.8286000000000002,
@@ -93029,7 +93054,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "04aabcba5d1206f3",
+  "key": "774df5c4ad930142",
   "error": null,
   "metric": 1087554.5907768896,
   "ranOut": false,
@@ -93071,11 +93096,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "a398b78e7cc3830a",
   "evaluations": 29667,
-  "seconds": 7.7836117500010875,
+  "seconds": 5.29458429200016,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 1.6134,
@@ -93522,7 +93548,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "db80141d48af8fe5",
+  "key": "4fe60c34a635b505",
   "error": null,
   "metric": 2112.5642361038713,
   "ranOut": false,
@@ -93569,11 +93595,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "61e4c4d8d4a2814e",
   "evaluations": 27680,
-  "seconds": 10.086505625000223,
+  "seconds": 10.171201624998822,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 2.9436,
@@ -94020,7 +94047,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "4bf8c813151cd1ed",
+  "key": "8d9188127f57bdf1",
   "error": null,
   "metric": 542681.6147370876,
   "ranOut": false,
@@ -94038,7 +94065,7 @@
    "floorMargin": -29245.98892644036,
    "inversionsBefore": 5,
    "inversionsAfter": 8,
-   "evaluations": 34323
+   "evaluations": 34329
   },
   "stability": {
    "spend×0.995": {
@@ -94062,11 +94089,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "10f809e4d9cdef8f",
   "evaluations": 35556,
-  "seconds": 6.022619915999472,
+  "seconds": 6.1111652079997585,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 2.7490897942569568,
@@ -94588,7 +94616,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "91fe0be530d970f0",
+  "key": "aed15a90d28affae",
   "error": null,
   "metric": 3223301.9865491316,
   "ranOut": false,
@@ -94599,14 +94627,14 @@
   "verify": {
    "baseScore": 3223301.9865491316,
    "auditScore": 3225763.6367666316,
-   "perturbScore": 3225777.6141402177,
-   "gap": 2475.627591086086,
-   "gapPct": 0.07680408479928043,
+   "perturbScore": 3225768.8896168997,
+   "gap": 2466.9030677680857,
+   "gapPct": 0.07653341443223423,
    "floorScore": 3207192.2273635417,
    "floorMargin": -16109.75918558985,
    "inversionsBefore": 2,
    "inversionsAfter": 0,
-   "evaluations": 48039
+   "evaluations": 47677
   },
   "stability": {
    "spend×0.995": {
@@ -94630,11 +94658,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "8011fcfe82c5dce0",
   "evaluations": 146467,
-  "seconds": 27.533623208999632,
+  "seconds": 18.959638707999606,
   "contractFailures": [],
   "conversionYears": 13,
   "tvPreTax": 0.0027999999999999137,
@@ -95066,7 +95095,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "0f564a5539d6e5fb",
+  "key": "2ec6fae95879e47e",
   "error": null,
   "metric": 352412.6205702127,
   "ranOut": false,
@@ -95076,20 +95105,20 @@
   "legacyTarget": 350000,
   "verify": {
    "baseScore": 352412.62057021284,
-   "auditScore": 354564.6239721611,
-   "perturbScore": 354090.1589364667,
-   "gap": 2152.0034019482555,
-   "gapPct": 0.6106487896109559,
+   "auditScore": 352412.62057021284,
+   "perturbScore": null,
+   "gap": 0,
+   "gapPct": 0,
    "floorScore": 340601.5920953475,
    "floorMargin": -11811.028474865307,
    "inversionsBefore": 17,
-   "inversionsAfter": 21,
+   "inversionsAfter": 17,
    "boundary": {
     "probe": 116351.50383894885,
     "feasible": false,
-    "endValue": 326941.95147204585
+    "endValue": 325650.18388550665
    },
-   "evaluations": 63701
+   "evaluations": 54836
   },
   "stability": {
    "spend×0.995": {
@@ -95113,11 +95142,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "006639a735367985",
   "evaluations": 247957,
-  "seconds": 58.30802970800176,
+  "seconds": 47.49678141599987,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -95551,7 +95581,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "840bed9ee75470f3",
+  "key": "cbffa5c519080cc7",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -95598,7 +95628,7 @@
   "idempotent": null,
   "policyHash": "cad71b7abb2b1ba0",
   "evaluations": 48665,
-  "seconds": 8.724122166999615,
+  "seconds": 13.4850171670001,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -96422,7 +96452,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "5f42b7710a3ed48a",
+  "key": "559ad40c84101dc5",
   "error": null,
   "metric": 13644.244382558401,
   "ranOut": false,
@@ -96474,7 +96504,7 @@
   "idempotent": null,
   "policyHash": "40a046bce4cc56e8",
   "evaluations": 54294,
-  "seconds": 9.237661166999489,
+  "seconds": 14.5451973330006,
   "contractFailures": [],
   "conversionYears": 13,
   "tvPreTax": 2.1094,
@@ -97296,7 +97326,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "118e0f8cbe77af05",
+  "key": "45022b43dae49012",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -97348,7 +97378,7 @@
   "idempotent": null,
   "policyHash": "afa4b77b8d71dfec",
   "evaluations": 12086,
-  "seconds": 1.7557227079942823,
+  "seconds": 7.161089167000726,
   "contractFailures": [],
   "conversionYears": 7,
   "tvPreTax": 1,
@@ -98170,7 +98200,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "478141a0a812ca6f",
+  "key": "d7c2f39f68e9de2a",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -98217,7 +98247,7 @@
   "idempotent": null,
   "policyHash": "8cd92f83ec24895d",
   "evaluations": 117507,
-  "seconds": 19.327715541005134,
+  "seconds": 48.22753408399969,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -99041,7 +99071,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "571e1fcf3fad3896",
+  "key": "a9cb15c6c776e2ab",
   "error": null,
   "metric": 22427.197825217103,
   "ranOut": false,
@@ -99093,7 +99123,7 @@
   "idempotent": null,
   "policyHash": "6c35dedad530fe5b",
   "evaluations": 527507,
-  "seconds": 2030.051864374999,
+  "seconds": 143.7152638340001,
   "contractFailures": [
    "round-trip-conversion",
    "pre-59-pre-tax"
@@ -99918,7 +99948,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "4d399eaccf1a0a32",
+  "key": "d83c622bd907982c",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -99970,7 +100000,7 @@
   "idempotent": null,
   "policyHash": "06eb6c28559695ba",
   "evaluations": 52802,
-  "seconds": 11.695384707994759,
+  "seconds": 13.87297974999994,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1,
@@ -100792,7 +100822,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "1edced398795e46b",
+  "key": "c5d0dfdd90d1db0d",
   "error": null,
   "metric": 591127.449313365,
   "ranOut": false,
@@ -100839,7 +100869,7 @@
   "idempotent": null,
   "policyHash": "3c6c45ae44e88cb2",
   "evaluations": 72723,
-  "seconds": 11.805017833000049,
+  "seconds": 18.637167582999915,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 0.7498,
@@ -101436,7 +101466,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "b46ccecb2beda735",
+  "key": "2a153e82f90507dd",
   "error": null,
   "metric": 506786.87089140655,
   "ranOut": false,
@@ -101488,7 +101518,7 @@
   "idempotent": null,
   "policyHash": "feef26438420bdc8",
   "evaluations": 46562,
-  "seconds": 8.977844500005245,
+  "seconds": 13.379369374999776,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 0.7052,
@@ -102085,7 +102115,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "941e83e02693834f",
+  "key": "a3f7bb80bb9c4785",
   "error": null,
   "metric": 142054.66482523267,
   "ranOut": false,
@@ -102137,7 +102167,7 @@
   "idempotent": null,
   "policyHash": "85247753a57fe0d5",
   "evaluations": 38826,
-  "seconds": 5.983855124999769,
+  "seconds": 9.137055417000315,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 1.4530517463772612,
@@ -102764,7 +102794,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "546413bbce2a3975",
+  "key": "9b792ff0549a55a4",
   "error": null,
   "metric": 621249.0104324681,
   "ranOut": false,
@@ -102811,7 +102841,7 @@
   "idempotent": null,
   "policyHash": "7deaa1e1d2bc1a4f",
   "evaluations": 76956,
-  "seconds": 11.023164749999996,
+  "seconds": 16.640108541999943,
   "contractFailures": [],
   "conversionYears": 15,
   "tvPreTax": 1.75,
@@ -103558,7 +103588,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "bd2265f7208f07cb",
+  "key": "75611744ea2a2ee9",
   "error": null,
   "metric": 501085.3591880703,
   "ranOut": false,
@@ -103610,7 +103640,7 @@
   "idempotent": null,
   "policyHash": "b624258ca1ad724a",
   "evaluations": 59711,
-  "seconds": 8.334645499999635,
+  "seconds": 15.625273250000552,
   "contractFailures": [],
   "conversionYears": 15,
   "tvPreTax": 1.225,
@@ -104357,7 +104387,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "d7f921900e32c16e",
+  "key": "2bb75dc4eb8e21fd",
   "error": null,
   "metric": 99890.54098915149,
   "ranOut": false,
@@ -104409,7 +104439,7 @@
   "idempotent": null,
   "policyHash": "ee2271383711e9f8",
   "evaluations": 44929,
-  "seconds": 6.731865957999602,
+  "seconds": 9.760065541999415,
   "contractFailures": [],
   "conversionYears": 13,
   "tvPreTax": 2.461599999999999,
@@ -105186,7 +105216,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "a9f56b3cc287ff25",
+  "key": "b2af05077e2e2b87",
   "error": null,
   "metric": 4573320.928216127,
   "ranOut": false,
@@ -105233,7 +105263,7 @@
   "idempotent": null,
   "policyHash": "4fab06248329da01",
   "evaluations": 57561,
-  "seconds": 9.342397250004113,
+  "seconds": 13.254987708999776,
   "contractFailures": [],
   "conversionYears": 8,
   "tvPreTax": 1,
@@ -105815,7 +105845,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "8cb3760c222e1d46",
+  "key": "2326e2091419557f",
   "error": null,
   "metric": 508947.84841761616,
   "ranOut": false,
@@ -105867,7 +105897,7 @@
   "idempotent": null,
   "policyHash": "d034dced4b772a60",
   "evaluations": 57149,
-  "seconds": 9.70481216700375,
+  "seconds": 11.987114750000183,
   "contractFailures": [],
   "conversionYears": 8,
   "tvPreTax": 0.5291720218289978,
@@ -106449,7 +106479,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "c28849e7b534de15",
+  "key": "efe752889a0b7d2a",
   "error": null,
   "metric": 1217572.5428847885,
   "ranOut": false,
@@ -106496,7 +106526,7 @@
   "idempotent": null,
   "policyHash": "ce9955bebc68ecc0",
   "evaluations": 232607,
-  "seconds": 34.09842629200034,
+  "seconds": 50.319901334000754,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1,
@@ -107078,7 +107108,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "545c4ebb4358567a",
+  "key": "e1b1bd5f08c2c897",
   "error": null,
   "metric": 11802.429668390521,
   "ranOut": false,
@@ -107130,7 +107160,7 @@
   "idempotent": null,
   "policyHash": "ce2288b7068fb2ef",
   "evaluations": 279516,
-  "seconds": 41.3388907080004,
+  "seconds": 78.51600029199943,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -107714,7 +107744,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "15ee8ff1074d3c38",
+  "key": "94491c8191f3ab70",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -107761,7 +107791,7 @@
   "idempotent": null,
   "policyHash": "6238ef088b685c5f",
   "evaluations": 94047,
-  "seconds": 12.914041749998928,
+  "seconds": 20.017795041000007,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -108510,7 +108540,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "7790e464711e7a2f",
+  "key": "6e64d3965d282f7c",
   "error": null,
   "metric": 508177.8718032503,
   "ranOut": false,
@@ -108562,7 +108592,7 @@
   "idempotent": null,
   "policyHash": "df968c3a90696674",
   "evaluations": 277424,
-  "seconds": 125.15866899999976,
+  "seconds": 79.47249162499979,
   "contractFailures": [],
   "conversionYears": 15,
   "tvPreTax": 3.5,
@@ -109309,7 +109339,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "06bcdb5d59e98eeb",
+  "key": "de314dcd83f97c56",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -109361,7 +109391,7 @@
   "idempotent": null,
   "policyHash": "b38653a7d633ecb4",
   "evaluations": 45398,
-  "seconds": 8.143316833004356,
+  "seconds": 16.60993470800109,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1,
@@ -110108,7 +110138,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "593beb1fa4b4f7dc",
+  "key": "c62d255a66ac99e6",
   "error": null,
   "metric": 6290592.599113579,
   "ranOut": false,
@@ -110155,7 +110185,7 @@
   "idempotent": null,
   "policyHash": "7acc1934beaa57d3",
   "evaluations": 57479,
-  "seconds": 12.850846374999731,
+  "seconds": 19.907130042000674,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 4.6655999999999995,
@@ -110752,7 +110782,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "786fcf0f4d0aad70",
+  "key": "ee13b0dbe1280671",
   "error": null,
   "metric": 514447.14956447814,
   "ranOut": false,
@@ -110804,7 +110834,7 @@
   "idempotent": null,
   "policyHash": "69fe7d97ef8ef84c",
   "evaluations": 41262,
-  "seconds": 9.722606332999653,
+  "seconds": 13.96662633400038,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 5.077,
@@ -111401,7 +111431,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "3bd47438da5cfa56",
+  "key": "c0951eacc8ea8caa",
   "error": null,
   "metric": 3463432.040286151,
   "ranOut": false,
@@ -111448,7 +111478,7 @@
   "idempotent": null,
   "policyHash": "22b99b8a83fefef5",
   "evaluations": 67469,
-  "seconds": 14.503535749999806,
+  "seconds": 20.224455209000038,
   "contractFailures": [],
   "conversionYears": 9,
   "tvPreTax": 3.5758,
@@ -112120,7 +112150,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "59e1a53898fb2d34",
+  "key": "1aad000ae83b25a8",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -112167,7 +112197,7 @@
   "idempotent": null,
   "policyHash": "8e4c08788e69f751",
   "evaluations": 106071,
-  "seconds": 13.878011625000276,
+  "seconds": 22.656322958999315,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -112749,7 +112779,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "541fc95540c8a732",
+  "key": "3ebcee2cbae7f2eb",
   "error": null,
   "metric": 5946.215605238125,
   "ranOut": false,
@@ -112801,7 +112831,7 @@
   "idempotent": null,
   "policyHash": "361926a993c8ecce",
   "evaluations": 218423,
-  "seconds": 36.70627495799959,
+  "seconds": 36.56247770800069,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -113385,7 +113415,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "fd12991a8a722801",
+  "key": "940428eda4df3a63",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -113432,7 +113462,7 @@
   "idempotent": null,
   "policyHash": "6238ef088b685c5f",
   "evaluations": 115872,
-  "seconds": 17.14979341700021,
+  "seconds": 28.59321391699929,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -114181,7 +114211,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "bfa2e8a21ef170f8",
+  "key": "1ab0c722ce99c5a4",
   "error": null,
   "metric": 297819.78105755936,
   "ranOut": false,
@@ -114233,7 +114263,7 @@
   "idempotent": null,
   "policyHash": "34d1b66b9d6dc1ec",
   "evaluations": 365580,
-  "seconds": 53.42786979199946,
+  "seconds": 96.71395279200003,
   "contractFailures": [
    "round-trip-conversion",
    "pre-59-pre-tax"
@@ -114983,7 +115013,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "08d6d9d5964446ef",
+  "key": "52974313c8a1c7d9",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -115035,7 +115065,7 @@
   "idempotent": null,
   "policyHash": "7d55fed36bc24dc8",
   "evaluations": 50096,
-  "seconds": 6.810391042001545,
+  "seconds": 12.352069500000216,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1,
@@ -115782,7 +115812,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "f3d6d8e290a05287",
+  "key": "a8c09bf5061ce276",
   "error": null,
   "metric": 6456829.433783904,
   "ranOut": false,
@@ -115829,7 +115859,7 @@
   "idempotent": null,
   "policyHash": "3c89755243241b1f",
   "evaluations": 76332,
-  "seconds": 21.534468417000024,
+  "seconds": 43.122421749999745,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -116653,7 +116683,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "4a4d8321839cae58",
+  "key": "85669fc3b4aee7ed",
   "error": null,
   "metric": 506711.27328992833,
   "ranOut": false,
@@ -116705,7 +116735,7 @@
   "idempotent": null,
   "policyHash": "462f1f364383257b",
   "evaluations": 69867,
-  "seconds": 24.983982959002255,
+  "seconds": 33.580728165999986,
   "contractFailures": [
    "round-trip",
    "pre-59-pre-tax"
@@ -117530,7 +117560,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "1f68e97475d77335",
+  "key": "ac85e4afb8420fe9",
   "error": null,
   "metric": 1640488.5088012367,
   "ranOut": false,
@@ -117577,7 +117607,7 @@
   "idempotent": null,
   "policyHash": "b59ba013b4a143b4",
   "evaluations": 96560,
-  "seconds": 29.966330374999902,
+  "seconds": 42.51146112499991,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -118476,7 +118506,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "2aea02a34f5dbc38",
+  "key": "c8e5cfd1d158c2cf",
   "error": null,
   "metric": 78917.79102593967,
   "ranOut": false,
@@ -118523,7 +118553,7 @@
   "idempotent": null,
   "policyHash": "cca4e3f6a0bf59fc",
   "evaluations": 54208,
-  "seconds": 11.56140008299984,
+  "seconds": 25.558383625000715,
   "contractFailures": [],
   "conversionYears": 19,
   "tvPreTax": 3.3929999999999993,
@@ -119270,7 +119300,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "d5bc45a8d6468fc9",
+  "key": "bad8b9676642ee0a",
   "error": null,
   "metric": 509368.8319125244,
   "ranOut": false,
@@ -119322,7 +119352,7 @@
   "idempotent": null,
   "policyHash": "7cd80156b7a252dd",
   "evaluations": 45608,
-  "seconds": 8.831983458000236,
+  "seconds": 12.665796666000038,
   "contractFailures": [],
   "conversionYears": 18,
   "tvPreTax": 1.5,
@@ -120069,7 +120099,7 @@
    "modeOwned"
   ],
   "engine": "v1",
-  "key": "85c957794b65e372",
+  "key": "e52927eda4d75e9b",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -120121,7 +120151,7 @@
   "idempotent": null,
   "policyHash": "e020b80c35dac21e",
   "evaluations": 10962,
-  "seconds": 1.6686481249928475,
+  "seconds": 3.064506083998829,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -120870,7 +120900,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "3aaac3ad4a9d5ff5",
+  "key": "974567320361efc5",
   "error": null,
   "metric": 6784741.2015637,
   "ranOut": false,
@@ -120917,7 +120947,7 @@
   "idempotent": null,
   "policyHash": "1dfa3817fb1804a3",
   "evaluations": 242707,
-  "seconds": 972.026429208003,
+  "seconds": 58.926645999999714,
   "contractFailures": [],
   "conversionYears": 39,
   "tvPreTax": 3,
@@ -121589,7 +121619,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "7c35e155fdd3931d",
+  "key": "e716d528ff0f4c8d",
   "error": null,
   "metric": 506283.53141693526,
   "ranOut": false,
@@ -121641,7 +121671,7 @@
   "idempotent": null,
   "policyHash": "09157db26dd092e0",
   "evaluations": 345380,
-  "seconds": 90.65759520800411,
+  "seconds": 129.7054335829988,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -122315,7 +122345,7 @@
    "owned"
   ],
   "engine": "v1",
-  "key": "023a67525325711f",
+  "key": "103c3be091ca54ff",
   "error": null,
   "metric": 3713682.4347084067,
   "ranOut": false,
@@ -122362,7 +122392,7 @@
   "idempotent": null,
   "policyHash": "03928a8077dc1bf5",
   "evaluations": 509057,
-  "seconds": 98.26793895799993,
+  "seconds": 135.83178754100018,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -123104,7 +123134,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "e1ef8657b87569e6",
+  "key": "b637fa3d38c61f46",
   "error": null,
   "metric": 1268744.080884274,
   "ranOut": false,
@@ -123146,11 +123176,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "74f573f111753bdf",
   "evaluations": 22642,
-  "seconds": 8.004788832999767,
+  "seconds": 4.0955960839986805,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 4.2958,
@@ -123665,7 +123696,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "9fc41bef86c3cdd2",
+  "key": "ed3a7bd7cbbb9865",
   "error": null,
   "metric": 9525.934714945528,
   "ranOut": false,
@@ -123688,7 +123719,7 @@
     "feasible": false,
     "endValue": 0
    },
-   "evaluations": 51609
+   "evaluations": 51570
   },
   "stability": {
    "spend×0.995": {
@@ -123712,11 +123743,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "54b5aee4a0723cdb",
   "evaluations": 37540,
-  "seconds": 14.516940874999854,
+  "seconds": 8.664222959000618,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.228471428571429,
@@ -124231,7 +124263,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "6a410f137ff66ede",
+  "key": "5e725a00a7a4a670",
   "error": null,
   "metric": 1372606.0666770397,
   "ranOut": false,
@@ -124241,15 +124273,15 @@
   "legacyTarget": 0,
   "verify": {
    "baseScore": 1372606.0666857464,
-   "auditScore": 1375629.1298709225,
-   "perturbScore": 1377162.3666428826,
-   "gap": 4556.299957136158,
-   "gapPct": 0.33194520028151003,
+   "auditScore": 1375998.1055532263,
+   "perturbScore": 1376046.9190097814,
+   "gap": 3440.8523240350187,
+   "gapPct": 0.2506802503316336,
    "floorScore": 1213247.6402777885,
    "floorMargin": -159358.42640795792,
    "inversionsBefore": 29,
    "inversionsAfter": 19,
-   "evaluations": 69231
+   "evaluations": 60696
   },
   "stability": {
    "spend×0.995": {
@@ -124273,11 +124305,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "d6a300ab76343a63",
   "evaluations": 293867,
-  "seconds": 101.46200658300006,
+  "seconds": 53.674256125001236,
   "contractFailures": [],
   "conversionYears": 6,
   "tvPreTax": 3.628690959821429,
@@ -124792,7 +124825,7 @@
    "coupleDeath"
   ],
   "engine": "v1",
-  "key": "c83188dd9f5dc0d9",
+  "key": "5bfb9c83db7ac715",
   "error": null,
   "metric": 14389.819080960737,
   "ranOut": false,
@@ -124802,20 +124835,20 @@
   "legacyTarget": 0,
   "verify": {
    "baseScore": 14389.81908096046,
-   "auditScore": 17367.26810494436,
-   "perturbScore": 18526.56728974837,
-   "gap": 4136.748208787911,
-   "gapPct": 28.74774300853684,
+   "auditScore": 14389.81908096046,
+   "perturbScore": null,
+   "gap": 0,
+   "gapPct": 0,
    "floorScore": null,
    "floorMargin": null,
    "inversionsBefore": 26,
-   "inversionsAfter": 28,
+   "inversionsAfter": 26,
    "boundary": {
     "probe": 121300.34905412694,
     "feasible": false,
     "endValue": 0
    },
-   "evaluations": 75417
+   "evaluations": 64889
   },
   "stability": {
    "spend×0.995": {
@@ -124839,11 +124872,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "b0cbc3053ef940e3",
   "evaluations": 261671,
-  "seconds": 88.55854179199972,
+  "seconds": 47.739135250000054,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -125361,7 +125395,7 @@
    "pension"
   ],
   "engine": "v1",
-  "key": "fe7e07871cba1767",
+  "key": "e3d0a20b0ca9988e",
   "error": null,
   "metric": 4396981.964791335,
   "ranOut": false,
@@ -125408,7 +125442,7 @@
   "idempotent": null,
   "policyHash": "62e63113e4049b9e",
   "evaluations": 15624,
-  "seconds": 2.5433691250011323,
+  "seconds": 3.355498999999836,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2.5723,
@@ -125879,7 +125913,7 @@
    "pension"
   ],
   "engine": "v1",
-  "key": "c328212c05e86291",
+  "key": "3e7df51c5684db6d",
   "error": null,
   "metric": 25845.170237858023,
   "ranOut": false,
@@ -125931,7 +125965,7 @@
   "idempotent": null,
   "policyHash": "7a2b5451fa0ab14d",
   "evaluations": 30164,
-  "seconds": 5.365258458000143,
+  "seconds": 7.549843708999921,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2.2963,
@@ -126402,7 +126436,7 @@
    "pension"
   ],
   "engine": "v1",
-  "key": "dbd6d2ac6662109e",
+  "key": "938a154b53ed7383",
   "error": null,
   "metric": 281133.0647676598,
   "ranOut": false,
@@ -126454,7 +126488,7 @@
   "idempotent": null,
   "policyHash": "803eeee868bb3cd2",
   "evaluations": 71703,
-  "seconds": 12.179088584000244,
+  "seconds": 17.30557454199903,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 4.336093259393601,
@@ -127030,7 +127064,7 @@
    "pension"
   ],
   "engine": "v1",
-  "key": "5d6290c365bae34b",
+  "key": "3dc12743c88e8225",
   "error": null,
   "metric": 4396981.964791335,
   "ranOut": false,
@@ -127077,7 +127111,7 @@
   "idempotent": null,
   "policyHash": "62e63113e4049b9e",
   "evaluations": 228736,
-  "seconds": 38.21768141600024,
+  "seconds": 72.36064124999987,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2.5723,
@@ -127548,7 +127582,7 @@
    "pension"
   ],
   "engine": "v1",
-  "key": "9cf187e117839966",
+  "key": "4644139505a1dbe2",
   "error": null,
   "metric": 24078.37213062578,
   "ranOut": false,
@@ -127600,7 +127634,7 @@
   "idempotent": null,
   "policyHash": "3ef75c3498e9c47a",
   "evaluations": 203653,
-  "seconds": 37.507804666996,
+  "seconds": 42.01707741600089,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -128073,7 +128107,7 @@
    "pension"
   ],
   "engine": "v1",
-  "key": "02f090368d3f33a0",
+  "key": "af3c40f7abf56a37",
   "error": null,
   "metric": 318204.60267493816,
   "ranOut": false,
@@ -128125,7 +128159,7 @@
   "idempotent": null,
   "policyHash": "2c25953f6cd8c901",
   "evaluations": 542323,
-  "seconds": 93.13001116700005,
+  "seconds": 144.5858945839992,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -128702,7 +128736,7 @@
    "tight"
   ],
   "engine": "v1",
-  "key": "1462ba5c86a5ddd6",
+  "key": "50a34b0f4078b20c",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -128749,7 +128783,7 @@
   "idempotent": null,
   "policyHash": "b3ea14bd5ae80e3c",
   "evaluations": 13673,
-  "seconds": 2.04882425000146,
+  "seconds": 2.12407349999994,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -129279,7 +129313,7 @@
    "tight"
   ],
   "engine": "v1",
-  "key": "32a21c7c025af53a",
+  "key": "ab973e4b09eb3971",
   "error": null,
   "metric": 2164.9481267617593,
   "ranOut": false,
@@ -129331,7 +129365,7 @@
   "idempotent": null,
   "policyHash": "c5d9115700b26b73",
   "evaluations": 36641,
-  "seconds": 5.8482694580000825,
+  "seconds": 8.30680737500009,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2.9498499999999996,
@@ -129861,7 +129895,7 @@
    "tight"
   ],
   "engine": "v1",
-  "key": "afeac803c2d4ed32",
+  "key": "107ee15c991ab3ad",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -129913,7 +129947,7 @@
   "idempotent": null,
   "policyHash": "728872371b69c033",
   "evaluations": 7754,
-  "seconds": 1.0974060000032186,
+  "seconds": 1.570702833000105,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1,
@@ -130443,7 +130477,7 @@
    "tight"
   ],
   "engine": "v1",
-  "key": "5d1bb6601cf9dac3",
+  "key": "e08ca27b35c6ab1b",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -130490,7 +130524,7 @@
   "idempotent": null,
   "policyHash": "b5c941c02f4987a2",
   "evaluations": 69051,
-  "seconds": 7.776454000000376,
+  "seconds": 10.898895709000062,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -131020,7 +131054,7 @@
    "tight"
   ],
   "engine": "v1",
-  "key": "529b3f8f5f5c0ced",
+  "key": "5ae6b4f62e5cd3ff",
   "error": null,
   "metric": 7799.32919249126,
   "ranOut": false,
@@ -131072,7 +131106,7 @@
   "idempotent": null,
   "policyHash": "3ef2fa600470c945",
   "evaluations": 267523,
-  "seconds": 31.291947459000163,
+  "seconds": 44.97467670900002,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -131604,7 +131638,7 @@
    "tight"
   ],
   "engine": "v1",
-  "key": "3db55d45d0aeed21",
+  "key": "ba1e89d313dc836b",
   "error": null,
   "metric": 0,
   "ranOut": true,
@@ -131656,7 +131690,7 @@
   "idempotent": null,
   "policyHash": "a7fa520c0f96c982",
   "evaluations": 29678,
-  "seconds": 3.203503208999522,
+  "seconds": 6.613487083999906,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1,
@@ -132188,7 +132222,7 @@
    "NY"
   ],
   "engine": "v1",
-  "key": "093287ea27e8f74e",
+  "key": "8d16a7d0d9ffa496",
   "error": null,
   "metric": 3114800.6950588906,
   "ranOut": false,
@@ -132206,7 +132240,7 @@
    "floorMargin": 0,
    "inversionsBefore": 0,
    "inversionsAfter": 0,
-   "evaluations": 3610
+   "evaluations": 3577
   },
   "stability": {
    "spend×0.995": {
@@ -132230,11 +132264,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "2e30b790301ce981",
   "evaluations": 12587,
-  "seconds": 2.2847699999995528,
+  "seconds": 1.140766457999125,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 0,
@@ -132586,7 +132621,7 @@
    "NY"
   ],
   "engine": "v1",
-  "key": "627f6c83bac9463c",
+  "key": "63bd237221f3cbd9",
   "error": null,
   "metric": 10375.137869830261,
   "ranOut": false,
@@ -132609,7 +132644,7 @@
     "feasible": false,
     "endValue": 0
    },
-   "evaluations": 45092
+   "evaluations": 44532
   },
   "stability": {
    "spend×0.995": {
@@ -132633,11 +132668,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "4222f400bbcbf782",
   "evaluations": 31517,
-  "seconds": 12.149147707999685,
+  "seconds": 6.9339519170001145,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2.8390125000000004,
@@ -132989,7 +133025,7 @@
    "NY"
   ],
   "engine": "v1",
-  "key": "2a43df7bc0c522fe",
+  "key": "3f4af4901362a8a5",
   "error": null,
   "metric": 3185623.472807463,
   "ranOut": false,
@@ -133007,7 +133043,7 @@
    "floorMargin": -70822.77774857217,
    "inversionsBefore": 16,
    "inversionsAfter": 0,
-   "evaluations": 44487
+   "evaluations": 43819
   },
   "stability": {
    "spend×0.995": {
@@ -133031,11 +133067,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "414a982cf8bb4f9a",
   "evaluations": 131351,
-  "seconds": 26.11709170799982,
+  "seconds": 13.626468208000064,
   "contractFailures": [],
   "conversionYears": 22,
   "tvPreTax": 0.8173908656463027,
@@ -133387,7 +133424,7 @@
    "NY"
   ],
   "engine": "v1",
-  "key": "214e7117e6b43849",
+  "key": "f979f310b092e566",
   "error": null,
   "metric": 2889.1388739554327,
   "ranOut": false,
@@ -133397,20 +133434,20 @@
   "legacyTarget": 0,
   "verify": {
    "baseScore": 2889.1388739554327,
-   "auditScore": 5332.7566641866315,
-   "perturbScore": 5462.853711471232,
-   "gap": 2573.714837515799,
-   "gapPct": 89.0824203958117,
+   "auditScore": 2889.1388739554327,
+   "perturbScore": null,
+   "gap": 0,
+   "gapPct": 0,
    "floorScore": null,
    "floorMargin": null,
    "inversionsBefore": 21,
-   "inversionsAfter": 15,
+   "inversionsAfter": 21,
    "boundary": {
     "probe": 222128.4568170893,
     "feasible": false,
     "endValue": 0
    },
-   "evaluations": 61169
+   "evaluations": 57982
   },
   "stability": {
    "spend×0.995": {
@@ -133434,11 +133471,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "67dca67b959262d3",
   "evaluations": 197946,
-  "seconds": 68.79011737499991,
+  "seconds": 36.55576820800011,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -133793,7 +133831,7 @@
    "early"
   ],
   "engine": "v1",
-  "key": "d5a9f8087b4f559e",
+  "key": "844ece3149b07b34",
   "error": null,
   "metric": 1933901.719751122,
   "ranOut": false,
@@ -133840,7 +133878,7 @@
   "idempotent": null,
   "policyHash": "024f788d6eb956e2",
   "evaluations": 24559,
-  "seconds": 4.03758204100281,
+  "seconds": 6.068328582999995,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2.5806,
@@ -134463,7 +134501,7 @@
    "early"
   ],
   "engine": "v1",
-  "key": "1b693f7d2726433d",
+  "key": "7e9927fcf5ff8fcd",
   "error": null,
   "metric": 63580.859438320076,
   "ranOut": false,
@@ -134515,7 +134553,7 @@
   "idempotent": null,
   "policyHash": "0044178928274a97",
   "evaluations": 46349,
-  "seconds": 10.16009104199987,
+  "seconds": 16.85333883399982,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 1.6624,
@@ -135138,7 +135176,7 @@
    "early"
   ],
   "engine": "v1",
-  "key": "3e830e438d808477",
+  "key": "d007b73a81858846",
   "error": null,
   "metric": 2040464.4437811722,
   "ranOut": false,
@@ -135185,7 +135223,7 @@
   "idempotent": null,
   "policyHash": "bb14719382d76407",
   "evaluations": 333332,
-  "seconds": 2016.5409397909996,
+  "seconds": 81.36214091699944,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -135810,7 +135848,7 @@
    "early"
   ],
   "engine": "v1",
-  "key": "9d63737d4db1724c",
+  "key": "19b90ccfe3c7e3e0",
   "error": null,
   "metric": 109005.02881308657,
   "ranOut": false,
@@ -135862,7 +135900,7 @@
   "idempotent": null,
   "policyHash": "3f8f57a8a50f2aee",
   "evaluations": 272480,
-  "seconds": 52.55750066699996,
+  "seconds": 86.33381558299996,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -136486,7 +136524,7 @@
    "aca"
   ],
   "engine": "v1",
-  "key": "0fb47efb696f9b6d",
+  "key": "6ad8917c62729167",
   "error": null,
   "metric": 3023598.5502820904,
   "ranOut": false,
@@ -136533,7 +136571,7 @@
   "idempotent": null,
   "policyHash": "975b9644ffb0f7b9",
   "evaluations": 18534,
-  "seconds": 3.140737207993865,
+  "seconds": 3.505448249999434,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.063,
@@ -137125,7 +137163,7 @@
    "aca"
   ],
   "engine": "v1",
-  "key": "0fe4c8b8029612e2",
+  "key": "d56fb86e40e62924",
   "error": null,
   "metric": 75339.348621442,
   "ranOut": false,
@@ -137177,7 +137215,7 @@
   "idempotent": null,
   "policyHash": "92ead5b232f25609",
   "evaluations": 47295,
-  "seconds": 10.795240167000332,
+  "seconds": 12.51857445800025,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.068647642299107,
@@ -137769,7 +137807,7 @@
    "aca"
   ],
   "engine": "v1",
-  "key": "80e712dfd567a01b",
+  "key": "ff3a41ef97e427d3",
   "error": null,
   "metric": 3245296.246970327,
   "ranOut": false,
@@ -137816,7 +137854,7 @@
   "idempotent": null,
   "policyHash": "c2d13bc5e9319621",
   "evaluations": 317549,
-  "seconds": 52.415943250000474,
+  "seconds": 77.39921066600084,
   "contractFailures": [],
   "conversionYears": 23,
   "tvPreTax": 6.6492350881523326,
@@ -138408,7 +138446,7 @@
    "aca"
   ],
   "engine": "v1",
-  "key": "67cf99da5f4d5754",
+  "key": "423dc59b1ead59c2",
   "error": null,
   "metric": 93068.85198405314,
   "ranOut": false,
@@ -138460,7 +138498,7 @@
   "idempotent": null,
   "policyHash": "ce2ef17b425ca8f5",
   "evaluations": 303387,
-  "seconds": 49.67524624999985,
+  "seconds": 72.33765766700007,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -139054,7 +139092,7 @@
    "CA"
   ],
   "engine": "v1",
-  "key": "33ee3a6744680104",
+  "key": "f4c710ed0489b494",
   "error": null,
   "metric": 1059039.8571988738,
   "ranOut": false,
@@ -139072,7 +139110,7 @@
    "floorMargin": -75346.90662904189,
    "inversionsBefore": 17,
    "inversionsAfter": 17,
-   "evaluations": 47841
+   "evaluations": 47832
   },
   "stability": {
    "spend×0.995": {
@@ -139096,11 +139134,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "872667e3add10d1a",
   "evaluations": 22668,
-  "seconds": 9.148331958000082,
+  "seconds": 4.94209899999993,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.1837999999999997,
@@ -139497,7 +139536,7 @@
    "CA"
   ],
   "engine": "v1",
-  "key": "6434a76330b29e42",
+  "key": "4b792834e87554c3",
   "error": null,
   "metric": 1886.5554458974866,
   "ranOut": false,
@@ -139520,7 +139559,7 @@
     "feasible": false,
     "endValue": 0
    },
-   "evaluations": 48982
+   "evaluations": 48787
   },
   "stability": {
    "spend×0.995": {
@@ -139544,11 +139583,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "a86a1c9222f7d03d",
   "evaluations": 32378,
-  "seconds": 13.057630708999932,
+  "seconds": 8.136416416999884,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2.95708125,
@@ -139945,7 +139985,7 @@
    "CA"
   ],
   "engine": "v1",
-  "key": "a9b1e7e5e2cf2996",
+  "key": "724341f59fa32720",
   "error": null,
   "metric": 1149584.007791799,
   "ranOut": false,
@@ -139955,15 +139995,15 @@
   "legacyTarget": 0,
   "verify": {
    "baseScore": 1149584.007791799,
-   "auditScore": 1151576.901610874,
-   "perturbScore": 1152249.030800892,
-   "gap": 2665.0230090930127,
-   "gapPct": 0.23182498982498673,
+   "auditScore": 1151643.3150267033,
+   "perturbScore": 1151642.2162856515,
+   "gap": 2059.307234904263,
+   "gapPct": 0.17913499326246926,
    "floorScore": 983692.9505698319,
    "floorMargin": -165891.05722196714,
    "inversionsBefore": 13,
    "inversionsAfter": 0,
-   "evaluations": 53803
+   "evaluations": 47878
   },
   "stability": {
    "spend×0.995": {
@@ -139987,11 +140027,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "0489e95abc746b5e",
   "evaluations": 211943,
-  "seconds": 72.3642469159998,
+  "seconds": 37.77075662500039,
   "contractFailures": [],
   "conversionYears": 8,
   "tvPreTax": 2.6749136160714286,
@@ -140388,7 +140429,7 @@
    "CA"
   ],
   "engine": "v1",
-  "key": "0c4be546ea97440d",
+  "key": "7fe55d9d3340b477",
   "error": null,
   "metric": 18744.08498817796,
   "ranOut": false,
@@ -140398,10 +140439,10 @@
   "legacyTarget": 0,
   "verify": {
    "baseScore": 18744.084988177336,
-   "auditScore": 21799.20459929924,
-   "perturbScore": 21932.693591679457,
-   "gap": 3188.6086035021217,
-   "gapPct": 17.01127905423662,
+   "auditScore": 18744.084988177336,
+   "perturbScore": null,
+   "gap": 0,
+   "gapPct": 0,
    "floorScore": null,
    "floorMargin": null,
    "inversionsBefore": 24,
@@ -140411,7 +140452,7 @@
     "feasible": false,
     "endValue": 0
    },
-   "evaluations": 69858
+   "evaluations": 60152
   },
   "stability": {
    "spend×0.995": {
@@ -140435,11 +140476,12 @@
     "ranOut": false
    }
   },
+  "starts": null,
   "deterministic": null,
   "idempotent": null,
   "policyHash": "4877990c39e60e9d",
   "evaluations": 269362,
-  "seconds": 91.65473637500033,
+  "seconds": 58.17227912499942,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -140834,7 +140876,7 @@
    "export"
   ],
   "engine": "v1",
-  "key": "a7a1ea7af03b5893",
+  "key": "a346bb5e4fac7737",
   "error": null,
   "metric": 5036702.510483481,
   "ranOut": false,
@@ -140881,7 +140923,7 @@
   "idempotent": null,
   "policyHash": "2263e2adf7cfb248",
   "evaluations": 452519,
-  "seconds": 100.17742229199968,
+  "seconds": 144.0287796669998,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 3.6044,
@@ -141574,7 +141616,7 @@
    "export"
   ],
   "engine": "v1",
-  "key": "f9c3f207830c978b",
+  "key": "987e35e59734ad38",
   "error": null,
   "metric": 383377.41798419744,
   "ranOut": false,
@@ -141626,7 +141668,7 @@
   "idempotent": null,
   "policyHash": "bdf281f3e6eb79db",
   "evaluations": 371597,
-  "seconds": 81.89365683399978,
+  "seconds": 116.34370533400029,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -142321,7 +142363,7 @@
    "export"
   ],
   "engine": "v1",
-  "key": "5ebca5d0e9cb13ea",
+  "key": "018a417f38574799",
   "error": null,
   "metric": 580224.1809120454,
   "ranOut": false,
@@ -142373,7 +142415,7 @@
   "idempotent": null,
   "policyHash": "4cdefb69f3fe437d",
   "evaluations": 460066,
-  "seconds": 113.67067508400045,
+  "seconds": 204.54381358299963,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -143128,7 +143170,7 @@
    "export"
   ],
   "engine": "v1",
-  "key": "e9b90fcfcb5b895d",
+  "key": "cbd1901d66f33d91",
   "error": null,
   "metric": 12749370.265512554,
   "ranOut": false,
@@ -143175,7 +143217,7 @@
   "idempotent": null,
   "policyHash": "0ed916ae35c57c8f",
   "evaluations": 268813,
-  "seconds": 46.88302950000018,
+  "seconds": 56.19277433300018,
   "contractFailures": [],
   "conversionYears": 0,
   "tvPreTax": 2,
@@ -143868,7 +143910,7 @@
    "export"
   ],
   "engine": "v1",
-  "key": "bd2b3c3947c15904",
+  "key": "d3c03080a84e8851",
   "error": null,
   "metric": 219387.10264412314,
   "ranOut": false,
@@ -143920,7 +143962,7 @@
   "idempotent": null,
   "policyHash": "e7a6967df8a5b477",
   "evaluations": 376588,
-  "seconds": 97.86278049999942,
+  "seconds": 135.8770072499998,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -144615,7 +144657,7 @@
    "export"
   ],
   "engine": "v1",
-  "key": "e2b0d7a175f140b5",
+  "key": "17d660284180e5e6",
   "error": null,
   "metric": 2764067.8312028963,
   "ranOut": false,
@@ -144667,7 +144709,7 @@
   "idempotent": null,
   "policyHash": "d52a21dd899fe6d7",
   "evaluations": 552272,
-  "seconds": 2712.5959459999985,
+  "seconds": 178.69018145900034,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -145437,7 +145479,7 @@
    "export"
   ],
   "engine": "v1",
-  "key": "ced228c319fea06b",
+  "key": "2430463926a8fad1",
   "error": null,
   "metric": 2826553.448129707,
   "ranOut": false,
@@ -145484,7 +145526,7 @@
   "idempotent": null,
   "policyHash": "b7b7d3bea248a2df",
   "evaluations": 407826,
-  "seconds": 100.771581458,
+  "seconds": 140.9450692500002,
   "contractFailures": [],
   "conversionYears": 7,
   "tvPreTax": 3.6569821914740506,
@@ -146177,7 +146219,7 @@
    "export"
   ],
   "engine": "v1",
-  "key": "befc3cc0c44a397f",
+  "key": "86b71023f524f524",
   "error": null,
   "metric": 29776.91223134989,
   "ranOut": false,
@@ -146229,7 +146271,7 @@
   "idempotent": null,
   "policyHash": "df8e68108c4a30cb",
   "evaluations": 367500,
-  "seconds": 96.32970733299851,
+  "seconds": 116.54961662500003,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -146924,7 +146966,7 @@
    "export"
   ],
   "engine": "v1",
-  "key": "8fad8e6c2797291f",
+  "key": "de2a96648f872fcf",
   "error": null,
   "metric": 378620.03452155733,
   "ranOut": false,
@@ -146976,7 +147018,7 @@
   "idempotent": null,
   "policyHash": "4d176774a008713d",
   "evaluations": 399394,
-  "seconds": 91.21025320800021,
+  "seconds": 154.15724766599993,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -147719,7 +147761,7 @@
    "flat"
   ],
   "engine": "v1",
-  "key": "cd2de620da2e8126",
+  "key": "cc81af35a15137f7",
   "error": null,
   "metric": 595626.3374793668,
   "ranOut": false,
@@ -147766,7 +147808,7 @@
   "idempotent": null,
   "policyHash": "fbec7e1f46c8685c",
   "evaluations": 198406,
-  "seconds": 19.697477833002807,
+  "seconds": 23.442441208999604,
   "contractFailures": [
    "pre-59-pre-tax"
   ],
@@ -148284,7 +148326,7 @@
    "flat"
   ],
   "engine": "v1",
-  "key": "e6fbe2171c4a2bae",
+  "key": "fa327fc550398799",
   "error": null,
   "metric": 7095.626377495396,
   "ranOut": false,
@@ -148336,7 +148378,7 @@
   "idempotent": null,
   "policyHash": "031aaed0336c5a12",
   "evaluations": 273634,
-  "seconds": 33.53592554100044,
+  "seconds": 48.723038457999934,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -148854,7 +148896,7 @@
    "flat"
   ],
   "engine": "v1",
-  "key": "6c723f052574500b",
+  "key": "be6b59dc2ee0766d",
   "error": null,
   "metric": 1132713.9941473962,
   "ranOut": false,
@@ -148901,7 +148943,7 @@
   "idempotent": null,
   "policyHash": "1f19dfac482baa67",
   "evaluations": 149648,
-  "seconds": 919.471409874998,
+  "seconds": 17.093315708998592,
   "contractFailures": [],
   "conversionYears": 8,
   "tvPreTax": 1.5183000000000002,
@@ -149312,7 +149354,7 @@
    "flat"
   ],
   "engine": "v1",
-  "key": "a353625e752977bc",
+  "key": "2fb6f90395a03225",
   "error": null,
   "metric": 8430.97306524121,
   "ranOut": false,
@@ -149364,7 +149406,7 @@
   "idempotent": null,
   "policyHash": "10d78868f99a4305",
   "evaluations": 208779,
-  "seconds": 24.296496875000187,
+  "seconds": 44.14280700000003,
   "contractFailures": [
    "round-trip-conversion"
   ],
@@ -149777,7 +149819,7 @@
    "flat"
   ],
   "engine": "v1",
-  "key": "5a5ae5c95e13688c",
+  "key": "aca140477694dab4",
   "error": null,
   "metric": 595967.3505363043,
   "ranOut": false,
@@ -149824,7 +149866,7 @@
   "idempotent": null,
   "policyHash": "0865da6ab2fbbf7b",
   "evaluations": 371758,
-  "seconds": 34.599168291993436,
+  "seconds": 43.354632000000215,
   "contractFailures": [
    "round-trip-conversion"
   ],
