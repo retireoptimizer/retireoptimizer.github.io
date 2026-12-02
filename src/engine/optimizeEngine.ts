@@ -21,8 +21,8 @@ import type { Certificate } from './optimizer2/certify';
 
 export type Engine = 'v1' | 'v2';
 
-/** Rollback = set this back to 'v1' (§10). */
-export const DEFAULT_ENGINE: Engine = 'v1';
+/** v2 since RC1 (P7.1). Rollback = set this back to 'v1' (§10). */
+export const DEFAULT_ENGINE: Engine = 'v2';
 
 export interface EngineOptions extends OptimizeOptions {
   engine?: Engine;

@@ -23,16 +23,19 @@ const live = (id: string): Plan => fullScenarios().find((s) => s.id === id)!.pla
 const GOALS: UserGoal[] = ['max-end-balance', 'max-sustainable-spending', 'min-retirement-age'];
 
 describe('engine resolution', () => {
-  it('v1 by default; an mcAware v2 call runs on v1 (no MC refine in v2)', () => {
-    expect(DEFAULT_ENGINE).toBe('v1');
-    expect(resolveEngine()).toBe('v1');
+  it('v2 by default (RC1); an mcAware call runs on v1 (no MC refine in v2)', () => {
+    expect(DEFAULT_ENGINE).toBe('v2');
+    expect(resolveEngine()).toBe('v2');
+    expect(resolveEngine({ engine: 'v1' })).toBe('v1');
+    expect(resolveEngine({ mcAware: true })).toBe('v1');
     expect(resolveEngine({ engine: 'v2' })).toBe('v2');
     expect(resolveEngine({ engine: 'v2', mcAware: true })).toBe('v1');
   });
 
   it('v1 and mcAware v2 need no HiGHS; v2 before prepareEngine throws', async () => {
     // No loader is registered yet in this file: a load attempt would reject.
-    await expect(prepareEngine()).resolves.toBeUndefined();
+    await expect(prepareEngine({ engine: 'v1' })).resolves.toBeUndefined();
+    await expect(prepareEngine({ mcAware: true })).resolves.toBeUndefined();
     await expect(prepareEngine({ engine: 'v2', mcAware: true })).resolves.toBeUndefined();
     expect(() => optimizeWith(live('Z58'), 'max-end-balance', { engine: 'v2' })).toThrow(/prepareEngine/);
   });
@@ -41,7 +44,7 @@ describe('engine resolution', () => {
 describe('v1 through the switch = optimizeStrategy', { timeout: 600_000 }, () => {
   for (const goal of GOALS) {
     it(goal, () => {
-      const { engine, certificate, ...r } = optimizeWith(live('Z58'), goal);
+      const { engine, certificate, ...r } = optimizeWith(live('Z58'), goal, { engine: 'v1' });
       expect(engine).toBe('v1');
       expect(certificate).toBeUndefined();
       expect(r).toEqual(optimizeStrategy(live('Z58'), goal));
@@ -89,7 +92,7 @@ describe('optimizeWithParallel: v2 on an improve pool = in process (P6.1a)', { t
 
   it('v1 ignores the runner', async () => {
     const runner = Object.assign(() => { throw new Error('runner called'); }, {});
-    const r = await optimizeWithParallel(live('Z58'), 'max-end-balance', {}, runner);
+    const r = await optimizeWithParallel(live('Z58'), 'max-end-balance', { engine: 'v1' }, runner);
     expect(r.engine).toBe('v1');
   });
 });
