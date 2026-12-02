@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildYearDecisions, type YearDecisionContext } from './yearDecisions';
+import { attributeConversionNotes, buildYearDecisions, type YearDecisionContext } from './yearDecisions';
 import { fmtUSD } from '../../lib/format';
 
 const base: YearDecisionContext = {
@@ -270,5 +270,37 @@ describe('buildYearDecisions', () => {
         if (v > 0) expect(n.text).toContain(fmtUSD(v));
       }
     });
+  });
+});
+
+describe('attributeConversionNotes (F10: who set the conversion)', () => {
+  const zero = buildYearDecisions({ ...base, conv: 0, convPolicyZero: true });
+  const partial = buildYearDecisions({ ...base, conv: 20_000, convOptimizerSet: true });
+
+  it('the builder names no source', () => {
+    for (const n of [...zero, ...partial]) expect(n.text).not.toMatch(/optimizer|manual schedule/i);
+  });
+
+  it('optimizer: a zero is the optimizer\'s choice, not a manual schedule', () => {
+    const [n] = attributeConversionNotes(zero, 'optimizer').filter((x) => x.code === 'conv-policy-zero');
+    expect(n.text).toContain('The optimizer chose zero');
+    expect(n.text).not.toMatch(/schedule sets/);
+    const [p] = attributeConversionNotes(partial, 'optimizer').filter((x) => x.code === 'conv-optimizer-policy');
+    expect(p.text).toContain(`the optimizer set this year's conversion to ${fmtUSD(20_000)}`);
+    expect(p.text).toContain(fmtUSD(32_000));
+  });
+
+  it('manual: the user\'s schedule, with no optimizer reasoning', () => {
+    const [n] = attributeConversionNotes(zero, 'manual').filter((x) => x.code === 'conv-policy-zero');
+    expect(n.text).toContain('Your schedule sets the conversion amount to zero');
+    const [p] = attributeConversionNotes(partial, 'manual').filter((x) => x.code === 'conv-optimizer-policy');
+    expect(p.text).toContain('your schedule set');
+    expect(p.text).not.toMatch(/optimizer/i);
+  });
+
+  it('absent source leaves the notes unchanged; other notes untouched', () => {
+    expect(attributeConversionNotes(zero, undefined)).toBe(zero);
+    const other = buildYearDecisions({ ...base, conv: 52_000 });
+    expect(attributeConversionNotes(other, 'optimizer')).toEqual(other);
   });
 });
