@@ -43,7 +43,7 @@ export default function TaxDrag({ proj, real = true, height = 220 }: Props) {
       },
       {
         type: 'line' as const,
-        label: 'Marginal Rate',
+        label: 'Federal Bracket Rate',
         data: rows.map((r) => +(r.marginalRate * 100).toFixed(1)),
         borderColor: palette.incomeOther,
         backgroundColor: palette.incomeOther,

@@ -1,7 +1,21 @@
 import type { Insight, InsightContext } from '../index';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, SS_TAXABLE_PCT } from '../../taxConstants';
+import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, SS_TAXABLE_PCT, SS_PROVISIONAL_BASE_MFJ, SS_PROVISIONAL_BASE_SINGLE, SS_PROVISIONAL_UPPER_MFJ, SS_PROVISIONAL_UPPER_SINGLE } from '../../taxConstants';
+import type { ProjectionRow } from '../../projection';
 import { fmtUSD } from '../../../lib/format';
 import { rmdCashOf } from '../../qcd';
+
+/** True when a row's benefits are certainly taxed at the 85% cap, so one more dollar of income makes
+ *  no more of them taxable (IRC §86; thresholds are not indexed). Provisional income is at least
+ *  ordIncome − 0.85·SS + 0.5·SS, since ordIncome holds at most 85% of benefits. */
+export function ssTaxCapped(r: Pick<ProjectionRow, 'ordIncome' | 'totalSS' | 'filingStatus'>): boolean {
+  const ss = r.totalSS;
+  if (ss <= 0) return true;
+  const mfj = r.filingStatus === 'MFJ';
+  const base = mfj ? SS_PROVISIONAL_BASE_MFJ : SS_PROVISIONAL_BASE_SINGLE;
+  const upper = mfj ? SS_PROVISIONAL_UPPER_MFJ : SS_PROVISIONAL_UPPER_SINGLE;
+  const tier1 = Math.min(0.5 * (upper - base), 0.5 * ss);
+  return r.ordIncome - 0.35 * ss >= upper + (0.85 * ss - tier1) / 0.85;
+}
 
 /** Detects a year where the household crosses from one marginal bracket to a higher
  *  one — typically because RMDs and SS taxable portion stack on top of withdrawals.
@@ -39,7 +53,9 @@ export function bracketCliffRule(ctx: InsightContext): Insight | null {
   // to ensure a true 2pp step (22→24 or 12→22) always fires.
   if (firstCrossAge === null || toRate - fromRate < 0.019) return null;
 
-  const ssCausedByConv = proj.rows.some((r) => r.ageA === firstCrossAge && r.rothConv > 0);
+  const crossRow = proj.rows.find((r) => r.ageA === firstCrossAge);
+  const ssCausedByConv = (crossRow?.rothConv ?? 0) > 0;
+  const ssPhaseIn = crossRow != null && !ssTaxCapped(crossRow);
   const driverPhrase = driverRmd > 25_000
     ? `RMDs of ${fmtUSD(driverRmd)} (today's $)`
     : ssCausedByConv
@@ -52,7 +68,12 @@ export function bracketCliffRule(ctx: InsightContext): Insight | null {
     severity: 'caution',
     priority: 80,
     title: `Tax bracket jumps at age ${firstCrossAge}`,
-    body: `Marginal rate steps from ${Math.round(fromRate * 100)}% to ${Math.round(toRate * 100)}% — driven by ${driverPhrase}. Pre-${firstCrossAge} Roth conversions can spread this income into the lower bracket.`,
+    // F10: these are bracket rates, not the cost of the next dollar. In Social Security years each
+    // extra dollar can also make up to $0.85 of benefits taxable (and ACA / IRMAA can add more), so
+    // the measured cost can sit well above the bracket (analysis F6: 12% + 5% bracket, 32–33% measured).
+    body: `Your federal tax bracket steps from ${Math.round(fromRate * 100)}% to ${Math.round(toRate * 100)}% — driven by ${driverPhrase}. ` +
+      (ssPhaseIn ? `The bracket understates what each extra dollar costs that year: it can also make up to 85¢ more of Social Security taxable. ` : '') +
+      `Pre-${firstCrossAge} Roth conversions can spread this income into the lower bracket.`,
     evidence: `Taxable SS portion is ${Math.round(SS_TAXABLE_PCT * 100)}% of benefits.`,
   };
 }
