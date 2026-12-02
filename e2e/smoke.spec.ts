@@ -11,6 +11,14 @@ import { exportPlanToJSON } from '../src/storage/exportImport';
 // The UI optimizer runs in a Web Worker; max-spending on planA takes ~5s in Node.
 const OPTIMIZE_TIMEOUT = 60_000;
 
+// The optimized seeds are v2 runs in Node without the improve pool (~35 s each): build them once,
+// outside the per-test budget, so a test's timeout covers only its UI flow.
+test.beforeAll(() => {
+  test.setTimeout(180_000);
+  optimizedPlanA();
+  optimizedPlanABracketFill();
+});
+
 async function storedPlan(page: Page): Promise<SavedPlan> {
   const raw = await page.evaluate((key) => localStorage.getItem(key), PLAN_STORE_KEY);
   return JSON.parse(raw!).state.plan;

@@ -1,6 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 import { planA_simple, planQ_qcdGiver, planR_hsaEarlyRetiree, planS_tipsLadder } from '../src/engine/__golden/plans';
-import { optimizeStrategy } from '../src/engine/optimizer';
+import { optimizeWith, prepareEngine } from '../src/engine/optimizeEngine';
+import { setHighsLoader } from '../src/engine/optimizer2/propose/lp/solve';
+import { nodeHighsLoader } from '../src/engine/optimizer2/propose/lp/highsNode';
 import { fromFlat, optimizerView, applyResult } from '../src/engine/strategy/savedPlan';
 import { PLAN_STORE_KEY, PLAN_STORE_VERSION } from '../src/store/planStoreVersion';
 import type { Plan } from '../src/schemas/plan';
@@ -8,16 +10,20 @@ import type { SavedPlan } from '../src/schemas/savedPlan';
 
 export const BUILD_OPTIONS = { useNelderMead: true, thorough: true } as const;
 
+// Seeds come from the app's default engine (v2 since RC1), which needs HiGHS loaded in Node.
+setHighsLoader(nodeHighsLoader);
+await prepareEngine(BUILD_OPTIONS);
+
 let optimizedA: SavedPlan | undefined;
 let optimizedABracketFill: SavedPlan | undefined;
 
 /** A flat plan as saved by the app (no result, "Set it myself" active). */
 export const saved = (flat: Plan): SavedPlan => fromFlat(flat, false);
 
-/** What Build Plan saves: the optimizer run on the "Optimize for me" view of the plan. */
+/** What Build Plan saves: the default engine's run on the "Optimize for me" view of the plan. */
 function buildPlan(flat: Plan): SavedPlan {
   const base = saved(flat);
-  return applyResult(base, optimizeStrategy(optimizerView(base), base.strategy.optimizer.goal, BUILD_OPTIONS));
+  return applyResult(base, optimizeWith(optimizerView(base), base.strategy.optimizer.goal, BUILD_OPTIONS));
 }
 
 /** planA_simple after a max-end-balance optimizer run with the UI's options: the plan Build Plan would save. */
