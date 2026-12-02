@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { usePlanStore } from '../store/usePlanStore';
 import { useOptimizerStore } from '../store/useOptimizerStore';
-import { runOptimizer } from '../store/strategyActions';
-import { planStatus } from '../engine/strategy/savedPlan';
+import { runOptimizer, applyRule } from '../store/strategyActions';
+import { planStatus, savedOptimizerKey } from '../engine/strategy/savedPlan';
+import { GOAL_LABELS } from '../engine/goalLabels';
 
 /**
- * Non-blocking notice for result pages when the plan's facts or "Optimize for me" settings changed
- * after the optimizer ran. The page keeps rendering the current facts under the earlier strategy.
+ * Non-blocking notice for result pages when the plan's facts, "Optimize for me" settings, or
+ * selected goal changed after the optimizer ran. The page keeps rendering the current facts
+ * under the earlier strategy.
  */
 export default function StalePlanBanner() {
   const plan = usePlanStore((s) => s.plan);
@@ -15,14 +17,19 @@ export default function StalePlanBanner() {
   const [error, setError] = useState<string | null>(null);
 
   if (pendingPlan !== null || planStatus(plan) !== 'stale') return null;
-  // Re-run the goal the stale result was built for.
-  const goal = plan.strategy.result!.goal;
+  const result = plan.strategy.result!;
+  // Re-optimize runs the selected goal, like StrategyChooser; the old result's goal is only for the copy.
+  const goal = plan.strategy.optimizer.goal;
+  const goalChanged = result.goal !== goal;
+  const inputsChanged = result.inputKey !== savedOptimizerKey(plan);
+  const oldLabel = GOAL_LABELS[result.goal] ?? result.goal;
+  const newLabel = GOAL_LABELS[goal] ?? goal;
 
   const reoptimize = async () => {
     setProgress(0);
     setError(null);
     try {
-      await runOptimizer({ plan, goal, onProgress: (frac) => setProgress(frac) });
+      await runOptimizer({ plan, onProgress: (frac) => setProgress(frac) });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -39,12 +46,31 @@ export default function StalePlanBanner() {
     }}>
       <span style={{ fontSize: 16 }}>⚠</span>
       <div style={{ flex: 1, minWidth: 240, fontSize: 13, lineHeight: 1.5 }}>
-        <strong>Your plan changed after the optimizer ran.</strong>{' '}
-        The results below still use the strategy the optimizer picked earlier.
-        Re-optimize to pick a strategy for your plan as it is now.
+        {goalChanged && inputsChanged ? (
+          <>
+            <strong>Your plan and goal changed after the optimizer ran.</strong>{' '}
+            The results below still use the strategy picked earlier for {oldLabel}.
+            Re-optimize to pick one for {newLabel} and your plan as it is now.
+          </>
+        ) : goalChanged ? (
+          <>
+            <strong>Your goal changed after the optimizer ran.</strong>{' '}
+            The results below still use the strategy picked for {oldLabel}.
+            Re-optimize to pick one for {newLabel}.
+          </>
+        ) : (
+          <>
+            <strong>Your plan changed after the optimizer ran.</strong>{' '}
+            The results below still use the strategy the optimizer picked earlier.
+            Re-optimize to pick a strategy for your plan as it is now.
+          </>
+        )}
+        {applyRule(goal) === 'pending' && (
+          <> {newLabel} changes your inputs, so its result waits for you to apply it on the Dashboard.</>
+        )}
         {error && <div style={{ color: '#c0392b', marginTop: 4 }}>Re-optimize failed: {error}</div>}
       </div>
-      <button className="btn btn-primary" onClick={reoptimize} disabled={running}>
+      <button className="btn btn-gold" onClick={reoptimize} disabled={running}>
         {running ? `Optimizing… ${Math.round((progress ?? 0) * 100)}%` : 'Re-optimize'}
       </button>
     </div>
