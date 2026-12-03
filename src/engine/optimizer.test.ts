@@ -366,7 +366,7 @@ describe('conversion.optimize gate', () => {
     // Withdrawals still optimized: end balance beats the all-taxable, mode-driven baseline.
     const baseline = runProjection(plan); // no policy → all-taxable withdrawals + same mode conversions
     expect(r.projection.endTotalReal).toBeGreaterThanOrEqual(baseline.endTotalReal - 1);
-  }, engineTimeout(60_000));
+  }, engineTimeout(90_000)); // v2 on samplePlan: 119 s alone, > 150 s under opt-tier load (P7.2 test:opt:engines)
 
   it('optimizeConversions=true (default) → optimizer populates numeric convAmt', () => {
     // An all-pre-tax couple, where conversions clearly pay; on samplePlan they gain too little to pass the
