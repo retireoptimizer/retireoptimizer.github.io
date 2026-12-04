@@ -20,7 +20,7 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked · ⏭ sk
 | Phase | 7 — release (§10). Phase 6 exited 2026-11-29 (P6.1–P6.5 ✅; UAT 45/45 pass / accepted) |
 | Branch | `optimizer-v2` (cut from rebased `optimality-audit`); merged into `main` `4a26669` 2026-12-03 |
 | Last updated | 2026-12-03 |
-| Next action | P7.3 Release N+1 (§10): delete v1 code and the `test:opt:engines` script, with its own scorecard diff. Release N merged into `main` 2026-12-03 (`4a26669`, 2.4.0; §0.6 (24)); push is your call |
+| Next action | P7.3 Release N+1 (§10): delete v1 code and the `test:opt:engines` script, with its own scorecard diff. Release N merged into `main` 2026-12-03 (`4a26669`, 2.4.0; §0.6 (24)); push is your call. Session prompt `phase7k-session-prompt.md`: inventory, then scope (a) minimal / (b) split / (c) MC refine first, under D13 |
 | Blockers | None. G9 browser ✅ under D15 (Max End 1.84× ratio waived at N; p95 36.2 s, 0 breaches). D3 passes in Node on all goals (`phase4-timing-pool4.md`). G4 v2 full 207/244 under the amended rule (P5.7, §0.7 2026-11-28): Earliest Retire 25 class A fails (P5.8), Max End 11 small (≤ 0.16 %), S Max Spending boundary open (+$500). G5 ✅. G6 / G7 unmeasured for v2 (P5.9, core). G10: v1 fallback accepted at Release N (D13). Browser improve pool before P6.2 (D14). v1 verifier numbers pre-P5.5 (your call 2026-11-28) |
 
 ### 0.2 Tasks

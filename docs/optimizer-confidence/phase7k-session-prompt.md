@@ -1,0 +1,25 @@
+We are implementing the optimizer v2 redesign on the local branch `optimizer-v2`. The plan and its tracker are in docs/optimizer-confidence/redesign-plan.md (§0 is the tracker; §1–14 are the plan). Read `CLAUDE.md` first.
+Where we are (2026-12-03, P7.2 Release N ✅; next P7.3 Release N+1 ⬜)
+
+* Release N merged into `main`: `4a26669` (2.4.0, with 2.3.1), docs `a960660`, `cb7384d`. On `main`: tsc --force 0, lint, fast 1758 / 1 skipped, opt 149 / 12 skipped, e2e 26/26; coupleDeath + HSA re-score: 2.3.1 moves 0/58 (`phase7/p7.2-release-n.md` §3). `optimizer-v2` fast-forwarded to `main`. Push of `main` is the user's, after their manual spot test (2026-12-04).
+* `main` is checked out in the worktree `.claude/worktrees/main-ss`; `git checkout main` fails in the main repo. Commit on `optimizer-v2` in the main repo; merge into `main` from `main-ss`.
+* P7.3 (§10 Release N+1): delete v1 (`optimizer.ts` search code, `nelderMead*` if unused elsewhere, competitor tests), drop `test:opt:engines`, keep the scorecard-core ratchet. **D13: v1's MC-aware path stays until an MC refine exists.** That limits what can go:
+  * `mcAware` runs still go to `optimizeStrategy` (`optimizeEngine.ts`, `worker.ts`, `strategyActions.ts`). Its search code is v1's search code, so most of `optimizer.ts` (1,758 lines) is still live.
+  * 15 app modules import from `optimizer.ts` (types `OptimizeResult` / `OptimizeOptions`, `rowsToSeed`, `measureOptimalityGap`, `CONVERSION_MIN_GAIN`), including v2's `optimizer2/goals/maxEnd.ts` and `optimizer2/result.ts`. 22 test/harness files import it. `nelderMead.ts` is imported only by `optimizer.ts`.
+  * `TEST_ENGINE` defaults to **v1** (`__testutil__/testEngine.ts`), so `pnpm test:opt` and CI test the engine we no longer ship by default; v2 is only covered by local `test:opt:engines`.
+  * The scorecard's G1–G3 compare v2 to v1 records (`scorecard/v1-full.json`, cache keyed by v1 `codeHash`); `optimizerSnapshot.test.ts` has a v1 snapshot beside `optimizerSnapshot.v2.snap.json`.
+
+This session, with the user:
+
+1. Start: `git status` in both checkouts (clean); `git log --oneline -3`; `git log --oneline optimizer-v2..main` (expect empty, or the user's spot-test fixes: merge them into the branch first and log in §0.6); `git log --oneline origin/main..main` (pushed yet? informational only).
+2. Inventory (read only, no edits): every `optimizer.ts` export and who uses it (app / v2 / tests / scorecard), what the `mcAware` path needs, which opt-tier files and `it` blocks are v1-only (P5.1 inventory `phase5-inventory.md`: O1, O4, O13, S3, X5, O30, fidelity.v1, v1 snapshot/audit ratchets), the `?optimizer=v1` / `DEFAULT_ENGINE` switch and the compare panel (`engineCompare.ts`, `EngineComparePanel`). Write it as `phase7/p7.3-release-n1.md` §1.
+3. Put the scope to the user before any deletion (plan change → §0.7 if it differs from §10). Options to present, with a recommendation:
+   (a) **Minimal:** keep `optimizer.ts` whole for D13; flip `TEST_ENGINE` default to v2; drop `test:opt:engines`, `?optimizer=v1`, the engine switch default path and the compare panel; delete v1-only tests; freeze v1 scorecard records as a static reference for G1–G3.
+   (b) **Split:** (a) plus move the shared types/helpers out of `optimizer.ts` into a neutral module (v2 stops importing from v1), and trim `optimizer.ts` to what `mcAware` reaches; delete `nelderMead*` only if the MC path does not reach it.
+   (c) **MC refine first:** build a v2 MC refine (G10), then delete v1 entirely. Larger; its own phase.
+   Also ask: does Release N+1 get a version (2.4.1?) and a `releases.ts` entry (no user-visible change), and does rollback-by-flag (`DEFAULT_ENGINE` → v1) end with it.
+4. On the user's go, implement in small commits on `optimizer-v2`. Gate for every commit: **v2 results bit-identical**, i.e. `optimizerSnapshot.v2.snap.json`, the scorecard-core ratchets (`coreRatchet.*`), golden CSVs and `bitExact` all unchanged; `pnpm exec tsc -b --force` exit 0; `pnpm lint`; `pnpm test:fast`; `pnpm test:opt` (now v2). An `mcAware` run must still match v1 (one Monte Carlo-aware test stays). Moving code is not changing it: a type/helper move must leave v2 output byte-identical.
+5. Closing checks: `pnpm check:bundle` (main chunk before / after), `pnpm test:e2e`, v2 core scorecard (`--set core --engines v2`, `caffeinate`, back up and restore `scorecard/`) identical to the last full-run records on headline fields. Record in `p7.3-release-n1.md`.
+6. Tracker: P7.3 row, §0.1 next action, §0.6 line (update as you go, per task). Merge into `main` only on the user's go (from `main-ss`, `--no-ff`), same checks on `main`. No PR, never push.
+
+Rules (unchanged): golden CSVs and `bitExact` never change; v2 results never change in this phase (deletion only); `projection.ts` untouched; verifier changes via review + §0.7; no plan-named logic; plan changes need the user + §0.7; no PRs, never push. A commit on `main` during a branch is merged into the branch the same session. Delete throwaway files before committing.
