@@ -1,7 +1,7 @@
 import type { Plan } from '../../schemas/plan';
 import type { OptimizeResult } from '../optimizer';
 import type { DecisionTrace } from './decisionTrace';
-import { runProjection } from '../projection';
+import { runProjection, type ProjectionRow } from '../projection';
 import { fmtUSD } from '../../lib/format';
 import { rmdStartAgeForDob } from '../rmd';
 import { rmdCashOf } from '../qcd';
@@ -10,6 +10,7 @@ import { resolveStrategy } from '../strategy/resultSettings';
 import { ssStartAge } from '../socialSecurity';
 import { earlyLockAge } from '../earlyWithdrawal';
 import { ageRuns } from '../earlyWithdrawalWarnings';
+import { acaCostOfConversion, acaEdge, acaEdgeLabel, acaYear, optimizerOwnsConversions } from './acaContext';
 
 export interface RationaleSection {
   kind: 'decision' | 'timing' | 'outcome' | 'insights';
@@ -53,6 +54,9 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
   // ── 1. Conversion decision section ──────────────────────────────────────────
   const decisionItems: string[] = [];
   const convWindows = result.policy.windows.filter((w) => (w.convAmt ?? 0) > 0);
+  // What the projection converted (the figure the settings panel shows), and the ages it happened.
+  const totalConverted = result.projection.lifetimeConversionReal;
+  const convAges = rows.filter((r) => r.rothConv > 1).map((r) => r.ageA);
 
   if (convWindows.length === 0) {
     const reasons: string[] = [];
@@ -79,11 +83,7 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
       : '. Your tax-deferred balance or low-bracket window is small enough that conversions don\'t improve the goal';
     decisionItems.push(`The optimizer recommends no Roth conversions${reasonText}.`);
   } else {
-    const totalConverted = convWindows.reduce(
-      (sum, w) => sum + (w.convAmt ?? 0) * (w.toAge - w.fromAge + 1), 0
-    );
-    const firstConvAge = convWindows[0].fromAge;
-    const lastConvAge  = convWindows[convWindows.length - 1].toAge;
+    const lastConvAge  = convAges[convAges.length - 1] ?? convWindows[convWindows.length - 1].toAge;
     const stopAge = lastConvAge + 1;
     const rmdAge  = rmdStartAgeForDob(plan.personA.dob);
     let stopEvent = '';
@@ -100,7 +100,7 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
       ? ` — adding ${fmtUSD(convBenefit)} vs no conversions`
       : '';
     decisionItems.push(
-      `The plan converts roughly ${fmtUSD(totalConverted)} total (today's $) from age ${firstConvAge} to ${lastConvAge}${stopEvent}${benefitText}.`
+      `The plan converts roughly ${fmtUSD(totalConverted)} total (today's $), ${ageRuns(convAges)}${stopEvent}${benefitText}.`
     );
   }
 
@@ -142,8 +142,11 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
     );
   }
 
+  // Only a real window: Social Security is paid, and the plan converts inside the gap before it starts.
   const ssStartA = ssStartAge(plan, 'A')!;
-  if (ssStartA >= 65 && plan.personA.retirementAge < ssStartA - 2) {
+  const ssPaid = rows.some((r) => r.totalSS > 0);
+  const convInGap = rows.some((r) => r.rothConv > 1 && r.ageA >= plan.personA.retirementAge && r.ageA < ssStartA);
+  if (ssPaid && convInGap && ssStartA >= 65 && plan.personA.retirementAge < ssStartA - 2) {
     drivers.push(
       `there's a low-income window from retirement (age ${plan.personA.retirementAge}) to Social Security at ${ssStartA} — ideal for filling lower brackets cheaply`
     );
@@ -155,6 +158,7 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
       : drivers.slice(0, -1).join('; ') + '; and ' + drivers[drivers.length - 1];
     timingItems.push(`Why this timing: ${joined}.`);
   }
+  timingItems.push(...acaTimingItems(plan, rows, convBenefit));
 
   // Pre-59½ rule (P7.0, F10): years the optimizer kept pre-tax money untouched, or the penalty it chose to pay.
   const lockAge = earlyLockAge(plan);
@@ -174,7 +178,7 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
   // ── 3. Outcome section ───────────────────────────────────────────────────────
   const outcomeItems: string[] = [];
   const endStr = fmtUSD(result.projection.endTotalReal);
-  const taxStr = fmtUSD(result.projection.lifetimeFedTax);
+  const taxStr = fmtUSD(result.projection.lifetimeFedTaxReal);
   const fundedStr = result.projection.ranOut
     ? 'Note: plan still depletes — consider reducing spending or extending retirement age.'
     : `Plan funds through age ${plan.personA.planThroughAge}.`;
@@ -204,7 +208,11 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
   if (convWithTradWdYears.length > 0) {
     const age = convWithTradWdYears[0].ageA;
     insightItems.push(
-      `Conversions and pre-tax withdrawals in the same year (e.g. age ${age}): these are not in conflict. The conversion is sized first against bracket headroom; the withdrawal happens after and funds spending from whatever gap remains. Converting more would not reduce the withdrawal — it would increase it, because conversion tax is part of the same spending gap.`
+      `Conversions and pre-tax withdrawals in the same year (e.g. age ${age}): these are not in conflict. ` +
+      (optimizerOwnsConversions(plan)
+        ? 'The optimizer sets both together: the withdrawal funds spending, the conversion moves more pre-tax money to Roth. '
+        : 'The conversion is sized first against bracket headroom; the withdrawal happens after and funds spending from whatever gap remains. ') +
+      `Converting more would not reduce the withdrawal — it would increase it, because conversion tax is part of the same spending gap.`
     );
   }
 
@@ -216,9 +224,6 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
     );
   }
 
-  const totalConverted = convWindows.reduce(
-    (sum, w) => sum + (w.convAmt ?? 0) * (w.toAge - w.fromAge + 1), 0
-  );
   if (totalConverted > 200_000 && plan.assumptions.taxAdjOrdRate >= 0.20) {
     insightItems.push(
       `High conversion volume is partly driven by the ${Math.round(plan.assumptions.taxAdjOrdRate * 100)}% terminal effective rate you assumed. Paying ordinary income tax now is worth it when the objective haircuts any remaining pre-tax balance at that rate — conversions are essentially a bet that paying now beats paying later.`
@@ -244,9 +249,7 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
       }
     }
   } else {
-    const firstConvAge = convWindows[0].fromAge;
-    const lastConvAge  = convWindows[convWindows.length - 1].toAge;
-    headline = `Optimizer co-optimized withdrawal sequence and Roth conversions: ${fmtUSD(totalConverted)} converted age ${firstConvAge}–${lastConvAge}`;
+    headline = `Optimizer co-optimized withdrawal sequence and Roth conversions: ${fmtUSD(totalConverted)} converted ${ageRuns(convAges)}`;
     if (trace) {
       const runnerUp = trace.counterfactuals.find((c) => c.id === trace.runnerUpId && c.applicable);
       if (runnerUp && runnerUp.delta < 0) {
@@ -259,4 +262,43 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
   }
 
   return { headline, sections };
+}
+
+/** The ACA side of the schedule, from the same row facts the per-year notes use: the premium the
+ *  conversions cost in ACA years, the threshold a conversion stopped at, the ACA years left without
+ *  conversions and why, and the year conversions resume once nobody is on marketplace coverage. */
+function acaTimingItems(plan: Plan, rows: ProjectionRow[], convBenefit: number): string[] {
+  const items: string[] = [];
+  const years = rows.map((r) => ({ r, y: acaYear(plan, r) })).filter((x) => x.y != null) as { r: ProjectionRow; y: NonNullable<ReturnType<typeof acaYear>> }[];
+  if (years.length === 0) return items;
+
+  const conv = years.filter((x) => x.r.rothConv > 1);
+  const cost = conv.reduce((s, x) => s + acaCostOfConversion(plan, x.y, x.r) / x.r.inflationFactor, 0);
+  if (conv.length > 0 && cost >= 100) {
+    const edges = conv.map((x) => ({ age: x.r.ageA, e: acaEdge(x.y) })).filter((x) => x.e != null);
+    const edgeText = edges.length > 0
+      ? ` At ${edges[0].age} the conversion stops ${fmtUSD(edges[0].e!.gap)} below ${acaEdgeLabel(edges[0].e!.kind, edges[0].e!.limit)}.`
+      : '';
+    const worth = convBenefit > 1_000 ? ` because the conversions add ${fmtUSD(convBenefit)} overall` : '';
+    items.push(`ACA premiums: converting ${ageRuns(conv.map((x) => x.r.ageA))} raises ACA premiums by about ${fmtUSD(cost)} (today's $) — ` +
+      `the optimizer pays that${worth}.${edgeText}`);
+  }
+
+  const paused = years.filter((x) => x.r.rothConv <= 1);
+  if (paused.length > 0 && rows.some((r) => r.rothConv > 1)) {
+    const medicaid = paused.filter((x) => x.y.zone === 'medicaid').map((x) => x.r.ageA);
+    const subsidized = paused.filter((x) => x.y.zone === 'subsidized').map((x) => x.r.ageA);
+    if (medicaid.length > 0) {
+      items.push(`No conversions ${ageRuns(medicaid)} while the household is on ACA coverage: income stays in the Medicaid range (under 133% FPL), so the premium is $0, and converting would start paying one.`);
+    }
+    if (subsidized.length > 0) {
+      items.push(`No conversions ${ageRuns(subsidized)} while the household is on ACA coverage: each converted dollar would also cost ACA premium on top of tax.`);
+    }
+    const lastAca = years[years.length - 1].r.ageA;
+    const resume = rows.find((r) => r.ageA > lastAca && r.rothConv > 1);
+    if (resume && resume.ageA === lastAca + 1 && medicaid.length + subsidized.length > 0) {
+      items.push(`Conversions resume at ${resume.ageA}, the first year nobody in the household is on ACA coverage.`);
+    }
+  }
+  return items;
 }

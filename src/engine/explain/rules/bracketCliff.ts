@@ -3,6 +3,8 @@ import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, SS_TAXABLE_PCT, SS_PROVISIONAL_B
 import type { ProjectionRow } from '../../projection';
 import { fmtUSD } from '../../../lib/format';
 import { rmdCashOf } from '../../qcd';
+import { ageRuns } from '../../earlyWithdrawalWarnings';
+import { acaYear, optimizerOwnsConversions } from '../acaContext';
 
 /** True when a row's benefits are certainly taxed at the 85% cap, so one more dollar of income makes
  *  no more of them taxable (IRC §86; thresholds are not indexed). Provisional income is at least
@@ -21,7 +23,7 @@ export function ssTaxCapped(r: Pick<ProjectionRow, 'ordIncome' | 'totalSS' | 'fi
  *  one — typically because RMDs and SS taxable portion stack on top of withdrawals.
  *  Reports the first crossing only (the most actionable). */
 export function bracketCliffRule(ctx: InsightContext): Insight | null {
-  const { proj } = ctx;
+  const { plan, proj } = ctx;
   if (proj.rows.length < 2) return null;
 
   let prevBracket = -1;
@@ -54,13 +56,24 @@ export function bracketCliffRule(ctx: InsightContext): Insight | null {
   if (firstCrossAge === null || toRate - fromRate < 0.019) return null;
 
   const crossRow = proj.rows.find((r) => r.ageA === firstCrossAge);
-  const ssCausedByConv = (crossRow?.rothConv ?? 0) > 0;
-  const ssPhaseIn = crossRow != null && !ssTaxCapped(crossRow);
+  const conv = (crossRow?.rothConv ?? 0) > 0;
+  const ss = (crossRow?.totalSS ?? 0) > 0;
+  const ssPhaseIn = crossRow != null && ss && !ssTaxCapped(crossRow);
   const driverPhrase = driverRmd > 25_000
     ? `RMDs of ${fmtUSD(driverRmd)} (today's $)`
-    : ssCausedByConv
-      ? 'Roth conversions stacking on Social Security'
-      : 'Social Security becoming taxable';
+    : conv
+      ? (ss ? 'Roth conversions stacking on Social Security' : 'Roth conversions')
+      : ss ? 'Social Security becoming taxable' : 'higher income';
+  // When the optimizer sized the conversions, "convert earlier" is advice it already weighed and
+  // rejected; say so, and name the ACA years it kept clear when those explain the earlier gap.
+  let advice = `Pre-${firstCrossAge} Roth conversions can spread this income into the lower bracket.`;
+  if (optimizerOwnsConversions(plan)) {
+    const acaPaused = proj.rows.filter((r) => r.ageA < firstCrossAge! && r.rothConv <= 1 && acaYear(plan, r) != null).map((r) => r.ageA);
+    advice = conv
+      ? `The optimizer placed these conversions here on purpose` +
+        (acaPaused.length > 0 ? `: it converts nothing ${ageRuns(acaPaused)}, while extra income would raise ACA premiums.` : ' after weighing earlier years.')
+      : `The optimizer already weighed converting earlier to soften this step.`;
+  }
 
   return {
     id: 'bracketCliff',
@@ -73,7 +86,7 @@ export function bracketCliffRule(ctx: InsightContext): Insight | null {
     // the measured cost can sit well above the bracket (analysis F6: 12% + 5% bracket, 32–33% measured).
     body: `Your federal tax bracket steps from ${Math.round(fromRate * 100)}% to ${Math.round(toRate * 100)}% — driven by ${driverPhrase}. ` +
       (ssPhaseIn ? `The bracket understates what each extra dollar costs that year: it can also make up to 85¢ more of Social Security taxable. ` : '') +
-      `Pre-${firstCrossAge} Roth conversions can spread this income into the lower bracket.`,
-    evidence: `Taxable SS portion is ${Math.round(SS_TAXABLE_PCT * 100)}% of benefits.`,
+      advice,
+    ...(ss ? { evidence: `Taxable SS portion is ${Math.round(SS_TAXABLE_PCT * 100)}% of benefits.` } : {}),
   };
 }

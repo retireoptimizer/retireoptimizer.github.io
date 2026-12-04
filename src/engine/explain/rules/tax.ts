@@ -3,6 +3,7 @@ import { householdTotals } from '../../../schemas/plan';
 import { ladderInBalances } from '../../tipsValidation';
 import { resolveTipsLadder } from '../../tipsLadder';
 import { fmtUSD } from '../../../lib/format';
+import { optimizerOwnsConversions } from '../acaContext';
 
 /** Surfaces lifetime tax burden as % of starting net worth. Above 25% → conversion
  *  opportunity is likely material. */
@@ -29,7 +30,9 @@ export function taxRule(ctx: InsightContext): Insight | null {
   if (ratio < 0.10) {
     severity = 'info';
     title = `Lifetime tax is light (${pct}% of net worth)`;
-    body = `Federal tax across the plan is ${fmtUSD(lifetimeReal)} (today's $) — about ${pct}% of starting balances. Little room to improve via tax strategy.`;
+    // With optimizer-sized conversions the low tax is the strategy's result, not a sign it has nothing to do.
+    body = `Federal tax across the plan is ${fmtUSD(lifetimeReal)} (today's $) — about ${pct}% of starting balances. ` +
+      (optimizerOwnsConversions(plan) ? 'That already includes the tax on the optimizer\'s Roth conversions.' : 'Little room to improve via tax strategy.');
   } else if (ratio < 0.25) {
     severity = 'info';
     title = `Lifetime tax: ${pct}% of starting net worth`;

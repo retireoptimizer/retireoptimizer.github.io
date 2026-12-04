@@ -1,5 +1,8 @@
 import { fmtUSD } from '../../lib/format';
 import type { SpillKind } from '../withdrawal';
+import type { Plan } from '../../schemas/plan';
+import type { ProjectionRow } from '../projection';
+import { acaCostOfConversion, acaEdge, acaEdgeLabel, acaPremiumAt, acaYear } from './acaContext';
 
 export type DecisionCode =
   | 'conv-bracket-headroom'
@@ -265,34 +268,91 @@ function wdBracketfillRoom(ctx: YearDecisionContext): YearDecision {
 
 /** The projection only knows that a policy window pinned `convAmt`, not whose window it was, so
  *  `conv-optimizer-policy` and `conv-policy-zero` are built source-neutral. This names the source
- *  (`plan.customPolicy.source`): the optimizer's result or the user's own schedule. Absent = left neutral. */
-export function attributeConversionNotes(notes: YearDecision[], source: 'optimizer' | 'manual' | undefined): YearDecision[] {
+ *  (`plan.customPolicy.source`): the optimizer's result or the user's own schedule. Absent = left neutral.
+ *  With `ctx`, an optimizer note names the driver the optimizer priced in that year when the row shows
+ *  one (today: the ACA premium), instead of a generic multi-year reason that would not match the choice. */
+export function attributeConversionNotes(
+  notes: YearDecision[],
+  source: 'optimizer' | 'manual' | undefined,
+  ctx?: { plan: Plan; rows: ProjectionRow[] },
+): YearDecision[] {
   if (!source) return notes;
+  const rowAt = (ageA: number) => ctx?.rows.find((r) => r.ageA === ageA);
   return notes.map((n) => {
     if (n.code === 'conv-optimizer-policy') {
       const { conv, headroomNominal, unused } = n.amounts ?? {};
       const head = `Age ${n.ageA} — ${source === 'optimizer' ? 'the optimizer' : 'your schedule'} set this year's conversion to ${fmtUSD(conv ?? 0)}, ` +
         `leaving ${fmtUSD(unused ?? 0)} of the ${fmtUSD(headroomNominal ?? 0)} available below the next bracket ceiling unused.`;
+      if (source !== 'optimizer') return { ...n, text: head + ` This is the amount your schedule asks for; the bracket ceiling does not size it.` };
+      const row = rowAt(n.ageA);
+      const aca = row && ctx ? acaConversionText(ctx.plan, row, conv ?? 0) : null;
       return {
         ...n,
-        text: source === 'optimizer'
-          ? head + ` The multi-year model determined that converting more here would reduce projected after-tax wealth. ` +
-            `The optimizer evaluates all years simultaneously — the trade-off is driven by future-year tax ` +
-            `interactions (RMD pressure, IRMAA tiers, bracket shifts after one spouse passes) ` +
-            `that are not visible in this row alone.`
-          : head + ` This is the amount your schedule asks for; the bracket ceiling does not size it.`,
+        text: aca ?? head + ` The multi-year model determined that converting more here would reduce projected after-tax wealth. ` +
+          `The optimizer evaluates all years simultaneously — the trade-off is driven by future-year tax ` +
+          `interactions (RMD pressure, IRMAA tiers, bracket shifts after one spouse passes) ` +
+          `that are not visible in this row alone.`,
       };
     }
     if (n.code === 'conv-policy-zero') {
+      const row = source === 'optimizer' ? rowAt(n.ageA) : undefined;
+      const aca = row && ctx ? acaPauseText(ctx.plan, row) : null;
       return {
         ...n,
         text: `Age ${n.ageA} — no Roth conversion was made. ` + (source === 'optimizer'
-          ? `The optimizer chose zero for this year as part of its multi-year schedule; see the optimization rationale for the trade-offs it weighed.`
+          ? aca ?? `The optimizer chose zero for this year as part of its multi-year schedule; see the optimization rationale for the trade-offs it weighed.`
           : `Your schedule sets the conversion amount to zero for this year.`),
+      };
+    }
+    if (n.code === 'conv-with-trad-wd' && source === 'optimizer') {
+      // The optimizer sets the conversion and the split together; "sized first against bracket room" is the
+      // bracket-fill mode's order, not how this conversion was chosen.
+      const { conv = 0, gap = 0, wdTax = 0, wdRth = 0, wdTrd = 0 } = n.amounts ?? {};
+      return {
+        ...n,
+        text: `Age ${n.ageA} — a Roth conversion and a pre-tax withdrawal in the same year are not in conflict. ` +
+          `The optimizer sets both together: of the ${fmtUSD(gap)} spending gap, ${fmtUSD(wdTax)} came from taxable, ` +
+          `${fmtUSD(wdRth)} from Roth and ${fmtUSD(wdTrd)} from pre-tax, and the ${fmtUSD(conv)} conversion moved more pre-tax money to Roth. ` +
+          `Converting more would not have reduced the withdrawal — conversion tax is part of the same gap.`,
       };
     }
     return n;
   });
+}
+
+/** Why the optimizer stopped a conversion where it did, when an ACA threshold or premium explains it. */
+function acaConversionText(plan: Plan, row: ProjectionRow, conv: number): string | null {
+  const y = acaYear(plan, row);
+  if (!y) return null;
+  const cost = acaCostOfConversion(plan, y, row);
+  const edge = acaEdge(y);
+  if (!edge && cost < 100) return null;
+  const parts = [`Age ${row.ageA} — the optimizer converted ${fmtUSD(conv)} while the household is on ACA coverage.`];
+  if (edge) {
+    const over = acaPremiumAt(plan, y, edge.limit + 1, row.inflationFactor);
+    parts.push(`It stopped ${fmtUSD(edge.gap)} below ${acaEdgeLabel(edge.kind, edge.limit)}: one more dollar of income would raise the ACA premium from ${fmtUSD(y.premium)} to ${fmtUSD(over)}.`);
+  }
+  if (cost >= 100) {
+    parts.push(`The conversion raises this year's ACA premium by about ${fmtUSD(cost)} (to ${fmtUSD(y.premium)}); the optimizer accepts that because moving this money to Roth is worth more over the plan.`);
+  }
+  return parts.join(' ');
+}
+
+/** Why the optimizer converted nothing in an ACA year: what the next converted dollar would cost in premium. */
+function acaPauseText(plan: Plan, row: ProjectionRow): string | null {
+  const y = acaYear(plan, row);
+  if (!y) return null;
+  if (y.zone === 'medicaid') {
+    const at = acaPremiumAt(plan, y, y.medicaidTop + 1, row.inflationFactor);
+    return `The household is on ACA coverage and its ACA MAGI of ${fmtUSD(y.magi)} is inside the Medicaid range (under 133% FPL, ${fmtUSD(y.medicaidTop)}), so the premium is $0. ` +
+      `Converting more than ${fmtUSD(y.medicaidTop - y.magi)} would start a premium of about ${fmtUSD(at)}, so the optimizer leaves conversions for later years.`;
+  }
+  if (y.zone === 'subsidized') {
+    const perDollar = (acaPremiumAt(plan, y, y.magi + 1_000 * row.inflationFactor, row.inflationFactor) - y.premium) / (1_000 * row.inflationFactor);
+    return `The household is on ACA coverage, where each extra dollar of income also costs about ${Math.round(perDollar * 100)}¢ of ACA premium on top of tax; ` +
+      `the optimizer found converting here not worth that cost.`;
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,0 +1,267 @@
+{
+"app": "retirement-optimizer",
+"version": 1,
+"exportedAt": "2026-11-29T19:02:38.408Z",
+"planVersion": 38,
+"plan": {
+"personA": {
+"name": "Person A",
+"dob": "1966-01-01",
+"retirementAge": 60,
+"planThroughAge": 90,
+"ssPIA": 0,
+"ssClaimAge": 67
+},
+"personB": {
+"name": "Person B",
+"dob": "1969-01-01",
+"retirementAge": 57,
+"planThroughAge": 90,
+"ssPIA": 0,
+"ssClaimAge": 67
+},
+"portfolio": {
+"personA": {
+"taxable": 250000,
+"taxableBasis": 0,
+"traditional": 500000,
+"roth": 1000000,
+"annualContribution": 0,
+"contribGrowth": {
+"mode": "cpi"
+},
+"contribSplit": {
+"taxable": 0.2,
+"traditional": 0.4,
+"roth": 0.4
+}
+},
+"personB": {
+"taxable": 0,
+"taxableBasis": 0,
+"traditional": 0,
+"roth": 0,
+"annualContribution": 0,
+"contribGrowth": {
+"mode": "cpi"
+},
+"contribSplit": {
+"taxable": 0.2,
+"traditional": 0.4,
+"roth": 0.4
+}
+}
+},
+"incomeStreams": [],
+"lumpSumEvents": [],
+"expenseStreams": [
+{
+"id": "expense-default-1",
+"description": "Household",
+"whose": "Household",
+"startAge": 60,
+"end": {
+"mode": "lastSurvivor"
+},
+"survivorPct": 1,
+"annualAmount": 50000,
+"inflationPct": {
+"mode": "cpi"
+}
+}
+],
+"state": "NONE",
+"customStateTaxRate": 0.05,
+"goals": [],
+"assumptions": {
+"taxableReturn": 0.078,
+"taxableDivYield": 0.01,
+"taxableQualifiedPct": 0.8,
+"taxableExemptYield": 0,
+"taxableExemptStatePct": 1,
+"taxableDistributePct": 0,
+"taxAdjOrdRate": 0.2,
+"taxAdjLtcgRate": 0,
+"tradReturn": 0.078,
+"rothReturn": 0.09,
+"inflation": 0.025,
+"modelACA": true,
+"acaHouseholdSize": 3,
+"acaBenchmarkPremium": 20000,
+"acaNoSubsidy": false,
+"acaStartAgeA": 50
+},
+"strategy": {
+"active": "manual",
+"manual": {
+"preset": "taxfirst",
+"withdrawalBracketCeiling": 100800,
+"conversion": {
+"mode": "off",
+"startAge": 68,
+"endAge": 85,
+"autoAmount": 70000,
+"bracketCeiling": 211400,
+"manualSchedule": {}
+},
+"payTaxFromBrokerage": false
+},
+"optimizer": {
+"goal": "max-end-balance",
+"optimizerDecidesConversions": false,
+"conversion": {
+"mode": "off",
+"startAge": 68,
+"endAge": 85,
+"autoAmount": 70000,
+"bracketCeiling": 211400,
+"manualSchedule": {}
+},
+"payTaxFromBrokerage": true,
+"legacyTargetTaxAdjReal": 0
+},
+"result": {
+"policy": {
+"windows": [
+{
+"fromAge": 60,
+"toAge": 60,
+"pctTaxable": 0.9845,
+"pctTraditional": 0.0155,
+"pctRoth": 0
+},
+{
+"fromAge": 61,
+"toAge": 67,
+"pctTaxable": 0.375,
+"pctTraditional": 0.625,
+"pctRoth": 0
+},
+{
+"fromAge": 68,
+"toAge": 74,
+"pctTaxable": 0.25,
+"pctTraditional": 0.75,
+"pctRoth": 0
+},
+{
+"fromAge": 75,
+"toAge": 78,
+"pctTaxable": 0.375,
+"pctTraditional": 0.625,
+"pctRoth": 0
+},
+{
+"fromAge": 79,
+"toAge": 79,
+"pctTaxable": 0.3515625,
+"pctTraditional": 0.625,
+"pctRoth": 0.0234375
+},
+{
+"fromAge": 80,
+"toAge": 80,
+"pctTaxable": 0.3046875,
+"pctTraditional": 0.625,
+"pctRoth": 0.0703125
+},
+{
+"fromAge": 81,
+"toAge": 81,
+"pctTaxable": 0.24609375,
+"pctTraditional": 0.625,
+"pctRoth": 0.12890625
+},
+{
+"fromAge": 82,
+"toAge": 82,
+"pctTaxable": 0.13020833333333331,
+"pctTraditional": 0.75,
+"pctRoth": 0.11979166666666669
+},
+{
+"fromAge": 83,
+"toAge": 83,
+"pctTaxable": 0.2245,
+"pctTraditional": 0.7474,
+"pctRoth": 0.0281
+},
+{
+"fromAge": 84,
+"toAge": 84,
+"pctTaxable": 0.1935,
+"pctTraditional": 0.6416,
+"pctRoth": 0.1649
+},
+{
+"fromAge": 85,
+"toAge": 86,
+"pctTaxable": 0.17138671875,
+"pctTraditional": 0.625,
+"pctRoth": 0.20361328125
+},
+{
+"fromAge": 87,
+"toAge": 87,
+"pctTaxable": 0.1875,
+"pctTraditional": 0.625,
+"pctRoth": 0.1875
+},
+{
+"fromAge": 88,
+"toAge": 88,
+"pctTaxable": 0,
+"pctTraditional": 0.7393229166666667,
+"pctRoth": 0.2606770833333333
+},
+{
+"fromAge": 89,
+"toAge": 89,
+"pctTaxable": 0,
+"pctTraditional": 0.6495768229166667,
+"pctRoth": 0.3504231770833333
+},
+{
+"fromAge": 90,
+"toAge": 90,
+"pctTaxable": 0,
+"pctTraditional": 0.6727,
+"pctRoth": 0.3273
+},
+{
+"fromAge": 91,
+"toAge": 91,
+"pctTaxable": 0,
+"pctTraditional": 0.4869,
+"pctRoth": 0.5131
+},
+{
+"fromAge": 92,
+"toAge": 93,
+"pctTaxable": 0,
+"pctTraditional": 1,
+"pctRoth": 0
+}
+]
+},
+"goal": "max-end-balance",
+"inputKey": "{\"assumptions\":{\"acaBenchmarkPremium\":20000,\"acaHouseholdSize\":3,\"acaNoSubsidy\":false,\"acaStartAgeA\":50,\"inflation\":0.025,\"legacyTargetTaxAdjReal\":0,\"modelACA\":true,\"rothReturn\":0.09,\"taxAdjLtcgRate\":0,\"taxAdjOrdRate\":0.2,\"taxableDistributePct\":0,\"taxableDivYield\":0.01,\"taxableExemptStatePct\":1,\"taxableExemptYield\":0,\"taxableQualifiedPct\":0.8,\"taxableReturn\":0.078,\"tradReturn\":0.078},\"conversion\":{\"autoAmount\":70000,\"bracketCeiling\":211400,\"endAge\":85,\"manualSchedule\":{},\"mode\":\"off\",\"optimize\":false,\"startAge\":68},\"customStateTaxRate\":0.05,\"expenseStreams\":[{\"annualAmount\":50000,\"description\":\"Household\",\"end\":{\"mode\":\"lastSurvivor\"},\"id\":\"expense-default-1\",\"inflationPct\":{\"mode\":\"cpi\"},\"startAge\":60,\"survivorPct\":1,\"whose\":\"Household\"}],\"incomeStreams\":[],\"lumpSumEvents\":[],\"payTaxFromBrokerage\":true,\"personA\":{\"dob\":\"1966-01-01\",\"name\":\"Person A\",\"planThroughAge\":90,\"retirementAge\":60,\"ssClaimAge\":67,\"ssPIA\":0},\"personB\":{\"dob\":\"1969-01-01\",\"name\":\"Person B\",\"planThroughAge\":90,\"retirementAge\":57,\"ssClaimAge\":67,\"ssPIA\":0},\"portfolio\":{\"personA\":{\"annualContribution\":0,\"contribGrowth\":{\"mode\":\"cpi\"},\"contribSplit\":{\"roth\":0.4,\"taxable\":0.2,\"traditional\":0.4},\"roth\":1000000,\"taxable\":250000,\"taxableBasis\":0,\"traditional\":500000},\"personB\":{\"annualContribution\":0,\"contribGrowth\":{\"mode\":\"cpi\"},\"contribSplit\":{\"roth\":0.4,\"taxable\":0.2,\"traditional\":0.4},\"roth\":0,\"taxable\":0,\"taxableBasis\":86000,\"traditional\":0}},\"state\":\"NONE\"}",
+"settings": {
+"conversion": {
+"mode": "off",
+"startAge": 68,
+"endAge": 85,
+"autoAmount": 70000,
+"bracketCeiling": 211400,
+"manualSchedule": {},
+"optimize": false
+},
+"payTaxFromBrokerage": true,
+"withdrawalStrategy": "taxfirst",
+"withdrawalBracketCeiling": 100800
+},
+"optimizedBy": "optimizer"
+}
+}
+}
+}

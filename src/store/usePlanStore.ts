@@ -192,7 +192,7 @@ export function useProjection(planOverride?: SavedPlan): ProjectionResult {
   // projection views reflect the optimizer's recommended plan without requiring Apply first.
   const effective = applyWhatIf(enginePlan(planOverride ?? pendingPlan ?? plan), whatIf);
   const proj = runProjection(effective, { explain: true });
-  return { ...proj, decisionNotes: attributeConversionNotes(proj.decisionNotes, effective.customPolicy?.source) };
+  return { ...proj, decisionNotes: attributeConversionNotes(proj.decisionNotes, effective.customPolicy?.source, { plan: effective, rows: proj.rows }) };
 }
 
 /** The saved plan as the engine sees it (active strategy flattened). Memoized per saved plan. */
