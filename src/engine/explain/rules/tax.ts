@@ -17,7 +17,7 @@ export function taxRule(ctx: InsightContext): Insight | null {
 
   // Lifetime federal tax in today's $, with the HSA early-draw penalty (an additional federal tax).
   let lifetimeReal = 0;
-  for (const r of proj.rows) lifetimeReal += (r.fedTax + r.hsaPenalty) / r.inflationFactor;
+  for (const r of proj.rows) lifetimeReal += (r.fedTax + r.hsaPenalty + r.earlyWdPenalty) / r.inflationFactor;
 
   const ratio = lifetimeReal / startBal;
   const pct = Math.round(ratio * 100);

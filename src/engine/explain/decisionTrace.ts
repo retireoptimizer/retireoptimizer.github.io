@@ -7,7 +7,7 @@ import type { UserGoal } from '../recommender';
 import { runProjection, depletionAge as calcDepletionAge } from '../projection';
 import { compareWithWithoutConversion, hasComparableConversionBaseline } from '../comparison';
 import { REC_GOALS } from '../recommender';
-import { FED_BRACKETS_MFJ } from '../taxConstants';
+import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../taxConstants';
 import { hsaTaxableBalance } from '../taxAdjusted';
 import { resolveStrategy } from '../strategy/resultSettings';
 
@@ -73,10 +73,13 @@ const PRESET_LABELS: Record<string, string> = {
 
 const PRESETS = ['taxfirst', 'rothfirst', 'tradfirst', 'proportional', 'bracketfill'] as const;
 
-// MFJ bracket tops for the three ceiling counterfactuals (today's $, engine inflates at use time)
-const CEIL_12 = FED_BRACKETS_MFJ[1][0];  // $100,800
-const CEIL_22 = FED_BRACKETS_MFJ[2][0];  // $211,400
-const CEIL_24 = FED_BRACKETS_MFJ[3][0];  // $403,550
+/** Bracket tops for the three ceiling counterfactuals (today's $, engine inflates at use time), on
+ *  the plan's filing status as the UI's ceiling pickers choose it: the engine applies a stored
+ *  ceiling as-is (`effectiveBracketCeiling`), so a single filer's "12% top" is $50,400, not $100,800 (F10). */
+function bracketTops(plan: Plan): { ceil12: number; ceil22: number; ceil24: number } {
+  const b = plan.personB ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  return { ceil12: b[1][0], ceil22: b[2][0], ceil24: b[3][0] };
+}
 
 /** Copy a policy's windows with convAmt absent so bracket-fill mode regains control.
  *  Never write convAmt: 0 here — it pins conversions to zero and makes all three
@@ -259,10 +262,11 @@ export function buildDecisionTrace(livePlan: Plan, result: OptimizeResult): Deci
   // These are Class B (settings) — positive deltas are expected and permanent; they get a
   // re-optimize button (Phase 1b, Step 7). planPatch carries what that button applies.
   const strippedPolicy = stripConv(result.policy);
+  const { ceil12, ceil22, ceil24 } = bracketTops(plan);
   const CEIL_ROWS: Array<{ id: string; label: string; ceiling: number }> = [
-    { id: 'conv-ceil-12', label: 'Fill to 12% bracket top', ceiling: CEIL_12 },
-    { id: 'conv-ceil-22', label: 'Fill to 22% bracket top', ceiling: CEIL_22 },
-    { id: 'conv-ceil-24', label: 'Fill to 24% bracket top', ceiling: CEIL_24 },
+    { id: 'conv-ceil-12', label: 'Fill to 12% bracket top', ceiling: ceil12 },
+    { id: 'conv-ceil-22', label: 'Fill to 22% bracket top', ceiling: ceil22 },
+    { id: 'conv-ceil-24', label: 'Fill to 24% bracket top', ceiling: ceil24 },
   ];
   for (const { id, label, ceiling } of CEIL_ROWS) {
     const ceilConversion: ConversionParams = {

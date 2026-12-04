@@ -1,0 +1,196 @@
+{
+  "app": "retirement-optimizer",
+  "version": 1,
+  "exportedAt": "2026-06-15T12:00:00Z",
+  "planVersion": 39,
+  "plan": {
+    "personA": {
+      "name": "Person A",
+      "dob": "1956-08-15",
+      "retirementAge": 65,
+      "planThroughAge": 82,
+      "ssPIA": 36000,
+      "ssClaimAge": 70
+    },
+    "personB": {
+      "name": "Person B",
+      "dob": "1958-03-01",
+      "retirementAge": 65,
+      "planThroughAge": 92,
+      "ssPIA": 20000,
+      "ssClaimAge": 67
+    },
+    "assumptions": {
+      "taxableReturn": 0.065,
+      "taxableDivYield": 0,
+      "taxableQualifiedPct": 0.8,
+      "taxableExemptYield": 0,
+      "taxableExemptStatePct": 1,
+      "taxableDistributePct": 0,
+      "taxAdjOrdRate": 0.22,
+      "taxAdjLtcgRate": 0.15,
+      "tradReturn": 0.065,
+      "rothReturn": 0.065,
+      "inflation": 0.025,
+      "modelACA": false,
+      "acaHouseholdSize": 2,
+      "acaBenchmarkPremium": 0,
+      "acaNoSubsidy": false
+    },
+    "portfolio": {
+      "personA": {
+        "taxable": 400000,
+        "taxableBasis": 280000,
+        "traditional": 2000000,
+        "roth": 60000,
+        "annualContribution": 0,
+        "contribGrowth": {
+          "mode": "fixed",
+          "rate": 0
+        },
+        "contribSplit": {
+          "taxable": 0.2,
+          "traditional": 0.4,
+          "roth": 0.4
+        }
+      },
+      "personB": {
+        "taxable": 200000,
+        "taxableBasis": 120000,
+        "traditional": 900000,
+        "roth": 40000,
+        "annualContribution": 0,
+        "contribGrowth": {
+          "mode": "fixed",
+          "rate": 0
+        },
+        "contribSplit": {
+          "taxable": 0.2,
+          "traditional": 0.4,
+          "roth": 0.4
+        }
+      }
+    },
+    "incomeStreams": [
+      {
+        "id": "ssa",
+        "description": "SS A",
+        "whose": "A",
+        "type": "SS",
+        "startAge": 70,
+        "end": {
+          "mode": "age",
+          "age": 82
+        },
+        "survivorPct": 0,
+        "annualAmount": 36000,
+        "growthPct": {
+          "mode": "cpi"
+        },
+        "taxablePct": 1,
+        "stateTaxablePct": 1
+      },
+      {
+        "id": "ssb",
+        "description": "SS B",
+        "whose": "B",
+        "type": "SS",
+        "startAge": 67,
+        "end": {
+          "mode": "age",
+          "age": 92
+        },
+        "survivorPct": 0,
+        "annualAmount": 20000,
+        "growthPct": {
+          "mode": "cpi"
+        },
+        "taxablePct": 1,
+        "stateTaxablePct": 1
+      }
+    ],
+    "expenseStreams": [
+      {
+        "id": "core",
+        "description": "Core Household Spending",
+        "whose": "Household",
+        "startAge": 70,
+        "end": {
+          "mode": "lastSurvivor"
+        },
+        "survivorPct": 1,
+        "annualAmount": 85000,
+        "inflationPct": {
+          "mode": "fixed",
+          "rate": 0.025
+        }
+      },
+      {
+        "id": "giving",
+        "description": "Charitable giving",
+        "whose": "Household",
+        "startAge": 70,
+        "end": {
+          "mode": "lastSurvivor"
+        },
+        "survivorPct": 1,
+        "annualAmount": 150000,
+        "inflationPct": {
+          "mode": "fixed",
+          "rate": 0.025
+        },
+        "category": "charitable"
+      },
+      {
+        "id": "daf",
+        "description": "Donor-advised fund",
+        "whose": "Household",
+        "startAge": 70,
+        "end": {
+          "mode": "lastSurvivor"
+        },
+        "survivorPct": 1,
+        "annualAmount": 5000,
+        "inflationPct": {
+          "mode": "fixed",
+          "rate": 0.025
+        },
+        "category": "charitable",
+        "qcd": false
+      }
+    ],
+    "state": "CA",
+    "goals": [],
+    "lumpSumEvents": [],
+    "strategy": {
+      "active": "optimizer",
+      "manual": {
+        "preset": "taxfirst",
+        "withdrawalBracketCeiling": 100800,
+        "conversion": {
+          "mode": "off",
+          "startAge": 70,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": false
+      },
+      "optimizer": {
+        "goal": "max-end-balance",
+        "optimizerDecidesConversions": false,
+        "conversion": {
+          "mode": "off",
+          "startAge": 70,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": false,
+        "legacyTargetTaxAdjReal": 0
+      }
+    }
+  }
+}

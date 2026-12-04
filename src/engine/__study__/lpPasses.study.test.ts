@@ -1,0 +1,114 @@
+/**
+ * P3.1: linearization passes (spec §5.3) + realize (spec §6) on every full-set plan, Max End,
+ * pass 0 = crude reference (75/25, no conversions; mode-owned: the plan's mode). Writes
+ * docs/optimizer-confidence/phase3-passes.md. Research output, no assertions (fast tier:
+ * realize.test.ts). Sharded; run both shards, then merge:
+ *   HEAVY=1 SHARD=0/2 nice -n 19 pnpm vitest run src/engine/__study__/lpPasses.study.test.ts
+ *   HEAVY=1 SHARD=1/2 nice -n 19 pnpm vitest run src/engine/__study__/lpPasses.study.test.ts
+ *   HEAVY=1 MERGE=1 pnpm vitest run src/engine/__study__/lpPasses.study.test.ts
+ */
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { afterAll, it } from 'vitest';
+import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
+import { fullScenarios } from '../__scorecard__/scenarios';
+import { optimizerInput, optimizerOwnsConversions } from '../strategy/optimizerInput';
+import { loadHighs, setHighsLoader } from '../optimizer2/propose/lp/solve';
+import { nodeHighsLoader } from '../optimizer2/propose/lp/highsNode';
+import { crudeReference, linearizationPasses, type PassRecord } from '../optimizer2/propose/lp/passes';
+
+pinDate();
+afterAll(unpinDate);
+
+const OUT = 'docs/optimizer-confidence/phase3-passes.md';
+const shardFile = (i: number) => `${tmpdir()}/lpPasses-shard${i}.json`;
+const V1 = 'docs/optimizer-confidence/scorecard/v1-full.json';
+
+interface Row {
+  id: string; owns: boolean; frozen: string[]; refScore: number; refRanOut: boolean;
+  passes: PassRecord[]; bestPass: number; bestScore: number; bestRanOut: boolean; stop: string; seconds: number;
+}
+
+const f0 = (n: number) => (Number.isFinite(n) ? Math.round(n).toLocaleString('en-US') : '—');
+const quant = (xs: number[], p: number) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : NaN;
+};
+
+it('P3.1 passes study', async () => {
+  if (process.env.MERGE) return merge();
+  const [k, n] = (process.env.SHARD ?? '0/1').split('/').map(Number);
+  setHighsLoader(nodeHighsLoader);
+  const highs = await loadHighs();
+  const rows: Row[] = [];
+  fullScenarios().forEach((sc, i) => {
+    if (i % n !== k) return;
+    const plan = optimizerInput(sc.plan());
+    const r = linearizationPasses(highs, plan, crudeReference(plan));
+    rows.push({
+      id: sc.id, owns: optimizerOwnsConversions(plan.conversion), frozen: r.coverage.frozen,
+      refScore: r.reference.score, refRanOut: r.reference.ranOut, passes: r.passes.map((p) => ({ ...p, worst: undefined })),
+      bestPass: r.best.pass, bestScore: r.best.score, bestRanOut: r.best.ranOut, stop: r.stop, seconds: r.seconds,
+    });
+    writeFileSync(shardFile(k), JSON.stringify(rows));
+  });
+}, 6 * 3600_000);
+
+function merge() {
+  const rows: Row[] = [];
+  for (let i = 0; existsSync(shardFile(i)); i++) rows.push(...JSON.parse(readFileSync(shardFile(i), 'utf8')));
+  const order = fullScenarios().map((s) => s.id);
+  rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const v1 = new Map<string, { seconds: number; metric: number }>(
+    (JSON.parse(readFileSync(V1, 'utf8')) as Array<{ scenarioId: string; goal: string; seconds: number; metric: number }>)
+      .filter((r) => r.goal === 'max-end-balance').map((r) => [r.scenarioId, r]),
+  );
+  const best = (r: Row) => r.passes.find((p) => p.pass === r.bestPass);
+  const proposed = rows.filter((r) => r.bestPass > 0);
+  const res = proposed.map((r) => best(r)!.residual);
+  const over100 = proposed.filter((r) => best(r)!.residual > 100);
+  const anyOver = rows.filter((r) => r.passes.some((p) => p.residual > 100));
+  const gaps = proposed.map((r) => Math.abs(best(r)!.scoreGap));
+  const secs = rows.map((r) => r.seconds);
+  const ratio = rows.filter((r) => v1.has(r.id)).map((r) => r.seconds / v1.get(r.id)!.seconds);
+  const stops = Object.entries(rows.reduce<Record<string, number>>((m, r) => ({ ...m, [r.stop]: (m[r.stop] ?? 0) + 1 }), {}));
+  const vsV1 = rows.filter((r) => v1.has(r.id) && !r.bestRanOut);
+  const beatV1 = vsV1.filter((r) => r.bestScore >= v1.get(r.id)!.metric - 100);
+  const v1s = rows.filter((r) => v1.has(r.id)).map((r) => v1.get(r.id)!.seconds);
+
+  const table = rows.map((r) => {
+    const b = best(r);
+    const v = v1.get(r.id);
+    const ps = r.passes.map((p) => (Number.isFinite(p.engineScore) ? f0(p.engineScore) : p.status)).join(' · ');
+    return `| ${r.id} | ${r.owns ? 'owned' : 'mode'} | ${r.frozen.join(', ') || '—'} | ${f0(r.refScore)}${r.refRanOut ? ' (ran out)' : ''} | ${ps || '—'} | ${r.bestPass} | ${f0(r.bestScore - r.refScore)} | ${b ? f0(b.residual) : '—'} | ${b ? f0(b.convResidual) : '—'} | ${b ? f0(b.scoreGap) : '—'} | ${r.stop} | ${r.seconds.toFixed(1)} | ${v ? f0(r.bestScore - v.metric) : '—'} | ${v ? v.seconds.toFixed(1) : '—'} |`;
+  });
+
+  writeFileSync(OUT, [
+    '# Phase 3 — linearization passes and realize (P3.1)',
+    '',
+    'Generated by `src/engine/__study__/lpPasses.study.test.ts` (Node, single thread per shard, date pinned 2026-06-15).',
+    'Max End, every full-set plan through `optimizerInput`. Pass 0 = crude reference (75% pre-tax / 25% Roth from the',
+    'first retired year, no conversions; mode-owned: the plan\'s mode). Each pass: `proposeSolve` (D10 defaults) →',
+    'realize (spec §6, ≤ 6 engine runs, $5) → engine → re-extract constants. Stop: engine score moves < $10, a pass',
+    'does not beat the best by $10, 4 passes, or no feasible proposal. Engine scores only; no refine (that is P3.2).',
+    '',
+    '## Summary',
+    '',
+    `- Runs: ${rows.length}. LP proposal adopted (best pass > 0): ${proposed.length}; reference kept: ${rows.length - proposed.length} (of which no proposal: ${rows.filter((r) => r.stop === 'noProposal').length}).`,
+    `- Stops: ${stops.map(([s, c]) => `${s} ${c}`).join(', ')}. Passes per run: median ${quant(rows.map((r) => r.passes.length), 0.5)}, max ${Math.max(...rows.map((r) => r.passes.length))}.`,
+    `- Realize residual of the adopted pass (max |Δdraw|, $ nominal): median ${f0(quant(res, 0.5))}, p90 ${f0(quant(res, 0.9))}, max ${f0(Math.max(0, ...res))}; > $100 on ${over100.length}/${proposed.length}${over100.length ? ` (${over100.map((r) => r.id).join(', ')})` : ''}. Any pass > $100: ${anyOver.length} runs.`,
+    `- |model − engine| score of the adopted pass: median ${f0(quant(gaps, 0.5))}, p90 ${f0(quant(gaps, 0.9))}, max ${f0(Math.max(0, ...gaps))}.`,
+    `- Best engine score ≥ v1 − $100 (v1 alone, no verifier; passes only, before any refine): ${beatV1.length}/${vsV1.length} runs not running out.`,
+    `- Seconds per run (passes only): median ${quant(secs, 0.5).toFixed(1)}, p95 ${quant(secs, 0.95).toFixed(1)}, max ${Math.max(...secs).toFixed(1)}. v1 Max End: median ${quant(v1s, 0.5).toFixed(1)}, p95 ${quant(v1s, 0.95).toFixed(1)}, max ${Math.max(...v1s).toFixed(1)}. Ratio to v1 per run: median ${quant(ratio, 0.5).toFixed(2)}, p95 ${quant(ratio, 0.95).toFixed(2)}, max ${Math.max(...ratio).toFixed(2)}.`,
+    '',
+    '## Per run',
+    '',
+    'Engine scores per pass (`·`-separated). Gain = best − reference. Residual / conv = the adopted pass\'s max |Δdraw| and',
+    'max |Δconversion| (mode-owned: the plan\'s mode against the frozen reference conversion). Gap = model − engine score.',
+    '',
+    '| Plan | Conv | Frozen | Reference | Passes (engine) | Best | Gain | Residual | Conv | Gap | Stop | s | vs v1 | v1 s |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    ...table,
+    '',
+  ].join('\n'));
+}

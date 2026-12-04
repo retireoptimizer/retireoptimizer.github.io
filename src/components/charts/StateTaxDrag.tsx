@@ -46,7 +46,7 @@ export default function StateTaxDrag({ proj, real = true, height = 220 }: Props)
       },
       {
         type: 'line' as const,
-        label: 'Marginal State Rate',
+        label: 'State Bracket Rate',
         data: rows.map((r) => +(r.stateMarginalRate * 100).toFixed(2)),
         borderColor: palette.incomeOther,
         backgroundColor: palette.incomeOther,

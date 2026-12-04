@@ -42,6 +42,8 @@ export const OptimizerStrategySchema = z.object({
   payTaxFromBrokerage: z.boolean().default(true),
   /** Minimum after-tax legacy for Max Spending, in today's dollars. 0 = unconstrained. */
   legacyTargetTaxAdjReal: z.number().nonnegative().default(0),
+  /** See Plan.allowEarlyWithdrawals. Absent === false. */
+  allowEarlyWithdrawals: z.boolean().optional(),
 });
 export type OptimizerStrategy = z.infer<typeof OptimizerStrategySchema>;
 

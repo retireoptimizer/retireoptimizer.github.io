@@ -104,12 +104,8 @@ function convOptimizerPolicy(ctx: YearDecisionContext): YearDecision {
     code: 'conv-optimizer-policy',
     severity: 'info',
     binding: true,
-    text: `Age ${ageA} — the optimizer set this year's conversion to ${fmtUSD(conv)}, ` +
-      `leaving ${fmtUSD(unused)} of the ${fmtUSD(headroomNominal)} available below the next bracket ceiling unused. ` +
-      `The multi-year model determined that converting more here would reduce projected after-tax wealth. ` +
-      `The optimizer evaluates all years simultaneously — the trade-off is driven by future-year tax ` +
-      `interactions (RMD pressure, IRMAA tiers, bracket shifts after one spouse passes) ` +
-      `that are not visible in this row alone.`,
+    text: `Age ${ageA} — your strategy set this year's conversion to ${fmtUSD(conv)}, ` +
+      `leaving ${fmtUSD(unused)} of the ${fmtUSD(headroomNominal)} available below the next bracket ceiling unused.`,
     amounts: { conv, headroomNominal, unused },
   };
 }
@@ -122,7 +118,7 @@ function convPolicyZero(ctx: YearDecisionContext): YearDecision {
     severity: 'info',
     binding: true,
     text: `Age ${ageA} — no Roth conversion was made. ` +
-      `The manual schedule sets the conversion amount to zero for this year.`,
+      `Your strategy sets the conversion amount to zero for this year.`,
     amounts: {},
   };
 }
@@ -261,6 +257,42 @@ function wdBracketfillRoom(ctx: YearDecisionContext): YearDecision {
       `remaining spending came from Roth and taxable.`,
     amounts: { bracketfillRoom, ceilForConv },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Who set the conversion (F10)
+// ---------------------------------------------------------------------------
+
+/** The projection only knows that a policy window pinned `convAmt`, not whose window it was, so
+ *  `conv-optimizer-policy` and `conv-policy-zero` are built source-neutral. This names the source
+ *  (`plan.customPolicy.source`): the optimizer's result or the user's own schedule. Absent = left neutral. */
+export function attributeConversionNotes(notes: YearDecision[], source: 'optimizer' | 'manual' | undefined): YearDecision[] {
+  if (!source) return notes;
+  return notes.map((n) => {
+    if (n.code === 'conv-optimizer-policy') {
+      const { conv, headroomNominal, unused } = n.amounts ?? {};
+      const head = `Age ${n.ageA} — ${source === 'optimizer' ? 'the optimizer' : 'your schedule'} set this year's conversion to ${fmtUSD(conv ?? 0)}, ` +
+        `leaving ${fmtUSD(unused ?? 0)} of the ${fmtUSD(headroomNominal ?? 0)} available below the next bracket ceiling unused.`;
+      return {
+        ...n,
+        text: source === 'optimizer'
+          ? head + ` The multi-year model determined that converting more here would reduce projected after-tax wealth. ` +
+            `The optimizer evaluates all years simultaneously — the trade-off is driven by future-year tax ` +
+            `interactions (RMD pressure, IRMAA tiers, bracket shifts after one spouse passes) ` +
+            `that are not visible in this row alone.`
+          : head + ` This is the amount your schedule asks for; the bracket ceiling does not size it.`,
+      };
+    }
+    if (n.code === 'conv-policy-zero') {
+      return {
+        ...n,
+        text: `Age ${n.ageA} — no Roth conversion was made. ` + (source === 'optimizer'
+          ? `The optimizer chose zero for this year as part of its multi-year schedule; see the optimization rationale for the trade-offs it weighed.`
+          : `Your schedule sets the conversion amount to zero for this year.`),
+      };
+    }
+    return n;
+  });
 }
 
 // ---------------------------------------------------------------------------

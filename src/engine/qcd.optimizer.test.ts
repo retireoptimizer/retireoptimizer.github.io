@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import * as golden from './__golden/plans';
 import type { Plan } from '../schemas/plan';
-import { optimizeStrategy } from './optimizer';
-import { optimizeCached } from './__testutil__/optimizeCached';
+import { optimizeCached, optimizeFresh } from './__testutil__/optimizeCached';
 import { assertProjectionInvariants } from './__invariants__/assertions';
 import { enc, pinDate, unpinDate } from './__regression__/snapshotUtil';
+import { engineTimeout } from './__testutil__/testEngine';
 
 /** Opt tier: how the optimizer behaves when a plan has charitable giving that can be paid as QCDs.
  *  planG (CA couple) is the cheap fixture; each optimized run is ~17s, so keep the count low. */
@@ -43,15 +43,15 @@ describe('optimizer with QCD-eligible giving', () => {
     // (Not "fewer before 70½": in practice the optimizer converts a little more early, because the
     // $1,000/$2,000 deduction on pre-QCD cash gifts opens room; the total is what falls.)
     expect(sumRows(qcd.projection.rows)).toBeLessThanOrEqual(sumRows(cash.projection.rows) * 1.02 + 1_000);
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('is deterministic with QCD giving (two independent runs agree exactly)', () => {
     const base = golden.planG_californiaCouple(); // fixed bracket-fill mode: the cheap path
     const plan = withGiving(base, 'charitable');
-    const a = optimizeStrategy(structuredClone(plan), 'max-end-balance', { thorough: false });
-    const b = optimizeStrategy(structuredClone(plan), 'max-end-balance', { thorough: false });
+    const a = optimizeFresh(plan, 'max-end-balance', { thorough: false });
+    const b = optimizeFresh(plan, 'max-end-balance', { thorough: false });
     expect(enc(a.perYearPolicy)).toBe(enc(b.perYearPolicy));
     expect(enc(a.metric)).toBe(enc(b.metric));
     expect(a.projection.rows.some((r) => r.qcd > 0)).toBe(true);
-  }, 300_000);
+  }, engineTimeout(300_000));
 });

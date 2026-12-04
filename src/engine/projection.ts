@@ -14,6 +14,7 @@ import { rmdDivisor, rmdStartAgeForDob, inheritedRmdDivisor } from './rmd';
 import { allocateQcd, qcdAvailable, qcdEligible, qcdLimit } from './qcd';
 import { allocateHsaContribution, hsaContribEligible, hsaLastResortDraw, hsaPayAge, hsaQualifiedPayment, HSA_MEDICARE_AGE } from './hsa';
 import { resolveTipsLadder, tipsLadderYear, type TipsYear } from './tipsLadder';
+import { EARLY_WD_PENALTY_RATE, ROTH_CONVERSION_SEASONING_YEARS, past59Half } from './earlyWithdrawal';
 import { householdSS, ssStartAge } from './socialSecurity';
 import { yearFederalTax, standardDeduction, taxableSocialSecurity, seniorBonusDeduction } from './tax';
 import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, IRA_CONTRIB_LIMIT, IRA_CATCHUP, IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS, OBBBA_NONITEMIZER_CHARITY, OBBBA_NONITEMIZER_CHARITY_FIRST_YEAR } from './taxConstants';
@@ -130,6 +131,12 @@ export interface ProjectionRow {
   hsaReimbursed: number;      // receipts reimbursed tax-free
   hsaNonQualWD: number;       // non-qualified draw: ordinary income (in magi, ACA, state tax)
   hsaPenalty: number;         // 20% penalty on the part of hsaNonQualWD taken by an owner under 65
+  // Pre-59½ draws (§72(t)). Zero unless someone is under 59½; kept out of the bit-exact whitelist.
+  earlyWdPreTax: number;      // pre-tax drawn from an under-59½ owner's own IRA (inherited IRAs are exempt)
+  earlyWdRoth: number;        // Roth drawn beyond the entered basis while every Roth owner is under 59½
+  earlyWdPenalty: number;     // 10% of earlyWdPreTax + earlyWdRoth, paid like a tax
+  earlyWdRate: number;        // penalty on the next pre-tax dollar drawn this year (0 or 10%), for the v2 model
+  realizedGain: number;       // capital gain realized by this year's taxable draws (part of ltcg)
   // TIPS ladder sleeve. Zero on plans without a ladder; kept out of the bit-exact whitelist. The sleeve
   // is part of endTotal but not of endTaxable/endTraditional/endRoth, and it follows CPI only.
   begTips: number;            // sleeve value at the start of the year (all accounts)
@@ -379,6 +386,19 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
   // Taxable rungs take basis dollar for dollar. Any part the entered basis can't cover is unrealized gain
   // held in the rungs: it is realized as capital gain, pro rata to principal, as those rungs mature, so
   // the carve-out never erases a gain (their cash otherwise comes back at full basis).
+  // Pre-59½ rule. earlyOn gates every step: a plan where everyone is past 59½ from the first year skips them
+  // all and its arithmetic is untouched.
+  const earlyOn = !past59Half(plan.personA.dob, startAgeA)
+    || (!!plan.personB && startAgeB !== undefined && !past59Half(plan.personB.dob, startAgeB));
+  // Roth basis (contributions + conversions older than five years) is tracked only when the user entered one;
+  // blank means no cap: every pre-59½ Roth draw counts as basis, the pre-v39 behavior.
+  const rothBasisOn = earlyOn && (pfA.rothBasis != null || pfB?.rothBasis != null);
+  let rothBasisLeft = rothBasisOn ? (pfA.rothBasis ?? 0) + (pfB?.rothBasis ?? 0) : 0;
+  const rothConvByYear: number[] = [];
+  // Owners of the household Roth pool: a person who starts with Roth money or a basis, or later contributes
+  // or converts. Roth earnings unlock once any living owner is past 59½.
+  let rothOwnerA = rothBasisOn && (pfA.roth > 0 || pfA.rothBasis != null);
+  let rothOwnerB = rothBasisOn && !!pfB && (pfB.roth > 0 || pfB.rothBasis != null);
   let tipsGainPerPrincipal = 0;
   if (tipsLadder) {
     taxable -= tipsLadder.carve.taxable;
@@ -904,10 +924,58 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     const tradAvail = Math.max(0, trad * (1 + gRateTradYear) + contribToTrad - trdForced - conv - heldForcedTradEst);
     const rothAvail = Math.max(0, roth * (1 + gRateRothYear) + contribToRoth + conv - heldForcedRothEst);
 
+    // Pre-59½ lock this year. Each owner of pre-tax money is checked on their own age (after a death the
+    // survivor holds the rolled-over IRA). Pre-tax drawn from an under-59½ owner's own IRA pays the 10% penalty;
+    // with one spouse past 59½ and the other not, pre-tax draws come out of the older one's IRA first.
+    const lockA = earlyOn && aliveA && !past59Half(plan.personA.dob, ageA);
+    const lockB = earlyOn && !!plan.personB && aliveB && ageB !== undefined && !past59Half(plan.personB.dob, ageB);
+    let rothLock = false;
+    if (rothBasisOn) {
+      if (cA.roth > 0) rothOwnerA = true;
+      if (cB.roth > 0) rothOwnerB = true;
+      // Contributions are basis at once; a conversion becomes basis five years after it was made.
+      rothBasisLeft += cA.roth + cB.roth + (rothConvByYear[i - ROTH_CONVERSION_SEASONING_YEARS] ?? 0);
+      const ownerPast = (owner: boolean, alive: boolean, dob: string | undefined, age: number | undefined) =>
+        owner && alive && dob !== undefined && age !== undefined && past59Half(dob, age);
+      const anyOwner = (rothOwnerA && aliveA) || (rothOwnerB && aliveB);
+      rothLock = anyOwner
+        ? !ownerPast(rothOwnerA, aliveA, plan.personA.dob, ageA) && !ownerPast(rothOwnerB, aliveB, plan.personB?.dob, ageB)
+        : !ownerPast(true, aliveA, plan.personA.dob, ageA) && !ownerPast(!!plan.personB, aliveB, plan.personB?.dob, ageB);
+    }
+    const earlyYear = lockA || lockB || rothLock;
+    // Draws from each owner's own IRA (balance after growth, contributions, forced distributions and the
+    // conversion). Only read when exactly one owner of pre-tax money is locked.
+    const earlyRatioA = tradA + tradB > 0 ? tradA / (tradA + tradB) : 0;
+    const earlyOwnA = Math.max(0, tradA - inheritedInTradA), earlyOwnB = Math.max(0, tradB - inheritedInTradB);
+    const earlyConvRatioA = inheritedTradBal > 0 && earlyOwnA + earlyOwnB > 0 ? earlyOwnA / (earlyOwnA + earlyOwnB) : earlyRatioA;
+    const rerouteYear = lockA !== lockB && tradA > 0 && tradB > 0;
+    const ownAvailA = rerouteYear ? Math.max(0, tradA * (1 + gRateTradYear) + cA.trad + tips.toTradA - forcedA - conv * earlyConvRatioA) : 0;
+    const ownAvailB = rerouteYear ? Math.max(0, tradB * (1 + gRateTradYear) + cB.trad + tips.toTradB - (trdForced - forcedA) - conv * (1 - earlyConvRatioA)) : 0;
+    /** A's part of a pre-tax draw `w`: pro rata, or the unlocked owner's IRA first. */
+    const trdShareA = (w: number): number => (!rerouteYear ? w * earlyRatioA : !lockA ? Math.min(w, ownAvailA) : w - Math.min(w, ownAvailB));
+    // Inherited money (exempt) held by each owner, and the inherited Roth. Refreshed after the forced distributions.
+    let inhTrdA = 0, inhTrdB = 0, inhRoth = 0;
+    const refreshInherited = () => {
+      inhTrdA = 0; inhTrdB = 0; inhRoth = 0;
+      for (const s of inheritedState) {
+        if (!s.injected || s.remainingBal <= 0) continue;
+        if (!(s.ev.whose === 'A' ? aliveA : s.ev.whose === 'B' ? aliveB : (aliveA || aliveB))) continue;
+        if (s.ev.bucket !== 'inheritedPreTaxIRA') inhRoth += s.remainingBal;
+        else if (s.ev.whose === 'B' || !aliveA) inhTrdB += s.remainingBal;
+        else inhTrdA += s.remainingBal;
+      }
+    };
+    if (earlyYear) refreshInherited();
+    const earlyPreTaxOf = (fromA: number, fromB: number): number =>
+      (lockA ? Math.max(0, fromA - inhTrdA) : 0) + (lockB ? Math.max(0, fromB - inhTrdB) : 0);
+    const earlyRothOf = (wr: number): number => (rothLock ? Math.max(0, wr - inhRoth - rothBasisLeft) : 0);
+    const earlyPenaltyOf = (fromA: number, fromB: number, wr: number): number =>
+      EARLY_WD_PENALTY_RATE * (earlyPreTaxOf(fromA, fromB) + earlyRothOf(wr));
+
     // Gross-up loop: solve withdrawals to fund netSpend + fedTax + state + irmaa.
     // SS, other income, RMD, and conversions (which come from Trad → Roth, no cash to user)
     // are accounted for as resources. Conversion CREATES tax; loop sizes withdrawals to cover it.
-    let prevTax = 0, prevIRMAA = 0, prevNIIT = 0, prevStateAmt = 0, prevACA = 0;
+    let prevTax = 0, prevIRMAA = 0, prevNIIT = 0, prevStateAmt = 0, prevACA = 0, prevEarlyPen = 0, earlyPenIter = 0;
     let wdTax = 0, wdTrd = 0, wdRth = 0, fedTax = 0, ordIncomeFinal = 0, ltcgFinal = 0, effRate = 0, marginalRate = 0;
     let irmaa = 0, niit = 0, acaPremiumYear = 0, taxableSSFinal = 0, irmaaMAGIFinal = 0;
     let gap = 0;
@@ -942,7 +1010,8 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     for (let iter = 0; iter < 16; iter++) {
       itersUsed = iter + 1;
       // Cash needed from withdrawals: spending + all taxes/surcharges, less RMD/SS/other/inherited-dist cash.
-      const taxBurden = prevTax + stateAmt + prevIRMAA + prevNIIT + prevACA;
+      const taxBurden0 = prevTax + stateAmt + prevIRMAA + prevNIIT + prevACA;
+      const taxBurden = earlyYear ? taxBurden0 + prevEarlyPen : taxBurden0;
       // When payTaxFromBrokerage is on, only pull the tax shortfall that income surplus cannot
       // cover. Pulling the full burden when income already covers taxes generates unnecessary
       // LTCG on the brokerage draw, which then increases the tax bill (NIIT, fed).
@@ -969,6 +1038,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       wdTax = w.wdTax + taxFromBrok; wdTrd = w.wdTrd; wdRth = w.wdRth;
       lastSpill = w.spill;
       if (w.bracketOverridden) overrideFiredThisYear = true;
+      if (earlyYear) { const a = trdShareA(wdTrd); earlyPenIter = earlyPenaltyOf(a, wdTrd - a, wdRth); }
 
       const gains = wdTax * gainFraction + qualifiedDiv + tipsGain;
       // SS taxability via IRC §86 provisional-income tiers (replaces flat 0.85).
@@ -1016,13 +1086,15 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
         Math.abs(irmaa - prevIRMAA) < 1 &&
         Math.abs(niit - prevNIIT) < 1 &&
         Math.abs(stateAmt - prevStateAmt) < 1 &&
-        Math.abs(acaPremiumYear - prevACA) < 1
+        Math.abs(acaPremiumYear - prevACA) < 1 &&
+        (!earlyYear || Math.abs(earlyPenIter - prevEarlyPen) < 1)
       ) break;
       prevTax = fedTax;
       prevIRMAA = irmaa;
       prevNIIT = niit;
       prevStateAmt = stateAmt;
       prevACA = acaPremiumYear;
+      prevEarlyPen = earlyPenIter;
     }
 
     opts?.stats?.grossUpIters.push(itersUsed);
@@ -1116,9 +1188,10 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // spouse's own balance; a pro-rata split would take the inherited money its forced distribution needs.
     const ownTradA = Math.max(0, tradA - inheritedInTradA), ownTradB = Math.max(0, tradB - inheritedInTradB);
     const convRatioA = inheritedTradBal > 0 && ownTradA + ownTradB > 0 ? ownTradA / (ownTradA + ownTradB) : ratioA;
-    const tradANext = convRatioA === ratioA
+    const wdRatioA = rerouteYear && wdTrd > 0 ? trdShareA(wdTrd) / wdTrd : ratioA;
+    const tradANext = convRatioA === ratioA && wdRatioA === ratioA
       ? tradA * (1 + gRateTradYear) + cA.trad + tips.toTradA - forcedA - (wdTrd + conv) * ratioA
-      : tradA * (1 + gRateTradYear) + cA.trad + tips.toTradA - forcedA - wdTrd * ratioA - conv * convRatioA;
+      : tradA * (1 + gRateTradYear) + cA.trad + tips.toTradA - forcedA - wdTrd * wdRatioA - conv * convRatioA;
     const tradCombined = Math.max(0, totalTradBeg * (1 + gRateTradYear) + contribToTrad - trdForced - wdTrd - conv);
     tradA = tradCombined > 0 ? Math.max(0, Math.min(tradCombined, tradANext)) : 0;
     tradB = tradCombined - tradA;
@@ -1244,11 +1317,14 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // converges geometrically; 40 rounds clears it even at very high combined rates.
     // Whatever the portfolio still cannot cover is the shortfall.
     const cashIn = ss.total + other.gross + distributedCash + trdForced + lumpSumOrdIncome + lumpSumTaxFreeCash + hsaQualFinal + tips.cash;
-    const residualOf = () => cashIn + wdTax + wdTrd + wdRth
+    let wdTrdFromA = rerouteYear ? wdTrd * wdRatioA : wdTrd * ratioA;
+    let wdTrdFromB = rerouteYear ? wdTrd - wdTrdFromA : wdTrd * (1 - ratioA);
+    if (earlyYear) refreshInherited();
+    const residualOf0 = () => cashIn + wdTax + wdTrd + wdRth
       - netSpend - fedTax - stateAmt - irmaa - niit - acaPremiumYear
       + (hsaQualLR + hsaReimb + hsaNonQual) - hsaPenalty - hsaContribRet;
+    const residualOf = earlyYear ? () => residualOf0() - earlyPenaltyOf(wdTrdFromA, wdTrdFromB, wdRth) : residualOf0;
     let residual = residualOf();
-    let wdTrdFromA = wdTrd * ratioA, wdTrdFromB = wdTrd * (1 - ratioA);
     for (let k = 0; k < 40 && residual < -0.01; k++) {
       const need = -residual;
       const tradTotal = tradA + tradB;
@@ -1317,7 +1393,9 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
         roth -= fromRoth;
       }
       if (fromTrad > 0) {
-        const shareA = tradA / tradTotal;
+        // Under the pre-59½ reroute the unlocked owner's IRA pays first here too.
+        const shareA = !rerouteYear ? tradA / tradTotal
+          : (!lockA ? Math.min(tradA, fromTrad) : fromTrad - Math.min(tradB, fromTrad)) / fromTrad;
         tradA = Math.max(0, tradA - fromTrad * shareA);
         tradB = Math.max(0, tradB - fromTrad * (1 - shareA));
         wdTrd += fromTrad;
@@ -1327,6 +1405,16 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       resolveYearTaxes();
       residual = residualOf();
     }
+
+    // The year's early-draw amounts, from the same draws the cash reconciliation funded.
+    const earlyWdPreTax = earlyYear ? earlyPreTaxOf(wdTrdFromA, wdTrdFromB) : 0;
+    const earlyWdRoth = earlyYear ? earlyRothOf(wdRth) : 0;
+    const earlyWdPenalty = earlyYear ? EARLY_WD_PENALTY_RATE * (earlyWdPreTax + earlyWdRoth) : 0;
+    // Under the reroute the next dollar is penalized once the unlocked owner's IRA is used up; otherwise it
+    // follows the pro-rata split.
+    const earlyWdRate = !earlyYear ? 0 : EARLY_WD_PENALTY_RATE * (rerouteYear
+      ? ((!lockA ? wdTrdFromA >= ownAvailA - 1e-6 : wdTrdFromB >= ownAvailB - 1e-6) ? 1 : 0)
+      : (lockA ? earlyRatioA : 0) + (lockB ? 1 - earlyRatioA : 0));
 
     // Inherited first: each owner's strategy draws come out of their inherited balance before
     // their own account. Inherited IRAs cannot be converted, so this preserves convertible room.
@@ -1360,6 +1448,13 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       s.remainingBal -= take;
       inheritedBal += s.remainingBal;
       if (s.ev.bucket !== 'inheritedPreTaxIRA') inheritedRothBal += s.remainingBal;
+    }
+
+    if (rothBasisOn) {
+      rothConvByYear[i] = conv;
+      if (conv > 0) { if (earlyOwnA > 0 || !plan.personB) rothOwnerA = true; if (earlyOwnB > 0) rothOwnerB = true; }
+      // Ordering rules: contributions (and seasoned conversions) come out first.
+      rothBasisLeft = Math.max(0, rothBasisLeft - Math.max(0, wdRth - inheritedRothFromWd));
     }
 
     let cashSurplus = 0;
@@ -1473,6 +1568,11 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       hsaReimbursed: hsaReimb,
       hsaNonQualWD: hsaNonQual,
       hsaPenalty,
+      earlyWdPreTax,
+      earlyWdRoth,
+      earlyWdPenalty,
+      earlyWdRate,
+      realizedGain: wdTax * gainFraction,
       begTips: tips.beg,
       endTipsTaxable: tips.endTaxable,
       endTipsTrad: tips.endTrad,

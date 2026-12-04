@@ -3,6 +3,7 @@ import type { EngineWorkerAPI } from './worker';
 // ?worker&inline embeds the worker as a base64 blob URL — no HTTP request to
 // GitHub Pages, which incorrectly serves some chunks as application/octet-stream.
 import InlineWorker from './worker.ts?worker&inline';
+import { engineSwitchEnabled } from './engineOverride';
 
 let workerInstance: Worker | null = null;
 let proxy: Comlink.Remote<EngineWorkerAPI> | null = null;
@@ -12,9 +13,13 @@ export function getEngineWorker(): Comlink.Remote<EngineWorkerAPI> {
   if (!proxy) {
     workerInstance = new InlineWorker();
     proxy = Comlink.wrap<EngineWorkerAPI>(workerInstance);
+    void proxy.configureAssets(document.baseURI);
   }
   return proxy;
 }
+
+// Dev / RC builds: the engine worker from the console, for browser timing and UAT scripts (§9.3).
+if (engineSwitchEnabled(import.meta.env)) Object.assign(globalThis, { __fireoptEngine: getEngineWorker });
 
 /** Terminate the worker. Use this when worker source changes during dev — the
  *  worker bundle is loaded once on first call and won't pick up code changes

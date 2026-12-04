@@ -24,6 +24,10 @@ const CHANGES: { why: string; names: string[] }[] = [
     why: '2026-10-21 audit M12: inherited forced distributions are reserved before draws; no growth in the injection year',
     names: ['richPlan'],
   },
+  {
+    why: '2026-11-30 P7.0: with one spouse past 59½ and the other not, pre-tax draws come out of the older spouse\'s IRA first',
+    names: ['samplePlan'],
+  },
 ];
 export const ENGINE_CHANGED: ReadonlySet<string> = new Set(CHANGES.flatMap((c) => c.names));
 

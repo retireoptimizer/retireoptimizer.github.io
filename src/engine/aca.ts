@@ -19,6 +19,10 @@ function applicablePercentage(fplRatio: number): number {
   return Infinity; // ≥400% FPL: ARP/IRA subsidies expired Dec 2025; cliff restored — no APTC
 }
 
+/** ACA MAGI below this counts as zero income (no premium). A spent-down taxable account can leave ~$1e-11
+ *  in the projection, whose dividends would otherwise land just above 0 and in the "below 100% FPL" rule. */
+export const ACA_MAGI_FLOOR = 1;
+
 /**
  * Net annual ACA marketplace premium after the advance premium tax credit (APTC).
  *
@@ -29,6 +33,7 @@ function applicablePercentage(fplRatio: number): number {
  *
  * Returns 0 when:
  *   - annualBenchmarkPremium is 0 (user hasn't entered a premium),
+ *   - MAGI is under ACA_MAGI_FLOOR (no income),
  *   - MAGI is below 100% FPL (marketplace eligibility requires ≥100% FPL), or
  *   - MAGI is between 100-133% FPL (Medicaid-eligible range — no marketplace premium).
  *
@@ -44,7 +49,7 @@ export function acaNetPremium(params: {
   inflationFactor: number;
 }): number {
   const { magi, householdSize, annualBenchmarkPremium, inflationFactor } = params;
-  if (annualBenchmarkPremium <= 0 || magi <= 0) return 0;
+  if (annualBenchmarkPremium <= 0 || magi < ACA_MAGI_FLOOR) return 0;
 
   // Scale the base FPL by cumulative inflation so the ratio stays real (consistent with
   // how IRMAA tiers are indexed in irmaa.ts and how the optimizer's cliff anchor seeds

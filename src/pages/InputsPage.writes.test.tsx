@@ -86,3 +86,32 @@ describe('expense Category select', () => {
     expect(screen.getByText(/Your HSA can pay this tax-free/)).toBeTruthy();
   });
 });
+
+describe('Roth contributions field (P7.0)', () => {
+  const young = (p: Plan): Plan => ({ ...p, personA: { ...p.personA, dob: '1980-03-01' }, portfolio: { ...p.portfolio, personA: { ...p.portfolio.personA, roth: 200_000 } } });
+  const field = () => screen.getAllByRole('textbox', { name: /Roth contributions/ })[0] as HTMLInputElement; // person A's
+
+  it('folded and blank by default; tabbing through writes nothing; a value is stored and Clear removes it', () => {
+    open(young(samplePlan()));
+    const key = savedOptimizerKey(saved());
+    expect(screen.getAllByText('Roth contributions (optional)').length).toBeGreaterThan(0);
+    const input = field();
+    expect(input.value).toBe('');
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(savedOptimizerKey(saved())).toBe(key);
+    expect(saved().portfolio.personA.rothBasis).toBeUndefined();
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '85000' } });
+    fireEvent.blur(input);
+    expect(saved().portfolio.personA.rothBasis).toBe(85_000);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(saved().portfolio.personA.rothBasis).toBeUndefined();
+  });
+
+  it('not shown for someone past 59½', () => {
+    const p = samplePlan();
+    open({ ...p, personA: { ...p.personA, dob: '1955-03-01' }, personB: p.personB ? { ...p.personB, dob: '1955-03-01' } : undefined });
+    expect(screen.queryByRole('textbox', { name: /Roth contributions/ })).toBeNull();
+  });
+});

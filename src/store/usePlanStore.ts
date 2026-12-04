@@ -5,6 +5,7 @@ import type { Plan, Person, Assumptions, PersonPortfolio, Portfolio, IncomeStrea
 import type { SavedPlan, ManualStrategy, OptimizerStrategy, ConversionSettings, Strategy } from '../schemas/savedPlan';
 import { defaultSavedPlan, enginePlan } from '../engine/strategy/savedPlan';
 import { runProjection, type ProjectionResult } from '../engine/projection';
+import { attributeConversionNotes } from '../engine/explain/yearDecisions';
 import type { Scenario } from '../engine/scenario';
 import { defaultScenarios } from '../engine/scenario';
 import { useWhatIfStore, applyWhatIf } from './useWhatIfStore';
@@ -190,7 +191,8 @@ export function useProjection(planOverride?: SavedPlan): ProjectionResult {
   // When the optimizer has a pending result (not yet applied), use it as the base so all
   // projection views reflect the optimizer's recommended plan without requiring Apply first.
   const effective = applyWhatIf(enginePlan(planOverride ?? pendingPlan ?? plan), whatIf);
-  return runProjection(effective, { explain: true });
+  const proj = runProjection(effective, { explain: true });
+  return { ...proj, decisionNotes: attributeConversionNotes(proj.decisionNotes, effective.customPolicy?.source) };
 }
 
 /** The saved plan as the engine sees it (active strategy flattened). Memoized per saved plan. */

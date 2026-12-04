@@ -23,12 +23,13 @@ describe('§3.3 one optimizer runner', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('only the worker calls optimizeStrategy', () => {
-    const offenders = sourceFiles(SRC)
-      .filter((p) => !['engine/worker.ts', 'engine/optimizer.ts'].includes(rel(p)))
-      .filter((p) => /\boptimizeStrategy\(/.test(readFileSync(p, 'utf8')))
+  it('only the engine switch calls optimizeStrategy, and only the worker calls the switch', () => {
+    const callers = (fn: string, allowed: string[]) => sourceFiles(SRC)
+      .filter((p) => !allowed.includes(rel(p)))
+      .filter((p) => new RegExp(`\\b${fn}\\(`).test(readFileSync(p, 'utf8')))
       .map(rel);
-    expect(offenders).toEqual([]);
+    expect(callers('optimizeStrategy', ['engine/optimizeEngine.ts', 'engine/optimizer.ts'])).toEqual([]);
+    expect(callers('optimizeWith', ['engine/worker.ts', 'engine/optimizeEngine.ts'])).toEqual([]);
   });
 
   it('results pages never send the user back to Inputs', () => {

@@ -700,6 +700,23 @@ export function GuideContent() {
         with inflation.
       </Tip>
 
+      <H3>Withdrawals before 59½</H3>
+      <P>
+        Money taken from a pre-tax account (IRA, 401(k)) before age 59½ costs a 10% penalty on top of income tax.
+        The tool checks each person on their own exact 59½, by birth month. With one spouse past 59½, pre-tax money
+        comes out of that spouse's account first, so only the part the younger spouse has to supply is penalized.
+        Inherited IRAs, Roth conversions and required distributions never carry the penalty. Exceptions such as
+        the rule of 55 or substantially equal payments are not modeled.
+      </P>
+      <FieldTable rows={[
+        ["Allow withdrawals before 59½", "In Optimization Goal (Optimize for me), shown while someone is under 59½. Off (the default): the optimizer pays for those years from brokerage and Roth only. On: it may take pre-tax money early when the plan comes out ahead after the penalty. Your own strategy (Set it myself) is never blocked; the penalty is shown and a warning names the years.", "Off"],
+        ["Roth contributions (optional)", "Under the Roth balance, for someone under 59½. What you paid into your Roth yourself plus conversions more than 5 years old: these come out penalty-free before 59½, growth does not. Left blank, every Roth withdrawal before 59½ counts as contributions (no penalty). A note appears when the plan takes Roth money early and nothing is entered.", "$85,000"],
+      ]} />
+      <Tip>
+        The penalty shows in the Early WD Penalty column on Projections, in all-in taxes on the Dashboard, and as its
+        own bar in the cash-flow charts.
+      </Tip>
+
       <H3>TIPS ladder</H3>
       <P>
         A TIPS ladder is a set of Treasury inflation-protected bonds held to maturity. Each rung is one bond. A rung
@@ -1045,7 +1062,9 @@ export function GuideContent() {
 
       <H3>Key columns to watch</H3>
       <FieldTable rows={[
-        ["Net Spending", "What you actually get to spend after taxes. Compare this to your lifestyle cost to sense-check whether the plan is realistic.", "$85,000"],
+        ["Net Spend", "Your expense rows for the year, inflated. Taxes, IRMAA and ACA premiums are paid on top of it, not out of it. Compare it to your lifestyle cost to sense-check whether the plan is realistic.", "$85,000"],
+        ["Total Outflow", "Net Spend plus federal and state tax, IRMAA, NIIT, ACA premiums and any HSA or early-withdrawal penalty: everything the year pays out to live on. It matches the Cash Flow Sankey's spending, charity, medical, tax, ACA and penalty bars. (The Sankey's Net Spending bar leaves out giving and HSA-paid medical, which have their own bars.)", "$112,000"],
+        ["Realized Gain", "The capital gain in this year's brokerage withdrawals: the share of each dollar above its cost basis (1 − basis / balance). It is part of LTCG, with qualified dividends.", "$12,000"],
         ["End Total Balance", "Your combined portfolio value at the end of each year. Watch for it approaching zero prematurely.", "$950,000"],
         ["Roth Conversions", "Amount voluntarily moved from pre-tax to Roth this year. Head to Tax Planning to see whether the conversions are saving money overall.", "$40,000"],
         ["Effective Rate", "Federal tax as a percentage of income. A slowly rising rate is healthy. A sudden spike, usually in your mid-70s, signals RMDs forcing income into a higher bracket.", "14%"],

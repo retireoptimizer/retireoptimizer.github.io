@@ -124,7 +124,7 @@ export default function CustomBlendPanel() {
           </div>
         )}
         <div style={{ marginTop: 16, padding: 12, background: 'rgba(13,27,46,0.03)', borderRadius: 8, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
-          Changes apply <strong>live</strong> to the projection. Want a starting point? Go to <strong>Set Goals</strong>, pick a goal, then <strong>Apply</strong> the result.
+          Changes apply <strong>live</strong> to the projection. Want a starting point? Choose <strong>Optimize for me</strong> in the strategy panel, pick a goal, then <strong>Apply to Plan</strong>.
         </div>
       </div>
     </div>

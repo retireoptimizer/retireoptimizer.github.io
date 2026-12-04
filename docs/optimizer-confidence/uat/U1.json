@@ -1,0 +1,168 @@
+{
+  "app": "retirement-optimizer",
+  "version": 1,
+  "exportedAt": "2026-06-15T12:00:00Z",
+  "planVersion": 39,
+  "plan": {
+    "personA": {
+      "name": "Person A",
+      "dob": "1968-06-24",
+      "retirementAge": 65,
+      "planThroughAge": 90,
+      "ssPIA": 0,
+      "ssClaimAge": 67
+    },
+    "portfolio": {
+      "personA": {
+        "taxable": 180000,
+        "taxableBasis": 180000,
+        "traditional": 1892978.07,
+        "roth": 423847.43,
+        "annualContribution": 32500,
+        "contribGrowth": {
+          "mode": "fixed",
+          "rate": 0
+        },
+        "contribSplit": {
+          "taxable": 0,
+          "traditional": 0.75,
+          "roth": 0.25
+        }
+      }
+    },
+    "incomeStreams": [
+      {
+        "id": "stream-1791932183665-4mq3",
+        "description": "SS",
+        "whose": "A",
+        "type": "SS",
+        "startAge": 70,
+        "end": {
+          "mode": "lastSurvivor"
+        },
+        "survivorPct": 0,
+        "annualAmount": 48000,
+        "growthPct": {
+          "mode": "cpi"
+        },
+        "taxablePct": 1,
+        "stateTaxablePct": 0
+      }
+    ],
+    "lumpSumEvents": [],
+    "expenseStreams": [
+      {
+        "id": "expense-default-1",
+        "description": "New Expense",
+        "whose": "A",
+        "startAge": 65,
+        "end": {
+          "mode": "life"
+        },
+        "survivorPct": 1,
+        "annualAmount": 62200,
+        "inflationPct": {
+          "mode": "fixed",
+          "rate": 0
+        }
+      },
+      {
+        "id": "expense-1791931934700-iexi",
+        "description": "Mortgage",
+        "whose": "A",
+        "startAge": 65,
+        "end": {
+          "mode": "years",
+          "n": 14
+        },
+        "survivorPct": 1,
+        "annualAmount": 37800,
+        "inflationPct": {
+          "mode": "fixed",
+          "rate": 0
+        }
+      }
+    ],
+    "state": "CUSTOM",
+    "customStateTaxRate": 0.05,
+    "goals": [],
+    "assumptions": {
+      "taxableReturn": 0,
+      "taxableDivYield": 0,
+      "taxableQualifiedPct": 0.8,
+      "taxableExemptYield": 0,
+      "taxableExemptStatePct": 1,
+      "taxableDistributePct": 0,
+      "taxAdjOrdRate": 0.22,
+      "taxAdjLtcgRate": 0,
+      "tradReturn": 0,
+      "rothReturn": 0,
+      "inflation": 0,
+      "modelACA": false,
+      "acaHouseholdSize": 1,
+      "acaBenchmarkPremium": 0,
+      "acaNoSubsidy": false
+    },
+    "strategy": {
+      "active": "optimizer",
+      "manual": {
+        "preset": "taxfirst",
+        "withdrawalBracketCeiling": 100800,
+        "conversion": {
+          "mode": "off",
+          "startAge": 65,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": true
+      },
+      "optimizer": {
+        "goal": "max-end-balance",
+        "optimizerDecidesConversions": true,
+        "conversion": {
+          "mode": "off",
+          "startAge": 65,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": true,
+        "legacyTargetTaxAdjReal": 0
+      },
+      "result": {
+        "policy": {
+          "windows": [
+            {
+              "fromAge": 65,
+              "toAge": 85,
+              "pctTaxable": 0,
+              "pctTraditional": 1,
+              "pctRoth": 0,
+              "convAmt": 0
+            }
+          ]
+        },
+        "goal": "max-end-balance",
+        "inputKey": "pre-v35-stale",
+        "settings": {
+          "conversion": {
+            "mode": "off",
+            "startAge": 65,
+            "endAge": 72,
+            "autoAmount": 70000,
+            "bracketCeiling": 100800,
+            "manualSchedule": {},
+            "optimize": true
+          },
+          "payTaxFromBrokerage": true,
+          "withdrawalStrategy": "taxfirst",
+          "withdrawalBracketCeiling": 100800
+        },
+        "optimizedBy": "optimizer"
+      }
+    }
+  }
+}

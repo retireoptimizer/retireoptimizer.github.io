@@ -5,13 +5,17 @@ import { useOptimizerStore } from '../store/useOptimizerStore';
 import { STRATEGIES } from '../engine/strategyPresets';
 import { USER_GOALS, type UserGoal } from '../engine/recommender';
 import { runOptimizer, discardPending } from '../store/strategyActions';
-import { resultStatus, canReOptimize } from '../engine/strategy/savedPlan';
+import { resultStatus, canReOptimize, enginePlan } from '../engine/strategy/savedPlan';
+import { earlyRuleApplies } from '../engine/earlyWithdrawalWarnings';
 import StrategyCustomizeSheet from './strategy/StrategyCustomizeSheet';
 import ConversionPills from './strategy/ConversionPills';
 import { pillStyle, selectPillStyle, editLinkStyle } from './strategy/pillStyles';
 import Chk from './strategy/Chk';
 import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../engine/taxConstants';
 import { GOAL_LABELS as GOAL_SHORT_LABELS } from '../engine/goalLabels';
+import { engineOverride } from '../engine/engineOverride';
+import { nothingToScale } from '../engine/fixedExpenses';
+import { MaxSpendLockNote } from './AmountLock';
 
 const inlineLabelStyle: React.CSSProperties = {
   fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1,
@@ -26,6 +30,10 @@ export default function StrategyChooser() {
   const setPendingPlan = useOptimizerStore((s) => s.setPendingPlan);
   const setPendingGoal = useOptimizerStore((s) => s.setPendingGoal);
   const pendingPlan = useOptimizerStore((s) => s.pendingPlan);
+  const lastRun = useOptimizerStore((s) => s.result);
+  // Dev / RC engine switch (?optimizer=v1|v2, §9.1): name the engine behind the last run.
+  const switchEngine = engineOverride();
+  const lastEngine = lastRun && 'engine' in lastRun ? String(lastRun.engine) : null;
 
   const [sheetMode, setSheetMode] = useState<null | 'blend' | 'conversion' | 'chart'>(null);
   const [optimizing, setOptimizing] = useState(false);
@@ -151,15 +159,19 @@ export default function StrategyChooser() {
                   const selected = key === selectedGoal;
                   const applied = result?.goal === key;
                   if (key === 'max-sustainable-spending') {
+                    // Every expense row locked (P7.0a): nothing for Max Spending to adjust.
+                    const allLocked = nothingToScale(plan.expenseStreams);
                     return (
                       <div key={key} style={{ position: 'relative' }}>
-                        <button onClick={() => selectGoal(key)} title={USER_GOALS[key].description}
-                          style={pillStyle(selected ? 'active' : 'idle')}>
+                        <button onClick={() => selectGoal(key)} disabled={allLocked && !selected}
+                          title={allLocked ? 'Every expense row is locked: Max Spending has nothing to adjust. Unlock a row in Expenses.' : USER_GOALS[key].description}
+                          style={{ ...pillStyle(selected ? 'active' : 'idle'), ...(allLocked && !selected ? { opacity: 0.5, cursor: 'not-allowed' } : {}) }}>
                           {applied && <Chk />}{GOAL_SHORT_LABELS[key]}
                         </button>
                         {selectedGoal === 'max-sustainable-spending' && (
-                          <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, whiteSpace: 'nowrap' }}>
+                          <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 10 }}>
                             <LegacyTargetInput />
+                            <MaxSpendLockNote streams={plan.expenseStreams} />
                           </div>
                         )}
                       </div>
@@ -189,6 +201,11 @@ export default function StrategyChooser() {
                 </button>
                 {stale && (
                   <div style={{ fontSize: 11, color: 'var(--warning)', fontWeight: 600 }}>Your plan changed. Re-optimize to update the strategy.</div>
+                )}
+                {switchEngine && (
+                  <div data-testid="engine-switch" style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+                    ?optimizer={switchEngine}{lastEngine ? ` · last run: engine ${lastEngine}` : ''}
+                  </div>
                 )}
               </div>
 
@@ -266,6 +283,26 @@ export default function StrategyChooser() {
               </label>
             </div>
             <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: 8, marginTop: 2 }} />
+
+            {/* Pre-59½ rule (P7.0): an optimizer setting; unchecked is stored as absent (avoid). */}
+            {approach === 'optimize' && earlyRuleApplies(enginePlan(plan)) && (<>
+              <div style={inlineLabelStyle}>Before 59½</div>
+              <div>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, cursor: 'pointer', fontSize: 13, color: 'var(--text-primary)', userSelect: 'none' }}>
+                  <input
+                    type="checkbox"
+                    checked={plan.strategy.optimizer.allowEarlyWithdrawals === true}
+                    onChange={(e) => { dropPending(); editOptimizer({ allowEarlyWithdrawals: e.target.checked ? true : undefined }); }}
+                    style={{ accentColor: 'var(--gold)', width: 13, height: 13 }}
+                  />
+                  Allow withdrawals before 59½ (pays the 10% penalty)
+                </label>
+                <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', marginTop: 3, lineHeight: 1.4 }}>
+                  Off: the optimizer funds those years from brokerage and Roth contributions only. On: it may draw pre-tax money early when that leaves you better off after the penalty.
+                </span>
+              </div>
+              <div />
+            </>)}
 
           </div>
         </div>

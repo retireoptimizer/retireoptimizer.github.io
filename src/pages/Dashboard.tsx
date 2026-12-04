@@ -24,6 +24,7 @@ import { GOAL_LABELS } from '../engine/goalLabels';
 import { useOptimizerApplied } from '../hooks/useOptimizerApplied';
 import { runOptimizer, commitOptimizerPlan, discardPending, optimizerPatchFromFlat } from '../store/strategyActions';
 import { enginePlan } from '../engine/strategy/savedPlan';
+import { lockedSpendHeadline } from '../engine/fixedExpenses';
 
 export default function Dashboard() {
   const plan = usePlanStore((s) => s.plan);
@@ -84,7 +85,7 @@ export default function Dashboard() {
 
   const lifetimeSS = proj.rows.reduce((s, r) => s + (real ? r.totalSS / r.inflationFactor : r.totalSS), 0);
   // The HSA early-draw penalty is an additional federal tax (Form 8889), kept out of the row's fedTax.
-  const allInTax = (r: (typeof proj.rows)[number]) => r.fedTax + r.stateTaxAmt + r.irmaa + r.niit + r.hsaPenalty;
+  const allInTax = (r: (typeof proj.rows)[number]) => r.fedTax + r.stateTaxAmt + r.irmaa + r.niit + r.hsaPenalty + r.earlyWdPenalty;
   const lifetimeAllInTax = proj.rows.reduce((s, r) => s + (real ? allInTax(r) / r.inflationFactor : allInTax(r)), 0);
   const lifetimeIRMAA = proj.rows.reduce((s, r) => s + (real ? r.irmaa / r.inflationFactor : r.irmaa), 0);
   const retirementYears = A.planThroughAge - A.retirementAge;
@@ -151,6 +152,11 @@ export default function Dashboard() {
                 {pendingGoal ? GOAL_LABELS[pendingGoal] ?? pendingGoal : 'Optimizer'} result ready
               </span>
               <span style={{ fontSize: 12, color: '#9a7830' }}>— not yet saved to your plan</span>
+              {pendingGoal === 'max-sustainable-spending' && optimizerResult?.recommendedAnnualSpend != null && (() => {
+                // Locked rows (P7.0a): split the recommended total into what was held and what was adjusted.
+                const line = lockedSpendHeadline(plan.expenseStreams, optimizerResult.recommendedAnnualSpend);
+                return line && <span style={{ fontSize: 12, color: '#9a7830' }}> · {line}</span>;
+              })()}
               {(optimizerResult?.legacyTargetTaxAdjReal ?? 0) > 0 && (() => {
                 const tgt = optimizerResult!.legacyTargetTaxAdjReal!;
                 const achieved = optimizerResult?.achievedLegacyTaxAdjReal;

@@ -1,0 +1,103 @@
+{
+  "app": "retirement-optimizer",
+  "version": 1,
+  "exportedAt": "2026-06-15T12:00:00Z",
+  "planVersion": 39,
+  "plan": {
+    "personA": {
+      "name": "FIRE Solo",
+      "dob": "1985-01-01",
+      "retirementAge": 45,
+      "planThroughAge": 92,
+      "ssPIA": 32000,
+      "ssClaimAge": 70
+    },
+    "assumptions": {
+      "taxableReturn": 0.07,
+      "taxableDivYield": 0,
+      "taxableQualifiedPct": 0.8,
+      "taxableExemptYield": 0,
+      "taxableExemptStatePct": 1,
+      "taxableDistributePct": 0,
+      "taxAdjOrdRate": 0.22,
+      "taxAdjLtcgRate": 0.15,
+      "tradReturn": 0.07,
+      "rothReturn": 0.07,
+      "inflation": 0.025,
+      "modelACA": false,
+      "acaHouseholdSize": 2,
+      "acaBenchmarkPremium": 0,
+      "acaNoSubsidy": false
+    },
+    "portfolio": {
+      "personA": {
+        "taxable": 800000,
+        "taxableBasis": 160000,
+        "traditional": 250000,
+        "roth": 150000,
+        "annualContribution": 60000,
+        "contribGrowth": {
+          "mode": "fixed",
+          "rate": 0.03
+        },
+        "contribSplit": {
+          "taxable": 0.5,
+          "traditional": 0.25,
+          "roth": 0.25
+        }
+      }
+    },
+    "incomeStreams": [],
+    "expenseStreams": [
+      {
+        "id": "core",
+        "description": "FIRE Core",
+        "whose": "A",
+        "startAge": 45,
+        "end": {
+          "mode": "age",
+          "age": 95
+        },
+        "survivorPct": 1,
+        "annualAmount": 55000,
+        "inflationPct": {
+          "mode": "fixed",
+          "rate": 0.025
+        }
+      }
+    ],
+    "state": "TX",
+    "goals": [],
+    "lumpSumEvents": [],
+    "strategy": {
+      "active": "optimizer",
+      "manual": {
+        "preset": "taxfirst",
+        "withdrawalBracketCeiling": 100800,
+        "conversion": {
+          "mode": "off",
+          "startAge": 65,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": false
+      },
+      "optimizer": {
+        "goal": "max-end-balance",
+        "optimizerDecidesConversions": true,
+        "conversion": {
+          "mode": "off",
+          "startAge": 65,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": false,
+        "legacyTargetTaxAdjReal": 0
+      }
+    }
+  }
+}

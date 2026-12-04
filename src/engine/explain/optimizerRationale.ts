@@ -8,6 +8,8 @@ import { rmdCashOf } from '../qcd';
 import { generateInsights, insightsForSurface } from './index';
 import { resolveStrategy } from '../strategy/resultSettings';
 import { ssStartAge } from '../socialSecurity';
+import { earlyLockAge } from '../earlyWithdrawal';
+import { ageRuns } from '../earlyWithdrawalWarnings';
 
 export interface RationaleSection {
   kind: 'decision' | 'timing' | 'outcome' | 'insights';
@@ -152,6 +154,21 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
       ? drivers[0]
       : drivers.slice(0, -1).join('; ') + '; and ' + drivers[drivers.length - 1];
     timingItems.push(`Why this timing: ${joined}.`);
+  }
+
+  // Pre-59½ rule (P7.0, F10): years the optimizer kept pre-tax money untouched, or the penalty it chose to pay.
+  const lockAge = earlyLockAge(plan);
+  const spendYears = (pred: (r: (typeof rows)[number]) => boolean) => rows.filter((r) => r.netSpend > 0 && pred(r)).map((r) => r.ageA);
+  if (lockAge != null) {
+    const locked = spendYears((r) => r.ageA < lockAge && r.earlyWdPreTax <= 1);
+    if (locked.length > 0) {
+      timingItems.push(`No pre-tax withdrawals before 59½ ${ageRuns(locked)}: spending in those years comes from brokerage and Roth so the plan pays no 10% early-withdrawal penalty. To let the optimizer weigh early withdrawals, check "Allow withdrawals before 59½".`);
+    }
+  } else {
+    const paid = rows.reduce((s, r) => s + r.earlyWdPenalty / r.inflationFactor, 0);
+    if (paid > 1) {
+      timingItems.push(`Early withdrawals ${ageRuns(spendYears((r) => r.earlyWdPenalty > 0))}: the optimizer pays about ${fmtUSD(paid)} (today's $) of 10% penalty because the plan comes out ahead.`);
+    }
   }
 
   // ── 3. Outcome section ───────────────────────────────────────────────────────

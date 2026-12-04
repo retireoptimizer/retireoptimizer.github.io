@@ -5,6 +5,7 @@ import { applyResultToPlan } from './applyOptimizerResult';
 import { samplePlan as defaultPlan } from '../schemas/plan';
 import { planF_allTradCouple, planG_californiaCouple } from './__golden/plans';
 import type { UserGoal } from './recommender';
+import { engineTimeout } from './__testutil__/testEngine';
 
 /** Round-trip contract: for every UserGoal, the plan produced by applyResultToPlan
  *  must re-project to identical numbers as the optimizer's reported `result.projection`.
@@ -40,7 +41,7 @@ describe('Optimizer Apply round-trip — panel ≡ saved-plan projection', () =>
       expect(reproj.ranOut).toBe(result.projection.ranOut);
       expect(reproj.lifetimeRMD).toBeCloseTo(result.projection.lifetimeRMD, 0);
       expect(reproj.lifetimeConversion).toBeCloseTo(result.projection.lifetimeConversion, 0);
-    }, 180_000);
+    }, engineTimeout(180_000));
 
     it(`${goal} on planF (high-Trad): applied plan re-projects to result.projection`, () => {
       const plan = planF_allTradCouple();
@@ -51,7 +52,7 @@ describe('Optimizer Apply round-trip — panel ≡ saved-plan projection', () =>
       expect(reproj.endTotalReal).toBeCloseTo(result.projection.endTotalReal, 0);
       expect(reproj.lifetimeFedTax).toBeCloseTo(result.projection.lifetimeFedTax, 0);
       expect(reproj.ranOut).toBe(result.projection.ranOut);
-    }, 180_000);
+    }, engineTimeout(180_000));
   }
 
   it('applyResultToPlan is idempotent for max-sustainable-spending (no double-scaling)', () => {
@@ -66,7 +67,7 @@ describe('Optimizer Apply round-trip — panel ≡ saved-plan projection', () =>
     const sumOnce = once.expenseStreams.reduce((s, e) => s + e.annualAmount, 0);
     const sumTwice = twice.expenseStreams.reduce((s, e) => s + e.annualAmount, 0);
     expect(sumTwice).toBeCloseTo(sumOnce, 0);
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('applyResultToPlan is idempotent for min-retirement-age (no double-drop)', () => {
     const plan = defaultPlan();
@@ -80,14 +81,14 @@ describe('Optimizer Apply round-trip — panel ≡ saved-plan projection', () =>
     if (plan.personB) {
       expect(twice.personB?.retirementAge).toBe(once.personB?.retirementAge);
     }
-  }, 180_000);
+  }, engineTimeout(180_000));
 
   it('applyResultToPlan records optimizedForGoal so the Dashboard goal breadcrumb can highlight it', () => {
     const plan = defaultPlan();
     const result = optimizeCached(plan, 'max-end-balance', { useNelderMead: false });
     const applied = applyResultToPlan(plan, result);
     expect(applied.optimizedForGoal).toBe('max-end-balance');
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('planG (bracket-fill, optimize:false): applied plan re-projects to result.projection and no conversions are resurrected when adoption fires', () => {
     // Landmine regression: planG has conversion.mode='bracket-fill' and optimize:false. When the
@@ -109,7 +110,7 @@ describe('Optimizer Apply round-trip — panel ≡ saved-plan projection', () =>
       expect(appliedPlan.conversion.mode).toBe('off');
       expect(reproj.lifetimeConversion).toBeLessThan(1000);
     }
-  }, 180_000);
+  }, engineTimeout(180_000));
 });
 
 describe('optimizeStrategy (smoke) — samplePlan spending and retirement-age goals', () => {
@@ -121,7 +122,7 @@ describe('optimizeStrategy (smoke) — samplePlan spending and retirement-age go
     if (r.solvedSpendingMultiplier! >= 0.5) {
       expect(r.ranOut).toBe(false);
     }
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('max-sustainable-spending reports recommendedAnnualSpend = base × multiplier', () => {
     // Regression: the apply handler needs this absolute number to detect "already
@@ -134,12 +135,12 @@ describe('optimizeStrategy (smoke) — samplePlan spending and retirement-age go
     expect(r.recommendedAnnualSpend).toBeDefined();
     const baseSum = plan.expenseStreams.reduce((s, e) => s + e.annualAmount, 0);
     expect(r.recommendedAnnualSpend!).toBeCloseTo(baseSum * r.solvedSpendingMultiplier!, 0);
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('min-retirement-age returns an age <= the current retirement age', () => {
     const plan = defaultPlan();
     const r = optimizeCached(plan, 'min-retirement-age', { useNelderMead: false });
     expect(r.solvedRetirementAge).toBeDefined();
     expect(r.solvedRetirementAge!).toBeLessThanOrEqual(plan.personA.retirementAge);
-  }, 120_000);
+  }, engineTimeout(120_000));
 });

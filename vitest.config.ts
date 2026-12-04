@@ -25,6 +25,17 @@ const OPT_FILES = [
   'src/engine/qcd.optimizer.test.ts',
   'src/engine/hsa.optimizer.test.ts',
   'src/engine/tips.optimizer.test.ts',
+  'src/engine/audit/optimizerAudit.test.ts',
+  'src/engine/optimizer2/propose/lp/fidelity.v1.test.ts',
+  'src/engine/optimizer2/optimizer2.test.ts',
+  'src/engine/optimizer2/optimizer2.goals.test.ts',
+  'src/engine/optimizer2/earlyWithdrawals.goals.test.ts',
+  'src/engine/optimizer2/lockedExpenses.goals.test.ts',
+  'src/engine/__scorecard__/improvePool.test.ts',
+  'src/engine/optimizeEngine.test.ts',
+  'src/engine/__scorecard__/coreRatchet.me1.test.ts',
+  'src/engine/__scorecard__/coreRatchet.me2.test.ts',
+  'src/engine/__scorecard__/coreRatchet.mix.test.ts',
 ];
 
 const HEAVY_EXCLUDE = HEAVY ? [] : ['src/engine/__study__/**'];

@@ -4,6 +4,7 @@ import { samplePlan as defaultPlan } from '../schemas/plan';
 import type { Plan } from '../schemas/plan';
 import { optimizeCached } from './__testutil__/optimizeCached';
 import { planP_tightPlan } from './__golden/plans';
+import { engineTimeout, TEST_ENGINE } from './__testutil__/testEngine';
 
 // Calls go through optimizeCached: the thorough test reuses the max-end-balance run above.
 // Related smoke tests live elsewhere so they share cached runs or run in parallel: samplePlan
@@ -24,7 +25,7 @@ describe('optimizeStrategy (smoke)', () => {
       },
     });
     expect(r.projection.endTaxAdjustedReal).toBeGreaterThanOrEqual(baseline.endTaxAdjustedReal - 1);
-  }, 120_000); // ~37s alone; slower when the opt tier runs files in parallel.
+  }, engineTimeout(120_000)); // ~37s alone; slower when the opt tier runs files in parallel.
 
   it('tight plan (sustainable < amortAbs × 0.25) returns a real answer, not the 50%-fallback', () => {
     // The pre-fix downward-halving bug: old code set lo$ = 0.25×amortAbs untested, so the
@@ -54,9 +55,10 @@ describe('optimizeStrategy (smoke)', () => {
     const r = optimizeCached(tightPlan, 'max-sustainable-spending', { useNelderMead: false });
     expect(r.headline).not.toContain('depletes even at 50%');
     expect(r.ranOut).toBe(false);
-  }, 120_000);
+  }, engineTimeout(120_000));
 
-  it('thorough mode is at least as good as non-thorough on the same plan', () => {
+  // v1 only (P5.2): `thorough` is a v1 search option; v2 ignores it.
+  it.runIf(TEST_ENGINE === 'v1')('thorough mode is at least as good as non-thorough on the same plan', () => {
     // Cheap fixture: samplePlan took ~106s of the 120s limit and timed out on CI.
     const plan = planP_tightPlan();
     const fast = optimizeCached(plan, 'max-end-balance', { useNelderMead: false, thorough: false });
@@ -67,5 +69,5 @@ describe('optimizeStrategy (smoke)', () => {
     expect(thorough.projection.endTotalReal).toBeGreaterThanOrEqual(fast.projection.endTotalReal * 0.99);
     // And it should perform more evaluations.
     expect(thorough.evaluations).toBeGreaterThan(fast.evaluations);
-  }, 120_000);
+  }, engineTimeout(120_000));
 });

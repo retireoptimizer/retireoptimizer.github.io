@@ -7,6 +7,7 @@ import CashFlowsBalanced from '../components/charts/CashFlowsBalanced';
 import WhatIfBar from '../components/WhatIfBar';
 import ChartFrame from '../components/charts/ChartFrame';
 import type { YearDecision } from '../engine/explain/yearDecisions';
+import { totalOutflow } from '../components/charts/sankeyFlows';
 
 const fmt = (n: number, mode: DisplayMode, inflF: number): string => {
   if (!isFinite(n) || n === 0) return '—';
@@ -62,6 +63,23 @@ const deductionApplies = (r: Row) => r.ordIncome + r.ltcg > 0;
 
 const inheritedIncome = (r: Row) => (r.lumpSumOrdinaryIncome ?? 0) + (r.lumpSumForcedRothDist ?? 0)
   + (r.inheritedTradFromWd ?? 0) + (r.inheritedRothFromWd ?? 0);
+
+/** Gain share of the year's taxable draw (P7.0a): the part of each dollar above its cost basis. */
+const realizedGainTooltip = (r: Row, $: Money): string => {
+  if (!(r.wdTax > 0)) return '';
+  const share = Math.round(100 * r.realizedGain / r.wdTax);
+  return `${share}% of the ${$(r.wdTax)} taxable draw was gain (1 − basis / balance); the rest returned your cost basis untaxed.`;
+};
+
+/** LTCG = realized gain + qualified dividends + TIPS gain, less any retiree HSA deduction ordinary income couldn't absorb. */
+const ltcgTooltip = (r: Row, $: Money): string => {
+  if (!(r.ltcg > 0) && !(r.realizedGain > 0)) return '';
+  const tips = r.tipsGain ?? 0;
+  const hsaDed = Math.max(0, r.realizedGain + r.qualifiedDiv + tips - r.ltcg);
+  const parts = [`Realized gain ${$(r.realizedGain)}`, `qualified dividends ${$(r.qualifiedDiv)}`];
+  if (tips > 0) parts.push(`TIPS gain ${$(tips)}`);
+  return parts.join(' + ') + (hsaDed > 0.5 ? ` − HSA deduction ${$(hsaDed)}` : '');
+};
 
 /** Splits a year's Charitable spending into the QCD part and the part paid from other accounts. */
 const givingTooltip = (r: Row, $: Money): string => {
@@ -119,12 +137,14 @@ const COLUMNS: Column[] = [
   { key: 'rothConv',  label: 'Roth Conv',  group: 'withdrawals', essential: false, fmt: 'money', get: (r) => r.rothConv,  bg: BG.withdrawals },
 
   // Spending — what you actually consume
-  { key: 'netSpend',   label: 'Net Spend',   group: 'spending', essential: true,  fmt: 'money', get: (r) => r.netSpend,   bg: BG.spending },
+  { key: 'netSpend',   label: 'Net Spend',   group: 'spending', essential: true,  fmt: 'money', get: (r) => r.netSpend,   tooltip: () => 'Your expense rows. Taxes, IRMAA and ACA premiums are paid on top (see Total Outflow).', bg: BG.spending },
   { key: 'acaPremium', label: 'ACA Premium', group: 'spending', essential: false, fmt: 'money', get: (r) => r.acaPremium, tooltip: (r, $) => `ACA MAGI (AGI + non-taxable SS): ${$(r.acaMagi)}`, bg: BG.spending },
+  { key: 'totalOutflow', label: 'Total Outflow', group: 'spending', essential: false, fmt: 'money', get: totalOutflow, tooltip: () => 'Net Spend + Fed + State + IRMAA + NIIT + ACA + HSA and early-withdrawal penalties. Matches the Cash Flow Sankey\'s spending, charity, medical, tax, ACA and penalty bars (not conversions, deposits or savings).', bg: BG.spending },
 
   // Taxes — inputs first (what creates the liability), then outputs (what you pay)
   { key: 'ordIncome',    label: 'Ord Income',  group: 'taxes', essential: true,  fmt: 'money', get: (r) => r.ordIncome,                              bg: BG.taxes },
-  { key: 'ltcg',         label: 'LTCG',        group: 'taxes', essential: true,  fmt: 'money', get: (r) => r.ltcg,                                   bg: BG.taxes },
+  { key: 'ltcg',         label: 'LTCG',        group: 'taxes', essential: true,  fmt: 'money', get: (r) => r.ltcg,                                   tooltip: ltcgTooltip, bg: BG.taxes },
+  { key: 'realizedGain', label: 'Realized Gain', group: 'taxes', essential: false, fmt: 'money', get: (r) => r.realizedGain,                         tooltip: realizedGainTooltip, bg: BG.taxes },
   { key: 'stdDeduction', label: 'Std Deduct',  group: 'taxes', essential: false, fmt: 'money', get: (r) => deductionApplies(r) ? r.stdDeduction - r.seniorBonus - r.charityDeduction : 0, bg: BG.taxes },
   { key: 'seniorBonus',  label: 'Senior Bonus',group: 'taxes', essential: false, fmt: 'money', get: (r) => deductionApplies(r) ? r.seniorBonus : 0,     bg: BG.taxes },
   { key: 'taxableIncome',label: 'Taxable Inc', group: 'taxes', essential: false, fmt: 'money', get: (r) => Math.max(0, r.magi - r.stdDeduction),     bg: BG.taxes },
@@ -132,6 +152,8 @@ const COLUMNS: Column[] = [
   { key: 'stateTaxAmt',  label: 'State Tax',   group: 'taxes', essential: false, fmt: 'money', get: (r) => r.stateTaxAmt,                            bg: BG.taxes },
   { key: 'irmaa',        label: 'IRMAA',       group: 'taxes', essential: false, fmt: 'money', get: (r) => r.irmaa,        tooltip: (r, $) => `IRMAA MAGI (AGI, 2-yr lookback): ${$(r.irmaaMagi)}`, bg: BG.taxes },
   { key: 'niit',         label: 'NIIT',        group: 'taxes', essential: false, fmt: 'money', get: (r) => r.niit,                                   bg: BG.taxes },
+  // Shown by default only when the plan pays it (see `earlyAuto`); always in the chooser and CSV.
+  { key: 'earlyWdPenalty', label: 'Early WD Penalty', group: 'taxes', essential: false, fmt: 'money', get: (r) => r.earlyWdPenalty, tooltip: (r, $) => r.earlyWdPenalty > 0 ? `10% penalty on retirement money withdrawn before 59½: ${[r.earlyWdPreTax > 0 ? `${$(r.earlyWdPreTax)} pre-tax` : '', r.earlyWdRoth > 0 ? `${$(r.earlyWdRoth)} Roth growth` : ''].filter(Boolean).join(' and ')}. Paid on top of income tax.` : '', bg: BG.taxes },
   { key: 'effRate',      label: 'Eff Rate',    group: 'taxes', essential: false, fmt: 'pct',   get: (r) => r.effRate * 100,                          bg: BG.taxes },
 
   // Giving — all Charitable-tagged spending, the part paid straight from an IRA as a QCD, and the cash-gift
@@ -214,6 +236,8 @@ const STORAGE_KEY = 'fireopt-projections-cols-v5';
 // Set once the user changes the column choice while the QCD columns were auto-shown, so their choice sticks.
 const QCD_TOUCHED_KEY = 'fireopt-projections-qcd-touched';
 const QCD_KEYS = COLUMNS.filter((c) => c.group === 'qcd').map((c) => c.key);
+const EARLY_TOUCHED_KEY = 'fireopt-projections-early-touched';
+const EARLY_KEYS = ['earlyWdPenalty'];
 
 const DEFAULT_VISIBLE = new Set([
   ...COLUMNS.filter(c => c.essential || c.group === 'identity').map(c => c.key),
@@ -239,9 +263,14 @@ export default function Projections() {
   // Giving columns are on by default only when this plan has charitable giving, until the user chooses otherwise.
   const lifetimeGiving = proj.rows.reduce((s, r) => s + r.charitableSpend, 0);
   const qcdAuto = lifetimeGiving > 0 && !qcdTouched;
+  // The early-withdrawal penalty column, likewise, when this plan pays it.
+  const [earlyTouched, setEarlyTouched] = useState<boolean>(() => {
+    try { return typeof window !== 'undefined' && localStorage.getItem(EARLY_TOUCHED_KEY) === '1'; } catch { return false; }
+  });
+  const earlyAuto = proj.rows.some((r) => r.earlyWdPenalty > 0) && !earlyTouched;
   const effectiveVisible = useMemo(
-    () => (qcdAuto ? new Set([...visibleKeys, ...QCD_KEYS]) : visibleKeys),
-    [qcdAuto, visibleKeys],
+    () => new Set([...visibleKeys, ...(qcdAuto ? QCD_KEYS : []), ...(earlyAuto ? EARLY_KEYS : [])]),
+    [qcdAuto, earlyAuto, visibleKeys],
   );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerPos, setPickerPos] = useState<{ top: number; right: number; maxHeight: number }>({ top: 0, right: 0, maxHeight: 400 });
@@ -309,10 +338,13 @@ export default function Projections() {
   const save = (next: Set<string>, resetQcd = false) => {
     setVisibleKeysState(next);
     const touched = resetQcd ? false : qcdTouched || qcdAuto;
+    const earlyNow = resetQcd ? false : earlyTouched || earlyAuto;
     setQcdTouched(touched);
+    setEarlyTouched(earlyNow);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify([...next]));
       if (touched) localStorage.setItem(QCD_TOUCHED_KEY, '1'); else localStorage.removeItem(QCD_TOUCHED_KEY);
+      if (earlyNow) localStorage.setItem(EARLY_TOUCHED_KEY, '1'); else localStorage.removeItem(EARLY_TOUCHED_KEY);
     } catch { /* ignore */ }
   };
 

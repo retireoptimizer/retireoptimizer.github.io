@@ -96,7 +96,7 @@ describe('Property-based fuzz: projection invariants', () => {
     // less any shortfall difference. Conversions are off so neither run re-sizes them. The seed is fixed:
     // the old property failed on ~0.8% of QCD plans, a ~5% chance per CI run.
     type Row = ReturnType<typeof runProjection>['rows'][number];
-    const tax = (r: Row) => r.fedTax + r.stateTaxAmt + r.irmaa + r.niit + r.acaPremium + r.hsaPenalty;
+    const tax = (r: Row) => r.fedTax + r.stateTaxAmt + r.irmaa + r.niit + r.acaPremium + r.hsaPenalty + r.earlyWdPenalty;
     fc.assert(
       fc.property(arbPlan(), (generated) => {
         const plan = { ...generated, conversion: { ...generated.conversion, mode: 'off' as const, optimize: false } };

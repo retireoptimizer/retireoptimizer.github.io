@@ -1,0 +1,159 @@
+{
+  "app": "retirement-optimizer",
+  "version": 1,
+  "exportedAt": "2026-06-15T12:00:00Z",
+  "planVersion": 39,
+  "plan": {
+    "personA": {
+      "name": "Person A",
+      "dob": "1973-01-01",
+      "retirementAge": 65,
+      "planThroughAge": 92,
+      "ssPIA": 45000,
+      "ssClaimAge": 67
+    },
+    "personB": {
+      "name": "Person B",
+      "dob": "1975-01-01",
+      "retirementAge": 63,
+      "planThroughAge": 75,
+      "ssPIA": 28000,
+      "ssClaimAge": 67
+    },
+    "assumptions": {
+      "taxableReturn": 0.065,
+      "taxableDivYield": 0,
+      "taxableQualifiedPct": 0.8,
+      "taxableExemptYield": 0,
+      "taxableExemptStatePct": 1,
+      "taxableDistributePct": 0,
+      "taxAdjOrdRate": 0.22,
+      "taxAdjLtcgRate": 0.15,
+      "tradReturn": 0.065,
+      "rothReturn": 0.065,
+      "inflation": 0.025,
+      "modelACA": false,
+      "acaHouseholdSize": 2,
+      "acaBenchmarkPremium": 0,
+      "acaNoSubsidy": false
+    },
+    "portfolio": {
+      "personA": {
+        "taxable": 300000,
+        "taxableBasis": 150000,
+        "traditional": 500000,
+        "roth": 150000,
+        "annualContribution": 23000,
+        "contribGrowth": {
+          "mode": "fixed",
+          "rate": 0.03
+        },
+        "contribSplit": {
+          "taxable": 0.2,
+          "traditional": 0.4,
+          "roth": 0.4
+        }
+      },
+      "personB": {
+        "taxable": 200000,
+        "taxableBasis": 100000,
+        "traditional": 300000,
+        "roth": 100000,
+        "annualContribution": 18000,
+        "contribGrowth": {
+          "mode": "fixed",
+          "rate": 0.03
+        },
+        "contribSplit": {
+          "taxable": 0.2,
+          "traditional": 0.4,
+          "roth": 0.4
+        }
+      }
+    },
+    "incomeStreams": [],
+    "expenseStreams": [
+      {
+        "id": "core",
+        "description": "Core Household Spending",
+        "whose": "Household",
+        "startAge": 65,
+        "end": {
+          "mode": "age",
+          "age": 95
+        },
+        "survivorPct": 1,
+        "annualAmount": 95000,
+        "inflationPct": {
+          "mode": "fixed",
+          "rate": 0.025
+        }
+      },
+      {
+        "id": "health",
+        "description": "Healthcare",
+        "whose": "Household",
+        "startAge": 65,
+        "end": {
+          "mode": "age",
+          "age": 95
+        },
+        "survivorPct": 1,
+        "annualAmount": 28000,
+        "inflationPct": {
+          "mode": "fixed",
+          "rate": 0.048
+        }
+      },
+      {
+        "id": "travel",
+        "description": "Travel & Leisure",
+        "whose": "Household",
+        "startAge": 65,
+        "end": {
+          "mode": "age",
+          "age": 82
+        },
+        "survivorPct": 1,
+        "annualAmount": 18000,
+        "inflationPct": {
+          "mode": "fixed",
+          "rate": 0.03
+        }
+      }
+    ],
+    "state": "IL",
+    "goals": [],
+    "lumpSumEvents": [],
+    "strategy": {
+      "active": "optimizer",
+      "manual": {
+        "preset": "taxfirst",
+        "withdrawalBracketCeiling": 100800,
+        "conversion": {
+          "mode": "off",
+          "startAge": 65,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": false
+      },
+      "optimizer": {
+        "goal": "max-end-balance",
+        "optimizerDecidesConversions": true,
+        "conversion": {
+          "mode": "off",
+          "startAge": 65,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": false,
+        "legacyTargetTaxAdjReal": 0
+      }
+    }
+  }
+}

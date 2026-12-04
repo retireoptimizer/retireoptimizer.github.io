@@ -120,14 +120,29 @@ describe('§6.7 StrategyChooser: every control saves to its own slot', () => {
   it('P8 pay-tax-from-brokerage saves to the slot of the open tab', () => {
     setup('fresh');
     const before = saved().strategy.optimizer.payTaxFromBrokerage;
-    fireEvent.click(screen.getByRole('checkbox'));
+    const payTax = () => screen.getByRole('checkbox', { name: /Pay IRA withdrawal taxes/ });
+    fireEvent.click(payTax());
     expect(saved().strategy.optimizer.payTaxFromBrokerage).toBe(!before);
     expect(planStatus(saved())).toBe('stale');
     tab('manual');
     const manualBefore = saved().strategy.manual.payTaxFromBrokerage;
-    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(payTax());
     expect(saved().strategy.manual.payTaxFromBrokerage).toBe(!manualBefore);
     expect(saved().strategy.optimizer.payTaxFromBrokerage).toBe(!before);
+  });
+
+  it('P7.0 allow early withdrawals: an optimizer setting, unchecked stored as absent, not on Set it myself', () => {
+    setup('fresh');
+    tab('optimize');
+    const box = () => screen.getByRole('checkbox', { name: /Allow withdrawals before 59½/ });
+    expect((box() as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(box());
+    expect(saved().strategy.optimizer.allowEarlyWithdrawals).toBe(true);
+    expect(resultStatus(saved())).toBe('stale');
+    fireEvent.click(box());
+    expect('allowEarlyWithdrawals' in saved().strategy.optimizer && saved().strategy.optimizer.allowEarlyWithdrawals !== undefined).toBe(false);
+    tab('manual');
+    expect(screen.queryByRole('checkbox', { name: /Allow withdrawals before 59½/ })).toBeNull();
   });
 
   it('a strategy edit drops a result still waiting for Apply', () => {

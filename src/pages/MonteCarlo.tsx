@@ -503,7 +503,7 @@ export default function MonteCarlo() {
             )}
 
             <div style={{ padding: '8px 18px 10px', borderTop: '1px solid var(--border)', fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-              Success rates on this page usually read higher than the Dashboard. The Dashboard uses one fixed return every year. This page replays real market history from 1928 to 2023 at your {mixLabel} stock and bond mix.{' '}
+              Results here usually look better than the Dashboard's Fully Funded check, which grows your money at one cautious fixed return every year. This page replays real market history from 1928 to 2023 at your {mixLabel} stock and bond mix.{' '}
               <LearnMoreLink onClick={() => setHelpTopic(MC_SIMULATE_HELP)} />
             </div>
           </div>

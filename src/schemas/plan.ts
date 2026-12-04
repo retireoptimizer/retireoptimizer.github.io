@@ -141,6 +141,10 @@ export const PersonPortfolioSchema = z.object({
   hsaContribInRetirement: z.boolean().optional(),
   /** Unreimbursed past qualified medical expenses (shoebox receipts), claimable tax-free. */
   hsaReceipts: z.number().nonnegative().optional(),
+  /** Roth contributions plus conversions older than five years: the part of the Roth balance that
+   *  comes out tax- and penalty-free before 59½. Absent = no cap (every pre-59½ Roth draw is free,
+   *  the pre-v39 behavior). */
+  rothBasis: z.number().nonnegative().optional(),
 });
 export type PersonPortfolio = z.infer<typeof PersonPortfolioSchema>;
 
@@ -246,6 +250,9 @@ export const ExpenseStreamSchema = z.object({
   // Charitable rows only: false when the gift is not paid directly to a public charity (donor-advised
   // fund, private foundation), which excludes it from QCD. Absent === true.
   qcd: z.boolean().optional(),
+  // True: spending scaling (Max Spending, the What-If spending slider, Monte Carlo) leaves this row's
+  // amount unchanged, e.g. gifts capped at the annual exclusion. Absent === false === pre-v39 behavior.
+  fixedAmount: z.boolean().optional(),
 });
 export type ExpenseStream = z.infer<typeof ExpenseStreamSchema>;
 
@@ -346,6 +353,10 @@ export const PlanSchema = z.object({
    *  account first, rather than being bundled with spending in the withdrawal strategy.
    *  Degrades gracefully to default behavior when brokerage is depleted. */
   payTaxFromBrokerage: z.boolean().default(true),
+  /** Optimizer: may draw pre-tax (or Roth beyond `rothBasis`) while every owner of that money is under
+   *  59½, paying the 10% early-withdrawal penalty the projection models. Absent === false: it never
+   *  chooses such a draw. Optional so saved plans keep their optimizer key. */
+  allowEarlyWithdrawals: z.boolean().optional(),
   state: z.string().default('IL'),
   customStateTaxRate: z.number().min(0).max(0.5).optional(),
   goals: z.array(GoalSchema).default([]),

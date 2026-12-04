@@ -1,0 +1,714 @@
+[
+ {
+  "runId": "A · max-sustainable-spending",
+  "before": 178012.97645256604,
+  "after": 178012.97645256604,
+  "beforeHash": "058c3dabeb0b3ff4",
+  "afterHash": "058c3dabeb0b3ff4",
+  "seconds": 11.705586791999988
+ },
+ {
+  "runId": "A-owned · max-sustainable-spending",
+  "before": 178125.21260273666,
+  "after": 178125.21260273666,
+  "beforeHash": "50d7bd3793fce2db",
+  "afterHash": "50d7bd3793fce2db",
+  "seconds": 17.297764708000003
+ },
+ {
+  "runId": "B · max-sustainable-spending",
+  "before": 170988.8011973499,
+  "after": 170941.355157808,
+  "beforeHash": "ffb5923233f3f1ba",
+  "afterHash": "668f8c099f9b788f",
+  "seconds": 34.811569791
+ },
+ {
+  "runId": "B-owned · max-sustainable-spending",
+  "before": 171524.811660664,
+  "after": 171551.6433730176,
+  "beforeHash": "ed59c5e85e7da324",
+  "afterHash": "175ee363d3ed4a57",
+  "seconds": 34.9742255
+ },
+ {
+  "runId": "C · max-sustainable-spending",
+  "before": 227469.62520905986,
+  "after": 227469.62520905986,
+  "beforeHash": "80871044dc75cf02",
+  "afterHash": "80871044dc75cf02",
+  "seconds": 29.052361249999997
+ },
+ {
+  "runId": "C-owned · max-sustainable-spending",
+  "before": 228812.1447284134,
+  "after": 228812.1447284134,
+  "beforeHash": "d950e880b963fbd4",
+  "afterHash": "d950e880b963fbd4",
+  "seconds": 32.927138166999995
+ },
+ {
+  "runId": "D · max-sustainable-spending",
+  "before": 94556.68859389264,
+  "after": 94556.68859389264,
+  "beforeHash": "bb72ea5233ad8637",
+  "afterHash": "bb72ea5233ad8637",
+  "seconds": 13.180388582999992
+ },
+ {
+  "runId": "D-owned · max-sustainable-spending",
+  "before": 94702.29208332248,
+  "after": 94702.29208332248,
+  "beforeHash": "206b397656f99ef9",
+  "afterHash": "206b397656f99ef9",
+  "seconds": 17.64450658300001
+ },
+ {
+  "runId": "E · max-sustainable-spending",
+  "before": 241610.22230972082,
+  "after": 241610.22230972082,
+  "beforeHash": "e8e9473200a1532f",
+  "afterHash": "e8e9473200a1532f",
+  "seconds": 1.3457581660000142
+ },
+ {
+  "runId": "E-owned · max-sustainable-spending",
+  "before": 241610.22230972082,
+  "after": 241610.22230972082,
+  "beforeHash": "4ece660ced80709e",
+  "afterHash": "4ece660ced80709e",
+  "seconds": 1.2437692500000121
+ },
+ {
+  "runId": "F · max-sustainable-spending",
+  "before": 252210.40181800627,
+  "after": 251850.70776367708,
+  "beforeHash": "9d72299120c1aa7a",
+  "afterHash": "52711f5f1268c03f",
+  "seconds": 14.928283916
+ },
+ {
+  "runId": "F-owned · max-sustainable-spending",
+  "before": 253389.4577402576,
+  "after": 253389.45792517046,
+  "beforeHash": "303343d4999ed5b6",
+  "afterHash": "37a063cff830426b",
+  "seconds": 15.026641292
+ },
+ {
+  "runId": "G · max-sustainable-spending",
+  "before": 234817.28125742023,
+  "after": 235052.65113448908,
+  "beforeHash": "5b62ddf7c15784ef",
+  "afterHash": "4f0dd0f04824042a",
+  "seconds": 28.677107292000002
+ },
+ {
+  "runId": "G-owned · max-sustainable-spending",
+  "before": 236273.93348483942,
+  "after": 236273.93348483942,
+  "beforeHash": "0f540ae7a38718a9",
+  "afterHash": "0f540ae7a38718a9",
+  "seconds": 26.684681708999996
+ },
+ {
+  "runId": "H · max-sustainable-spending",
+  "before": 192130.938093948,
+  "after": 192130.938093948,
+  "beforeHash": "6f6bd676ac854e9a",
+  "afterHash": "6f6bd676ac854e9a",
+  "seconds": 19.01949191599997
+ },
+ {
+  "runId": "H-owned · max-sustainable-spending",
+  "before": 192285.4620000939,
+  "after": 192285.4620000939,
+  "beforeHash": "4d8578d58046db11",
+  "afterHash": "4d8578d58046db11",
+  "seconds": 20.959248292000034
+ },
+ {
+  "runId": "I · max-sustainable-spending",
+  "before": 179503.63928531337,
+  "after": 179503.63928531337,
+  "beforeHash": "d1f2f730f6771d89",
+  "afterHash": "d1f2f730f6771d89",
+  "seconds": 11.600243084000017
+ },
+ {
+  "runId": "I-owned · max-sustainable-spending",
+  "before": 179520.99741545637,
+  "after": 179499.3872657685,
+  "beforeHash": "5476e91e81ff4167",
+  "afterHash": "eb1256d82ef03bdb",
+  "seconds": 15.254750500000023
+ },
+ {
+  "runId": "J · max-sustainable-spending",
+  "before": 253871.4109913041,
+  "after": 253871.4109913041,
+  "beforeHash": "4ba8af6b3b1f50d9",
+  "afterHash": "4ba8af6b3b1f50d9",
+  "seconds": 20.805061625
+ },
+ {
+  "runId": "J-owned · max-sustainable-spending",
+  "before": 255062.5671844864,
+  "after": 255062.5671844864,
+  "beforeHash": "c7a7a317d02ba5f3",
+  "afterHash": "c7a7a317d02ba5f3",
+  "seconds": 26.22340924999999
+ },
+ {
+  "runId": "K · max-sustainable-spending",
+  "before": 168515.81435379316,
+  "after": 168486.99893487678,
+  "beforeHash": "3a15194154d73934",
+  "afterHash": "8cb92da53268d22e",
+  "seconds": 19.706548625000003
+ },
+ {
+  "runId": "K-owned · max-sustainable-spending",
+  "before": 177597.63125016345,
+  "after": 177597.63125016345,
+  "beforeHash": "c463b92ca6095379",
+  "afterHash": "c463b92ca6095379",
+  "seconds": 33.050349541
+ },
+ {
+  "runId": "L · max-sustainable-spending",
+  "before": 127876.98085144452,
+  "after": 127881.56226622661,
+  "beforeHash": "b1c9638867d8ccb3",
+  "afterHash": "6e2c8404950f8445",
+  "seconds": 6.528563208000036
+ },
+ {
+  "runId": "L-owned · max-sustainable-spending",
+  "before": 130191.47486996088,
+  "after": 130191.47486996088,
+  "beforeHash": "2967a48b2a1bb689",
+  "afterHash": "2967a48b2a1bb689",
+  "seconds": 10.549822209000006
+ },
+ {
+  "runId": "M · max-sustainable-spending",
+  "before": 121369.00562013348,
+  "after": 121435.17263536673,
+  "beforeHash": "73d8aea68fdc2c75",
+  "afterHash": "a1f8a9d0ec0d39b2",
+  "seconds": 12.705192290999985
+ },
+ {
+  "runId": "M-couple-balanced-r50-ss67-flat-CA-hsa-L0-modeOwned · max-sustainable-spending",
+  "before": 64903.72010194081,
+  "after": 65226.62418204996,
+  "beforeHash": "8779eb177591a591",
+  "afterHash": "1be1ce904c6cb80b",
+  "seconds": 6.527106666999986
+ },
+ {
+  "runId": "M-couple-balanced-r55-ss62-high-CUSTOM-qcd-L25pct-owned · max-sustainable-spending",
+  "before": 164839.20039492988,
+  "after": 164839.20039492988,
+  "beforeHash": "ba27e10babc6f784",
+  "afterHash": "ba27e10babc6f784",
+  "seconds": 120.37619229200003
+ },
+ {
+  "runId": "M-couple-balanced-r55-ss70-high-CUSTOM-pension-L25pct-owned · max-sustainable-spending",
+  "before": 163225.90590580733,
+  "after": 163302.95791475393,
+  "beforeHash": "e59840cac5459d29",
+  "afterHash": "efb0947063740019",
+  "seconds": 36.42230162499996
+ },
+ {
+  "runId": "M-couple-balanced-r60-ss70-flat-IL-lumpSum-L0-owned · max-sustainable-spending",
+  "before": 117594.58317664858,
+  "after": 117594.58317664858,
+  "beforeHash": "74a3efb3b0d75673",
+  "afterHash": "74a3efb3b0d75673",
+  "seconds": 58.67989616699994
+ },
+ {
+  "runId": "M-couple-balanced-r60-ss70-mid-NONE-aca-L0-owned · max-sustainable-spending",
+  "before": 127809.06042437948,
+  "after": 127832.19446081287,
+  "beforeHash": "abd02f965f40a524",
+  "afterHash": "9bedfaf79763e180",
+  "seconds": 22.362051832999978
+ },
+ {
+  "runId": "M-couple-balanced-r65-ss67-mid-NY-hsa-L25pct-modeOwned · max-sustainable-spending",
+  "before": 130810.40949609422,
+  "after": 130810.40949609422,
+  "beforeHash": "58a0c4029feb49dd",
+  "afterHash": "58a0c4029feb49dd",
+  "seconds": 25.924918875000092
+ },
+ {
+  "runId": "M-couple-rothHeavy-r60-ss70-mid-IL-qcd-L25pct-modeOwned · max-sustainable-spending",
+  "before": 127353.01292541696,
+  "after": 127353.27923674349,
+  "beforeHash": "22a7901bb57059a5",
+  "afterHash": "8e803609613ef444",
+  "seconds": 22.419641458999948
+ },
+ {
+  "runId": "M-couple-rothHeavy-r65-ssnone-high-NONE-tips-L25pct-owned · max-sustainable-spending",
+  "before": 142327.38509582533,
+  "after": 142327.36171986363,
+  "beforeHash": "18a45598c28ac1d1",
+  "afterHash": "1e3f71a23c33144f",
+  "seconds": 19.954348458000023
+ },
+ {
+  "runId": "M-couple-rothHeavy-rretired-ssnone-high-CA-lumpSum-L25pct-modeOwned · max-sustainable-spending",
+  "before": 119101.40951587113,
+  "after": 119101.40951587113,
+  "beforeHash": "9ee3e5b723bba3ad",
+  "afterHash": "9ee3e5b723bba3ad",
+  "seconds": 14.848963916000008
+ },
+ {
+  "runId": "M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned · max-sustainable-spending",
+  "before": 127523.9453726946,
+  "after": 127523.9453726946,
+  "beforeHash": "866fde4f5b95e3e8",
+  "afterHash": "d492516b74564adf",
+  "seconds": 53.811057708999954
+ },
+ {
+  "runId": "M-couple-tight-r50-ss62-flat-IL-qcd-L25pct-modeOwned · max-sustainable-spending",
+  "before": 54816.232649940255,
+  "after": 54816.232649940255,
+  "beforeHash": "bf32c68e184143c5",
+  "afterHash": "bf32c68e184143c5",
+  "seconds": 6.38600229199999
+ },
+ {
+  "runId": "M-couple-tight-r65-ss67-mid-IL-none-L0-modeOwned · max-sustainable-spending",
+  "before": 108649.58185683627,
+  "after": 108667.29860423719,
+  "beforeHash": "fab9249639c05a9b",
+  "afterHash": "b13e293873f18455",
+  "seconds": 13.04271862499998
+ },
+ {
+  "runId": "M-couple-tradHeavy-r60-ss67-flat-NY-tips-L0-owned · max-sustainable-spending",
+  "before": 102223.31644706405,
+  "after": 102223.31644706405,
+  "beforeHash": "33b23d575fc6924b",
+  "afterHash": "33b23d575fc6924b",
+  "seconds": 30.70085162499998
+ },
+ {
+  "runId": "M-coupleDeath-balanced-rretired-ss62-flat-CUSTOM-none-L25pct-owned · max-sustainable-spending",
+  "before": 85683.13354906903,
+  "after": 85683.13354906903,
+  "beforeHash": "258397874e2c0734",
+  "afterHash": "258397874e2c0734",
+  "seconds": 31.73721908399998
+ },
+ {
+  "runId": "M-coupleDeath-rothHeavy-r50-ssnone-mid-IL-aca-L25pct-modeOwned · max-sustainable-spending",
+  "before": 64240.6579266498,
+  "after": 64240.6579266498,
+  "beforeHash": "f00be00dd6068178",
+  "afterHash": "1c15a97ccf33d907",
+  "seconds": 11.205035959
+ },
+ {
+  "runId": "M-coupleDeath-rothHeavy-r60-ss67-flat-CA-pension-L25pct-modeOwned · max-sustainable-spending",
+  "before": 109402.06023064376,
+  "after": 109402.06023064376,
+  "beforeHash": "eb6b8b67e2ca284a",
+  "afterHash": "eb6b8b67e2ca284a",
+  "seconds": 9.999311041999958
+ },
+ {
+  "runId": "M-coupleDeath-taxableHeavy-r50-ss70-flat-IL-lumpSum-L0-owned · max-sustainable-spending",
+  "before": 81239.36449957851,
+  "after": 81239.36449957851,
+  "beforeHash": "87f1af97ab45af81",
+  "afterHash": "87f1af97ab45af81",
+  "seconds": 100.655197083
+ },
+ {
+  "runId": "M-coupleDeath-taxableHeavy-r55-ss62-high-NONE-hsa-L25pct-modeOwned · max-sustainable-spending",
+  "before": 144460.7765443775,
+  "after": 144460.7765443775,
+  "beforeHash": "3bb26036ca1cbb95",
+  "afterHash": "3bb26036ca1cbb95",
+  "seconds": 36.477014333
+ },
+ {
+  "runId": "M-coupleDeath-tight-r55-ss70-high-NY-tips-L25pct-modeOwned · max-sustainable-spending",
+  "before": 96096.52747456105,
+  "after": 96096.52747456105,
+  "beforeHash": "16c7b760a89d8ea9",
+  "afterHash": "16c7b760a89d8ea9",
+  "seconds": 20.508161834
+ },
+ {
+  "runId": "M-coupleDeath-tradHeavy-r65-ssnone-flat-NONE-qcd-L25pct-owned · max-sustainable-spending",
+  "before": 60119.85669877311,
+  "after": 60120.02854066004,
+  "beforeHash": "4271965b24a39d33",
+  "afterHash": "e1c0976b5bae71b4",
+  "seconds": 9.996489333999984
+ },
+ {
+  "runId": "M-owned · max-sustainable-spending",
+  "before": 122974.05568886077,
+  "after": 122974.05568886077,
+  "beforeHash": "e8220a94adc5d3a0",
+  "afterHash": "e8220a94adc5d3a0",
+  "seconds": 13.14274424999999
+ },
+ {
+  "runId": "M-single-balanced-r50-ss67-high-NONE-none-L0-modeOwned · max-sustainable-spending",
+  "before": 101924.57626792164,
+  "after": 101766.55276216597,
+  "beforeHash": "96b0da27e30453d2",
+  "afterHash": "f19c1f44983a17a2",
+  "seconds": 23.005569917000017
+ },
+ {
+  "runId": "M-single-rothHeavy-r65-ss62-flat-NY-lumpSum-L25pct-owned · max-sustainable-spending",
+  "before": 78924.19391693528,
+  "after": 79100.77255875207,
+  "beforeHash": "3c29c083e80f9ddf",
+  "afterHash": "6fe216762b7419ac",
+  "seconds": 34.12592791599996
+ },
+ {
+  "runId": "M-single-rothHeavy-rretired-ss67-flat-NONE-none-L25pct-owned · max-sustainable-spending",
+  "before": 73555.55555555555,
+  "after": 73555.55555555555,
+  "beforeHash": "d788fa2e8b08ee88",
+  "afterHash": "d36f78ef27cf0f37",
+  "seconds": 7.71855150000006
+ },
+ {
+  "runId": "M-single-taxableHeavy-rretired-ssnone-mid-IL-tips-L25pct-modeOwned · max-sustainable-spending",
+  "before": 50682.64215784263,
+  "after": 50682.64215784263,
+  "beforeHash": "be32e32dd101a179",
+  "afterHash": "be32e32dd101a179",
+  "seconds": 7.789435625000042
+ },
+ {
+  "runId": "M-single-tight-r55-ss62-flat-CA-aca-L0-owned · max-sustainable-spending",
+  "before": 43051.81198803322,
+  "after": 43051.81198803322,
+  "beforeHash": "286c1b1939ed0edb",
+  "afterHash": "286c1b1939ed0edb",
+  "seconds": 24.51738958399999
+ },
+ {
+  "runId": "M-single-tight-r60-ssnone-high-CUSTOM-hsa-L25pct-owned · max-sustainable-spending",
+  "before": 57094.555447741106,
+  "after": 57094.555447741106,
+  "beforeHash": "629a523bdd5212b0",
+  "afterHash": "629a523bdd5212b0",
+  "seconds": 39.421686167000004
+ },
+ {
+  "runId": "M-single-tight-rretired-ss67-flat-NONE-pension-L0-owned · max-sustainable-spending",
+  "before": 89618.71360049273,
+  "after": 89618.71360049273,
+  "beforeHash": "172eac8e576f7a94",
+  "afterHash": "172eac8e576f7a94",
+  "seconds": 22.00159150000004
+ },
+ {
+  "runId": "M-single-tight-rretired-ssnone-mid-NY-aca-L0-owned · max-sustainable-spending",
+  "before": 35596.321451235235,
+  "after": 35596.321451235235,
+  "beforeHash": "1a81a9aba2e8be40",
+  "afterHash": "1a81a9aba2e8be40",
+  "seconds": 7.719013666999992
+ },
+ {
+  "runId": "M-single-tradHeavy-r55-ss70-high-CUSTOM-lumpSum-L25pct-modeOwned · max-sustainable-spending",
+  "before": 102071.6477712816,
+  "after": 102619.27214943373,
+  "beforeHash": "dd4a34ecd893825e",
+  "afterHash": "e46e889da823a22d",
+  "seconds": 37.997700083000005
+ },
+ {
+  "runId": "M-single-tradHeavy-r65-ss70-mid-CA-qcd-L0-modeOwned · max-sustainable-spending",
+  "before": 104413.85012715874,
+  "after": 104436.9644056132,
+  "beforeHash": "c2d3294431e27dfa",
+  "afterHash": "318d60daa75a9947",
+  "seconds": 13.143386874999967
+ },
+ {
+  "runId": "M-single-tradHeavy-rretired-ss70-high-CUSTOM-pension-L25pct-owned · max-sustainable-spending",
+  "before": 115308.38933881032,
+  "after": 115794.60427577105,
+  "beforeHash": "2cd9cb5251de9aa0",
+  "afterHash": "0414184881a4fada",
+  "seconds": 35.580694249999944
+ },
+ {
+  "runId": "M-wideGap-balanced-r50-ss62-mid-CUSTOM-tips-L0-modeOwned · max-sustainable-spending",
+  "before": 84727.7488709863,
+  "after": 85011.33277214554,
+  "beforeHash": "313a974dae499781",
+  "afterHash": "85919a2fe426f64d",
+  "seconds": 18.43785908299999
+ },
+ {
+  "runId": "M-wideGap-balanced-r50-ssnone-mid-NY-pension-L0-owned · max-sustainable-spending",
+  "before": 78246.2778710759,
+  "after": 78246.2778710759,
+  "beforeHash": "a4bb4e4945a2c5e1",
+  "afterHash": "a4bb4e4945a2c5e1",
+  "seconds": 40.419795125000064
+ },
+ {
+  "runId": "M-wideGap-balanced-r65-ssnone-mid-CA-pension-L25pct-modeOwned · max-sustainable-spending",
+  "before": 86557.63352534731,
+  "after": 86557.63352534731,
+  "beforeHash": "cb742859596de3ca",
+  "afterHash": "cb742859596de3ca",
+  "seconds": 45.512322624999975
+ },
+ {
+  "runId": "M-wideGap-rothHeavy-r55-ss70-mid-IL-qcd-L25pct-modeOwned · max-sustainable-spending",
+  "before": 101879.22966470654,
+  "after": 101879.23250402868,
+  "beforeHash": "79e5e3395e8d9a5f",
+  "afterHash": "e4fcaedfc42af395",
+  "seconds": 13.399835124999983
+ },
+ {
+  "runId": "M-wideGap-rothHeavy-rretired-ss67-high-CA-tips-L25pct-modeOwned · max-sustainable-spending",
+  "before": 137112.58414416897,
+  "after": 137112.58414416897,
+  "beforeHash": "894c19afe357113b",
+  "afterHash": "894c19afe357113b",
+  "seconds": 47.38516058299999
+ },
+ {
+  "runId": "M-wideGap-rothHeavy-rretired-ss70-mid-CUSTOM-hsa-L0-owned · max-sustainable-spending",
+  "before": 117147.92938628876,
+  "after": 117147.92938628876,
+  "beforeHash": "22e12568dedbd342",
+  "afterHash": "22e12568dedbd342",
+  "seconds": 15.445187917000004
+ },
+ {
+  "runId": "M-wideGap-taxableHeavy-r55-ssnone-flat-CA-none-L25pct-owned · max-sustainable-spending",
+  "before": 33311.38107128097,
+  "after": 33311.38107128097,
+  "beforeHash": "6b573c44077415cc",
+  "afterHash": "6b573c44077415cc",
+  "seconds": 61.50851575000002
+ },
+ {
+  "runId": "M-wideGap-taxableHeavy-r65-ss67-high-CUSTOM-aca-L25pct-modeOwned · max-sustainable-spending",
+  "before": 150874.88738764377,
+  "after": 149535.8064731656,
+  "beforeHash": "4d732faa852eee3a",
+  "afterHash": "1bd8228f567ff1b8",
+  "seconds": 47.61540775000001
+ },
+ {
+  "runId": "M-wideGap-taxableHeavy-rretired-ss67-flat-NY-qcd-L0-owned · max-sustainable-spending",
+  "before": 99312.60231743917,
+  "after": 99312.60231743917,
+  "beforeHash": "8298d827bcb10fa5",
+  "afterHash": "8298d827bcb10fa5",
+  "seconds": 22.235098375
+ },
+ {
+  "runId": "M-wideGap-tight-r55-ss67-mid-NONE-lumpSum-L25pct-owned · max-sustainable-spending",
+  "before": 76343.64595328351,
+  "after": 76343.64595328351,
+  "beforeHash": "fb0b8e821388ebd3",
+  "afterHash": "fb0b8e821388ebd3",
+  "seconds": 86.13184166599996
+ },
+ {
+  "runId": "M-wideGap-tradHeavy-r50-ss62-high-IL-hsa-L25pct-modeOwned · max-sustainable-spending",
+  "before": 128117.14928730055,
+  "after": 128036.717725816,
+  "beforeHash": "d80c1efdce82a7fc",
+  "afterHash": "41d0dd7a58d30bed",
+  "seconds": 61.52444779199999
+ },
+ {
+  "runId": "M-wideGap-tradHeavy-r55-ss62-mid-IL-aca-L25pct-modeOwned · max-sustainable-spending",
+  "before": 77102.30585583326,
+  "after": 77115.37845603697,
+  "beforeHash": "53c8a422db64858f",
+  "afterHash": "195e8427323ab125",
+  "seconds": 36.388201
+ },
+ {
+  "runId": "M-wideGap-tradHeavy-r60-ss70-high-NY-none-L25pct-owned · max-sustainable-spending",
+  "before": 143850.65543899286,
+  "after": 143700.64318995774,
+  "beforeHash": "4bda2c86bba71ede",
+  "afterHash": "330dfba84a888a29",
+  "seconds": 70.43871724999998
+ },
+ {
+  "runId": "N · max-sustainable-spending",
+  "before": 119360.18847837618,
+  "after": 119360.18847837618,
+  "beforeHash": "f57b722b27aa090b",
+  "afterHash": "f57b722b27aa090b",
+  "seconds": 18.14771545799999
+ },
+ {
+  "runId": "N-owned · max-sustainable-spending",
+  "before": 121190.4728276532,
+  "after": 121190.4728276532,
+  "beforeHash": "2ca7695ced43f0dd",
+  "afterHash": "2ca7695ced43f0dd",
+  "seconds": 23.130658624999995
+ },
+ {
+  "runId": "O · max-sustainable-spending",
+  "before": 212026.2417499974,
+  "after": 212026.2417499974,
+  "beforeHash": "971a4880fcf131dd",
+  "afterHash": "971a4880fcf131dd",
+  "seconds": 14.449909125000005
+ },
+ {
+  "runId": "O-owned · max-sustainable-spending",
+  "before": 212061.6728252998,
+  "after": 212061.6728252998,
+  "beforeHash": "576e50932fb3da79",
+  "afterHash": "576e50932fb3da79",
+  "seconds": 17.318102333000002
+ },
+ {
+  "runId": "P · max-sustainable-spending",
+  "before": 98269.89768669363,
+  "after": 98269.89768669363,
+  "beforeHash": "89e1c0ba2f499faf",
+  "afterHash": "89e1c0ba2f499faf",
+  "seconds": 21.501265000000014
+ },
+ {
+  "runId": "P-owned · max-sustainable-spending",
+  "before": 99244.62244082609,
+  "after": 99244.62244082609,
+  "beforeHash": "0ec6eb22afd699d1",
+  "afterHash": "0ec6eb22afd699d1",
+  "seconds": 20.875504084000013
+ },
+ {
+  "runId": "Q · max-sustainable-spending",
+  "before": 221394.41749392805,
+  "after": 221422.16971583103,
+  "beforeHash": "b5640a8924d78af6",
+  "afterHash": "4d176b61872ec6ea",
+  "seconds": 26.258241249999962
+ },
+ {
+  "runId": "Q-owned · max-sustainable-spending",
+  "before": 221813.8184060859,
+  "after": 221821.47976572905,
+  "beforeHash": "20c2037c32b1e36d",
+  "afterHash": "8dd6174f6844c5ab",
+  "seconds": 30.24743345900002
+ },
+ {
+  "runId": "R · max-sustainable-spending",
+  "before": 108464.69440558777,
+  "after": 108226.47450174903,
+  "beforeHash": "c6c3934c91364ad4",
+  "afterHash": "00c7b6cfa285ec65",
+  "seconds": 35.30975166700001
+ },
+ {
+  "runId": "R-owned · max-sustainable-spending",
+  "before": 108170.97562802174,
+  "after": 107972.37915225752,
+  "beforeHash": "5c373c7f635ab376",
+  "afterHash": "5b8cc5271baaa398",
+  "seconds": 21.866259749999998
+ },
+ {
+  "runId": "S · max-sustainable-spending",
+  "before": 122311.13974879253,
+  "after": 122323.76962097402,
+  "beforeHash": "38f249df95f21412",
+  "afterHash": "b8d0eaba0b24fd8a",
+  "seconds": 24.878742084
+ },
+ {
+  "runId": "S-owned · max-sustainable-spending",
+  "before": 123211.32568950136,
+  "after": 123282.34319636815,
+  "beforeHash": "04a256d106e7aa7e",
+  "afterHash": "a3670f2be3b112c3",
+  "seconds": 31.22965216700001
+ },
+ {
+  "runId": "T · max-sustainable-spending",
+  "before": 265223.6573634564,
+  "after": 265223.6573634564,
+  "beforeHash": "89f5c67249b107bf",
+  "afterHash": "90ff50a2821b3a4c",
+  "seconds": 31.992321958000016
+ },
+ {
+  "runId": "T-owned · max-sustainable-spending",
+  "before": 269295.15739473316,
+  "after": 269295.15739473316,
+  "beforeHash": "2455abbbca862848",
+  "afterHash": "2455abbbca862848",
+  "seconds": 66.82438408400002
+ },
+ {
+  "runId": "X-fireopt-2026-05-29 · max-sustainable-spending",
+  "before": 193915.6222013022,
+  "after": 193837.3666117742,
+  "beforeHash": "4c6d8cc55e7e0efc",
+  "afterHash": "edaaf0ead1eee30c",
+  "seconds": 41.658915916999995
+ },
+ {
+  "runId": "X-fireopt-optimized · max-sustainable-spending",
+  "before": 227933.97846376285,
+  "after": 227302.25140813531,
+  "beforeHash": "34cbda4ae55f04dd",
+  "afterHash": "1da6805948b524be",
+  "seconds": 58.383823791999994
+ },
+ {
+  "runId": "X-retirement-optimizer-2026-07-31 · max-sustainable-spending",
+  "before": 181025.4129982391,
+  "after": 181025.4129982391,
+  "beforeHash": "74650d8fe315d834",
+  "afterHash": "74650d8fe315d834",
+  "seconds": 41.08929404199999
+ },
+ {
+  "runId": "Z58 · max-sustainable-spending",
+  "before": 122424.99670617402,
+  "after": 122424.99670617402,
+  "beforeHash": "4324a2dc717a5ed2",
+  "afterHash": "4324a2dc717a5ed2",
+  "seconds": 34.391250124999964
+ },
+ {
+  "runId": "Z65 · max-sustainable-spending",
+  "before": 150601.64913389867,
+  "after": 150601.64913389867,
+  "beforeHash": "8d5469e5f364834c",
+  "afterHash": "8d5469e5f364834c",
+  "seconds": 41.77051758300001
+ }
+]

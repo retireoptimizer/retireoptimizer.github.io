@@ -1,0 +1,44 @@
+{
+ "planD max-end-balance": {
+  "metric": 5573142,
+  "gap": 2503,
+  "gapPct": 0.045,
+  "moves": 44,
+  "inversions": 16
+ },
+ "planF max-end-balance": {
+  "metric": 6877113,
+  "gap": 19338,
+  "gapPct": 0.281,
+  "moves": 55,
+  "inversions": 2
+ },
+ "planG max-end-balance": {
+  "metric": 6120304,
+  "gap": 14664,
+  "gapPct": 0.24,
+  "moves": 105,
+  "inversions": 7
+ },
+ "planP max-end-balance": {
+  "metric": 0,
+  "gap": 0,
+  "gapPct": 0,
+  "moves": 0,
+  "inversions": 0
+ },
+ "planR max-end-balance": {
+  "metric": 1922821,
+  "gap": 9885,
+  "gapPct": 0.514,
+  "moves": 48,
+  "inversions": 12
+ },
+ "zeroReturnSingle@58 max-end-balance": {
+  "metric": 595461,
+  "gap": 3004,
+  "gapPct": 0.505,
+  "moves": 42,
+  "inversions": 16
+ }
+}

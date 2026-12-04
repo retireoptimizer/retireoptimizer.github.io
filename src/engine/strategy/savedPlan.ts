@@ -46,6 +46,7 @@ export function optimizerView(saved: SavedPlan): Plan {
     withdrawalBracketCeiling: neutral.withdrawalBracketCeiling,
     conversion: o.optimizerDecidesConversions ? { ...neutral.conversion, optimize: true } : { ...o.conversion, optimize: false },
     payTaxFromBrokerage: o.payTaxFromBrokerage,
+    ...(o.allowEarlyWithdrawals != null ? { allowEarlyWithdrawals: o.allowEarlyWithdrawals } : {}),
     customPolicy: r ? { windows: r.policy.windows, source: 'optimizer', goal: r.goal } : undefined,
   };
 }
@@ -113,9 +114,9 @@ function factsFromFlat(flat: Plan): Facts {
   const {
     withdrawalStrategy: _a, withdrawalBracketCeiling: _b, customPolicy: _c, conversionBaselinePolicy: _d,
     optimizedForGoal: _e, optimizedBy: _f, mcTuning: _g, solvedSpendingMultiplier: _h, conversion: _i,
-    payTaxFromBrokerage: _j, ...facts
+    payTaxFromBrokerage: _j, allowEarlyWithdrawals: _k, ...facts
   } = flat;
-  void [_a, _b, _c, _d, _e, _f, _g, _h, _i, _j];
+  void [_a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k];
   const { legacyTargetTaxAdjReal: _l, ...assumptions } = facts.assumptions;
   void _l;
   return { ...facts, assumptions };
@@ -189,6 +190,7 @@ export function fromFlat(flat: Plan, fresh: boolean): SavedPlan {
       conversion: { ...settings, manualSchedule: { ...settings.manualSchedule } },
       payTaxFromBrokerage: flat.payTaxFromBrokerage,
       legacyTargetTaxAdjReal: flat.assumptions.legacyTargetTaxAdjReal ?? 0,
+      ...(flat.allowEarlyWithdrawals != null ? { allowEarlyWithdrawals: flat.allowEarlyWithdrawals } : {}),
     },
   };
   const saved: SavedPlan = { ...factsFromFlat(flat), strategy };

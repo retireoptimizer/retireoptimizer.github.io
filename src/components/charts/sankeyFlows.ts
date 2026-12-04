@@ -20,7 +20,7 @@ export interface SankeySource {
   route: SankeyRoute;
 }
 
-export interface SankeyUse { id: string; label: string; value: number; color: string; }
+export interface SankeyUse { id: string; label: string; value: number; color: string; note?: string; }
 
 export interface SankeyLink { source: string; target: string; amount: number; }
 
@@ -37,6 +37,16 @@ const EPS = 0.005;
  * share of taxable income, never more than a source brought in. The Roth conversion and
  * one-time deposits move money between accounts, so they carry no tax ribbon.
  */
+/** Tooltip on the Net Spending bar: how it differs from the Projections table's Net Spend. */
+export const NET_SPENDING_NOTE = 'Your expense rows less giving (the Charity bar) and medical bills paid from the HSA (the Medical bar). '
+  + 'The Projections Net Spend column includes both. Taxes, IRMAA and ACA premiums are paid on top.';
+
+/** Everything the year pays out to live on (P7.0a): Net Spend plus every tax, premium and penalty. Equals the
+ *  Sankey's spending, charity, medical, tax, ACA and penalty bars; not conversions, deposits, savings or HSA
+ *  contributions. Nominal dollars. */
+export const totalOutflow = (r: ProjectionRow): number =>
+  r.netSpend + r.fedTax + r.stateTaxAmt + r.irmaa + r.niit + (r.acaPremium ?? 0) + r.hsaPenalty + (r.earlyWdPenalty ?? 0);
+
 export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
   const scale = (n: number) => (real ? n / row.inflationFactor : n);
 
@@ -51,7 +61,8 @@ export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
     + row.lumpSumOrdinaryIncome + row.ordinaryDiv + row.hsaNonQualWD - row.hsaContribRet + (row.tipsOrdInc ?? 0);
   const taxableSS = Math.max(0, row.ordIncome - ordDriversExSS);
   const tipsGain = row.tipsGain ?? 0;
-  const realizedGains = Math.max(0, row.ltcg - row.qualifiedDiv - tipsGain);
+  // The engine's own figure (P7.0a): `ltcg − qualifiedDiv − tipsGain` undercounted it under the retiree HSA deduction.
+  const realizedGains = row.realizedGain;
 
   const brokTaxPull = Math.min(row.taxFromBrokerage ?? 0, row.wdTax);
   const wdTaxNet = row.wdTax - brokTaxPull;
@@ -123,6 +134,7 @@ export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
   const medical = scale(row.hsaQualifiedWD);
   const hsaContrib = scale(row.hsaContribRet);
   const hsaPenalty = scale(row.hsaPenalty);
+  const earlyPenalty = scale(row.earlyWdPenalty ?? 0);
   const taxPool = fedTax + otherTax;
   const fedShare = taxPool > 0 ? fedTax / taxPool : 0;
 
@@ -173,7 +185,7 @@ export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
   const gapToGifts = fromGap - gapToSpend;
   const spendFromPool = Math.max(0, spending - gapToSpend);
   const giftsPaid = Math.max(0, giftsFromPool - gapToGifts);
-  const savingsFromPool = poolAfterTax - spendFromPool - giftsPaid - aca - hsaContrib - hsaPenalty;
+  const savingsFromPool = poolAfterTax - spendFromPool - giftsPaid - aca - hsaContrib - hsaPenalty - earlyPenalty;
 
   // Safety node: uses outrunning sources means the row drew on the portfolio in a way its
   // cash fields do not name. It should never appear for a valid plan.
@@ -191,7 +203,7 @@ export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
   const toSave = sources.filter((n) => n.route === 'save').reduce((s, n) => s + n.value, 0);
 
   const uses: SankeyUse[] = [
-    { id: 'spend', label: 'Net Spending', value: spending, color: palette.danger },
+    { id: 'spend', label: 'Net Spending', value: spending, color: palette.danger, note: NET_SPENDING_NOTE },
     { id: 'charity', label: qcd > EPS && giftsFromPool > EPS ? 'Charity (QCD + other)' : qcd > EPS ? 'Charity (QCD)' : 'Charity', value: charity, color: palette.goldLight },
     { id: 'medical', label: 'Medical & IRMAA (HSA)', value: medical, color: palette.bucketHSA },
     { id: 'fed', label: 'Federal Tax', value: fedTax, color: palette.warning },
@@ -199,6 +211,7 @@ export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
     { id: 'aca', label: 'ACA Premium', value: aca, color: palette.acaBar },
     { id: 'hsaContrib', label: 'Contributed to HSA', value: hsaContrib, color: palette.bucketHSA },
     { id: 'hsaPenalty', label: 'HSA early-draw penalty', value: hsaPenalty, color: palette.danger },
+    { id: 'earlyPenalty', label: 'Early-withdrawal penalty', value: earlyPenalty, color: palette.danger },
     { id: 'toRoth', label: 'Converted to Roth', value: scale(row.rothConv), color: palette.bucketRoth },
     { id: 'deposit', label: 'Deposited to accounts', value: scale(deposits), color: palette.gold },
     { id: 'save', label: 'Net Savings', value: savings + toSave, color: palette.success },
@@ -212,6 +225,7 @@ export function buildSankeyFlows(row: ProjectionRow, real = true): SankeyFlows {
     if (target === 'aca') return aca / pool;
     if (target === 'hsaContrib') return hsaContrib / pool;
     if (target === 'hsaPenalty') return hsaPenalty / pool;
+    if (target === 'earlyPenalty') return earlyPenalty / pool;
     if (target === 'save') return savings / pool;
     return 0;
   };

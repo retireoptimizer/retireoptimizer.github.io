@@ -5,6 +5,7 @@ import { planF_allTradCouple, planP_tightPlan } from '../__golden/plans';
 import type { SavedPlan, ConversionSettings } from '../../schemas/savedPlan';
 import type { UserGoal } from '../recommender';
 import { fromFlat, optimizerView, applyResult, enginePlan, resultStatus, planStatus, canReOptimize } from './savedPlan';
+import { engineTimeout } from '../__testutil__/testEngine';
 
 // §6.8 opt tier: applyResult round trip (I3) with the real optimizer for each conversion setting.
 const OPTS = { useNelderMead: false };
@@ -51,7 +52,7 @@ describe('§6.8 saved-plan round trip with the real optimizer, per conversion se
         expect(byAge.get(70)).toBeGreaterThan(0);
         expect(byAge.get(68)).toBe(0);
       }
-    }, 180_000);
+    }, engineTimeout(180_000));
   }
 
   it('max spending (optimizer decides) on planP round-trips once applied', () => {
@@ -60,5 +61,5 @@ describe('§6.8 saved-plan round trip with the real optimizer, per conversion se
     expect(proj.endTotalReal).toBeCloseTo(result.projection.endTotalReal, 0);
     expect(resultStatus(applied)).toBe('fresh');
     expect(applied.strategy.result?.goal).toBe('max-sustainable-spending');
-  }, 180_000);
+  }, engineTimeout(180_000));
 });

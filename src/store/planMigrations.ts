@@ -499,5 +499,8 @@ export function migrateStoredPlan(plan: Record<string, unknown>, fromVersion: nu
   // v38 (TIPS ladder): no migration either. portfolio.tipsLadder is optional with no default (and its
   // balancesIncludeLadder flag is optional too), so a v37 plan is valid as it stands and its optimizer key
   // is unchanged (see planMigrationV38.test.ts).
+  // v39 (pre-59½ rule, fixed-amount rows): no migration either. portfolio.person*.rothBasis,
+  // expenseStreams[].fixedAmount and strategy.optimizer.allowEarlyWithdrawals are optional with no
+  // default, so a v38 plan is valid as it stands and its optimizer key is unchanged (see planMigrationV39.test.ts).
   return plan;
 }

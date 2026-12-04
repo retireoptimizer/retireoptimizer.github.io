@@ -1,0 +1,13 @@
+diff --git a/src/engine/optimizer2/goals/maxSpend.ts b/src/engine/optimizer2/goals/maxSpend.ts
+index 1826c88..6308194 100644
+--- a/src/engine/optimizer2/goals/maxSpend.ts
++++ b/src/engine/optimizer2/goals/maxSpend.ts
+@@ -176,6 +176,8 @@ function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
+   evaluations += seedResult.evaluations;
+   const seed = probeOf(s0, seedResult.best.windows, seedResult.best.proj, 'seed');
+   record(seed);
++  // Every seed-stage policy is a probe start: the best at s₀ need not be the best at the boundary (P4.6).
++  for (const c of seedResult.pool) learn(c.windows);
+   // The seed policy's own boundary (projections only): bracket points, and the LP's reference,
+   // so the model linearizes where that policy is funded rather than where it runs out.
+   const sb = policyBoundary(scaleTo, seed.windows, legacy, s0);

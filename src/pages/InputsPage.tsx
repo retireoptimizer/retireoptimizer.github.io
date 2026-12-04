@@ -7,6 +7,9 @@ import { householdTotals, resolveGrowthRate } from '../schemas/plan';
 import type { IncomeStream, ExpenseStream, LumpSumEvent, PersonPortfolio, GrowthRate, EndRule } from '../schemas/plan';
 import { computePlanWarnings } from '../engine/planWarnings';
 import { computeHsaProjectionWarnings } from '../engine/hsaWarnings';
+import { computeEarlyWithdrawalWarnings, earlyRuleApplies } from '../engine/earlyWithdrawalWarnings';
+import { past59Half } from '../engine/earlyWithdrawal';
+import { resultStatus } from '../engine/strategy/savedPlan';
 import { computeTipsProjectionWarnings } from '../engine/tipsWarnings';
 import { runProjection } from '../engine/projection';
 import { ssStartAge } from '../engine/socialSecurity';
@@ -22,6 +25,10 @@ import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, IRA_CONTRIB_LIMIT, IRA_CATCHUP, 
 import StrategyCustomizeSheet from '../components/strategy/StrategyCustomizeSheet';
 import { HsaBlock, HsaPolicyRow } from '../components/inputs/HsaBlock';
 import { TipsLadderCard } from '../components/inputs/TipsLadderCard';
+import EngineComparePanel from '../components/strategy/EngineComparePanel';
+import { engineSwitchEnabled } from '../engine/engineOverride';
+import { hasLockedExpense, nothingToScale } from '../engine/fixedExpenses';
+import { AmountLock, MaxSpendLockNote } from '../components/AmountLock';
 
 const headerStyle: React.CSSProperties = { fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', whiteSpace: 'nowrap' };
 
@@ -306,7 +313,14 @@ export default function InputsPage() {
     () => (hasTips ? computeTipsProjectionWarnings(runProjection(flatPlan).rows, { a: nameA, b: B ? nameB : undefined }) : []),
     [hasTips, flatPlan, nameA, nameB, B],
   );
-  const planWarnings = [...computePlanWarnings(flatPlan), ...hsaProjectionWarnings, ...tipsProjectionWarnings];
+  // Pre-59½ warnings (penalized withdrawals, Roth assumed to be contributions) only when someone is under 59½.
+  const earlyApplies = earlyRuleApplies(flatPlan);
+  const staleResult = resultStatus(plan) === 'stale';
+  const earlyProjectionWarnings = useMemo(
+    () => (earlyApplies ? computeEarlyWithdrawalWarnings(flatPlan, runProjection(flatPlan).rows, { staleResult }) : []),
+    [earlyApplies, flatPlan, staleResult],
+  );
+  const planWarnings = [...computePlanWarnings(flatPlan), ...hsaProjectionWarnings, ...tipsProjectionWarnings, ...earlyProjectionWarnings];
   const minStartAge = (whose: string) => {
     if (whose === 'B' && B) return B.retirementAge;
     if (whose === 'Household' && B) return Math.min(A.retirementAge, B.retirementAge);
@@ -535,7 +549,7 @@ export default function InputsPage() {
           <div className="panel-body" style={{ padding: '14px 18px' }}>
             <div className="subsection-label">Income Streams</div>
             <div className="helper-text" style={{ marginBottom: 8 }}>
-              Enter income whose principal is <em>not</em> in your portfolio above — pensions, rental, external bond ladders. Dividends and interest from the brokerage balance are already modeled by the yield fields in Portfolio.
+              Enter income whose principal is <em>not</em> in your Portfolio below — pensions, rental, external bond ladders. Dividends and interest from the brokerage balance are already modeled by the yield fields in Portfolio.
             </div>
             {(asm.taxableExemptYield ?? 0) > 0 && plan.incomeStreams.some((s) => s.type === 'MuniBond') && (
               <MuniDoubleCountWarning exemptYield={asm.taxableExemptYield ?? 0} where="income" />
@@ -737,8 +751,12 @@ export default function InputsPage() {
                   </select>
                   <NumberInput value={s.startAge} digits={0} min={minStartAge(s.whose)} max={110} style={{ fontSize: 13 }} onCommit={(v) => updateExpenseStream(s.id, { startAge: Math.max(Math.round(v), minStartAge(s.whose)) })} />
                   <EndRuleControl end={s.end} startAge={s.startAge} onChange={(end) => updateExpenseStream(s.id, { end })} />
-                  <div className="input-prefix-wrap"><span className="input-prefix">$</span>
-                    <NumberInput value={s.annualAmount} digits={0} min={0} style={{ fontSize: 13, paddingLeft: 22 }} onCommit={(v) => updateExpenseStream(s.id, { annualAmount: Math.round(v) })} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+                    <div className="input-prefix-wrap" style={{ flex: 1, minWidth: 0 }}><span className="input-prefix">$</span>
+                      <NumberInput value={s.annualAmount} digits={0} min={0} style={{ fontSize: 13, paddingLeft: 22 }} onCommit={(v) => updateExpenseStream(s.id, { annualAmount: Math.round(v) })} />
+                    </div>
+                    {/* Unlocked is written as absent (P7.0a), so the plan's optimizer key moves only when a row is locked. */}
+                    <AmountLock locked={s.fixedAmount === true} onToggle={() => updateExpenseStream(s.id, { fixedAmount: s.fixedAmount === true ? undefined : true })} />
                   </div>
                   <GrowthRateInput value={s.inflationPct} inflation={asm.inflation} onChange={(gr) => updateExpenseStream(s.id, { inflationPct: gr })} />
                   <div className="input-suffix-wrap">
@@ -765,6 +783,11 @@ export default function InputsPage() {
                 </div>
               ))}
             </div>
+            {hasLockedExpense(plan.expenseStreams) && (
+              <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', padding: '6px 0 2px 4px' }}>
+                🔒 Locked amounts stay as entered when Max Spending or the spending slider changes your spending. Inflation still applies.
+              </div>
+            )}
             <button className="add-row-btn" onClick={() => addExpenseFromTemplate('blank')}>+ Add expense category</button>
           </div>
         </div>
@@ -929,12 +952,14 @@ export default function InputsPage() {
             <div className="two-col" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 16, gap: 0 }}>
               <div style={{ paddingRight: 24, borderRight: '2px solid rgba(13,27,46,0.18)' }}>
                 <PortfolioPersonSection name={nameA} data={pf.personA} onChange={setPersonAPortfolio} isRetired={isRetiredA} inflation={asm.inflation} spousal={spousalA}
-                  hsaAge={isValidDob(A.dob) ? calendarYearAge(A.dob) : undefined} retirementAge={A.retirementAge} sharedWith={pf.personB?.hsaCoverage === 'family' ? nameB : undefined} />
+                  hsaAge={isValidDob(A.dob) ? calendarYearAge(A.dob) : undefined} retirementAge={A.retirementAge} sharedWith={pf.personB?.hsaCoverage === 'family' ? nameB : undefined}
+                  under59Half={isValidDob(A.dob) && !past59Half(A.dob, calendarYearAge(A.dob))} />
               </div>
               {pf.personB ? (
                 <div style={{ paddingLeft: 24 }}>
                   <PortfolioPersonSection name={nameB} data={pf.personB} onChange={setPersonBPortfolio} isRetired={isRetiredB} inflation={asm.inflation} spousal={spousalB}
-                    hsaAge={B && isValidDob(B.dob) ? calendarYearAge(B.dob) : undefined} retirementAge={B?.retirementAge ?? 65} sharedWith={pf.personA.hsaCoverage === 'family' ? nameA : undefined} />
+                    hsaAge={B && isValidDob(B.dob) ? calendarYearAge(B.dob) : undefined} retirementAge={B?.retirementAge ?? 65} sharedWith={pf.personA.hsaCoverage === 'family' ? nameA : undefined}
+                    under59Half={!!B && isValidDob(B.dob) && !past59Half(B.dob, calendarYearAge(B.dob))} />
                 </div>
               ) : (
                 <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: 16 }}>No second person on this plan.</div>
@@ -966,15 +991,19 @@ export default function InputsPage() {
                 {(Object.keys(USER_GOALS) as UserGoal[]).map((key) => {
                   const active = key === selectedGoal;
                   if (key === 'max-sustainable-spending') {
+                    // Locked expense rows (P7.0a): Max Spending adjusts the others; with every row locked it has nothing to adjust.
+                    const allLocked = nothingToScale(plan.expenseStreams);
                     return (
                       <div key={key} style={{ position: 'relative' }}>
-                        <button onClick={() => setSelectedGoal(key)} title={USER_GOALS[key].description}
-                          style={inputPillStyle(active)}>
+                        <button onClick={() => setSelectedGoal(key)} disabled={allLocked && !active}
+                          title={allLocked ? 'Every expense row is locked: Max Spending has nothing to adjust. Unlock a row in Expenses.' : USER_GOALS[key].description}
+                          style={{ ...inputPillStyle(active), ...(allLocked && !active ? { opacity: 0.5, cursor: 'not-allowed' } : {}) }}>
                           {active && <Chk />}{GOAL_SHORT_LABELS[key]}
                         </button>
                         {active && (
-                          <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, whiteSpace: 'nowrap' }}>
+                          <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 10 }}>
                             <LegacyTargetInput />
+                            <MaxSpendLockNote streams={plan.expenseStreams} />
                           </div>
                         )}
                       </div>
@@ -1006,6 +1035,23 @@ export default function InputsPage() {
                 />
                 Pay IRA withdrawal taxes from brokerage
               </label>
+              {/* Pre-59½ rule (P7.0): an optimizer setting; unchecked is stored as absent (avoid). */}
+              {earlyApplies && (
+                <div style={{ marginTop: 8 }}>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, cursor: 'pointer', fontSize: 13, color: 'var(--text-primary)', userSelect: 'none' }}>
+                    <input
+                      type="checkbox"
+                      checked={plan.strategy.optimizer.allowEarlyWithdrawals === true}
+                      onChange={(e) => editOptimizer({ allowEarlyWithdrawals: e.target.checked ? true : undefined })}
+                      style={{ accentColor: 'var(--gold)', width: 13, height: 13 }}
+                    />
+                    Allow withdrawals before 59½ (pays the 10% penalty)
+                  </label>
+                  <div className="helper-text" style={{ marginLeft: 20, lineHeight: 1.4 }}>
+                    Off: years before 59½ are paid from brokerage and Roth contributions only. On: the optimizer may draw pre-tax money early when that leaves you better off after the penalty.
+                  </div>
+                </div>
+              )}
             </div>
 
             <div style={{
@@ -1042,6 +1088,9 @@ export default function InputsPage() {
               </div>
             </div>
 
+
+            {/* Dev / RC engine compare panel (§9.1, P6.2) */}
+            {engineSwitchEnabled(import.meta.env) && <EngineComparePanel />}
           </div>
         </div>
 
@@ -1083,7 +1132,7 @@ export default function InputsPage() {
 
 type SpousalWindow = { spouseName: string; fromAge: number; toAge: number };
 
-function PortfolioPersonSection({ name, data, onChange, isRetired = false, inflation, spousal, hsaAge, retirementAge, sharedWith }: { name: string; data: PersonPortfolio; onChange: (patch: Partial<PersonPortfolio>) => void; isRetired?: boolean; inflation: number; spousal?: SpousalWindow; hsaAge?: number; retirementAge: number; sharedWith?: string }) {
+function PortfolioPersonSection({ name, data, onChange, isRetired = false, inflation, spousal, hsaAge, retirementAge, sharedWith, under59Half = false }: { name: string; data: PersonPortfolio; onChange: (patch: Partial<PersonPortfolio>) => void; isRetired?: boolean; inflation: number; spousal?: SpousalWindow; hsaAge?: number; retirementAge: number; sharedWith?: string; under59Half?: boolean }) {
   const split = data.contribSplit;
   const splitPct = Math.round((split.taxable + split.traditional + split.roth) * 100);
   // Cap shown in today's dollars, keyed off age at the start of the window. The engine indexes
@@ -1154,8 +1203,41 @@ function PortfolioPersonSection({ name, data, onChange, isRetired = false, infla
             <div className="helper-text">
               {Math.round(Math.max(0, (1 - (data.taxableBasis ?? data.taxable * 0.5) / data.taxable) * 100))}% unrealized gain
             </div>
+            {/* Basis above the balance means a loss the engine doesn't model (it treats gains as 0), e.g. after lowering the balance. */}
+            {(data.taxableBasis ?? 0) > data.taxable && (
+              <div className="helper-text" role="alert" style={{ color: 'var(--warning, #b45309)' }}>
+                Basis is above the balance. The plan treats withdrawals as having no gain; lower the basis to at most {fmtFull(data.taxable)} unless you hold a loss.
+              </div>
+            )}
           </div>
         </div>
+      )}
+      {/* Roth contributions (P7.0): only matters before 59½, so it stays folded away unless entered. */}
+      {under59Half && (data.roth > 0 || data.rothBasis != null) && (
+        <details open={data.rothBasis != null} style={{ marginTop: -8, marginBottom: 16, fontSize: 12 }}>
+          <summary style={{ cursor: 'pointer', color: 'var(--text-muted)' }}>Roth contributions (optional)</summary>
+          <div className="form-group" style={{ marginTop: 8, marginBottom: 0, maxWidth: 220 }}>
+            <div className="input-prefix-wrap"><span className="input-prefix">$</span>
+              <NumberInput
+                value={data.rothBasis ?? NaN}
+                min={0}
+                placeholder="Not entered"
+                style={{ paddingLeft: 22 }}
+                ariaLabel={`${name} Roth contributions`}
+                onCommit={(v) => onChange({ rothBasis: v })}
+              />
+            </div>
+          </div>
+          <div className="helper-text" style={{ lineHeight: 1.5 }}>
+            What you put into your Roth yourself, plus conversions made more than 5 years ago. Before 59½ these
+            come out penalty-free; growth does not. Left blank, every Roth withdrawal before 59½ is treated as
+            contributions.{' '}
+            {data.rothBasis != null && (
+              <button type="button" style={{ background: 'none', border: 'none', padding: 0, color: 'var(--gold)', cursor: 'pointer', fontSize: 12 }}
+                onClick={() => onChange({ rothBasis: undefined })}>Clear</button>
+            )}
+          </div>
+        </details>
       )}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
         <div className="form-group">

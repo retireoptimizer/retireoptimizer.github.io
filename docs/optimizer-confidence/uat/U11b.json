@@ -1,0 +1,289 @@
+{
+  "app": "retirement-optimizer",
+  "version": 1,
+  "exportedAt": "2026-06-15T12:00:00Z",
+  "planVersion": 39,
+  "plan": {
+    "personA": {
+      "name": "Person A",
+      "dob": "1966-03-01",
+      "retirementAge": 60,
+      "planThroughAge": 85,
+      "ssPIA": 36000,
+      "ssClaimAge": 67
+    },
+    "personB": {
+      "name": "Person B",
+      "dob": "1968-03-01",
+      "retirementAge": 58,
+      "planThroughAge": 95,
+      "ssPIA": 20000,
+      "ssClaimAge": 67
+    },
+    "assumptions": {
+      "taxableReturn": 0.065,
+      "taxableDivYield": 0,
+      "taxableQualifiedPct": 0.8,
+      "taxableExemptYield": 0,
+      "taxableExemptStatePct": 1,
+      "taxableDistributePct": 0,
+      "taxAdjOrdRate": 0.22,
+      "taxAdjLtcgRate": 0.15,
+      "tradReturn": 0.065,
+      "rothReturn": 0.065,
+      "inflation": 0.025,
+      "modelACA": true,
+      "acaHouseholdSize": 2,
+      "acaBenchmarkPremium": 15000,
+      "acaNoSubsidy": false
+    },
+    "portfolio": {
+      "personA": {
+        "taxable": 400000,
+        "taxableBasis": 260000,
+        "traditional": 900000,
+        "roth": 100000,
+        "annualContribution": 0,
+        "contribGrowth": {
+          "mode": "fixed",
+          "rate": 0
+        },
+        "contribSplit": {
+          "taxable": 0.2,
+          "traditional": 0.4,
+          "roth": 0.4
+        }
+      },
+      "personB": {
+        "taxable": 200000,
+        "taxableBasis": 140000,
+        "traditional": 300000,
+        "roth": 60000,
+        "annualContribution": 0,
+        "contribGrowth": {
+          "mode": "fixed",
+          "rate": 0
+        },
+        "contribSplit": {
+          "taxable": 0.2,
+          "traditional": 0.4,
+          "roth": 0.4
+        }
+      },
+      "tipsLadder": {
+        "rungs": [
+          {
+            "id": "s1",
+            "maturityYear": 2027,
+            "adjustedPrincipal": 40000,
+            "couponRate": 0.0125,
+            "account": "taxable",
+            "whose": "Household",
+            "faceValue": 36500
+          },
+          {
+            "id": "s2",
+            "maturityYear": 2028,
+            "adjustedPrincipal": 40000,
+            "couponRate": 0.0125,
+            "account": "taxable",
+            "whose": "Household"
+          },
+          {
+            "id": "s3",
+            "maturityYear": 2029,
+            "adjustedPrincipal": 40000,
+            "couponRate": 0.0125,
+            "account": "taxable",
+            "whose": "Household"
+          },
+          {
+            "id": "s4",
+            "maturityYear": 2030,
+            "adjustedPrincipal": 40000,
+            "couponRate": 0.0125,
+            "account": "taxable",
+            "whose": "Household"
+          },
+          {
+            "id": "s5",
+            "maturityYear": 2031,
+            "adjustedPrincipal": 40000,
+            "couponRate": 0.0125,
+            "account": "taxable",
+            "whose": "Household"
+          },
+          {
+            "id": "s6",
+            "maturityYear": 2032,
+            "adjustedPrincipal": 40000,
+            "couponRate": 0.0125,
+            "account": "taxable",
+            "whose": "Household"
+          },
+          {
+            "id": "a1",
+            "maturityYear": 2033,
+            "adjustedPrincipal": 50000,
+            "couponRate": 0.015,
+            "account": "traditional",
+            "whose": "A"
+          },
+          {
+            "id": "a2",
+            "maturityYear": 2034,
+            "adjustedPrincipal": 50000,
+            "couponRate": 0.015,
+            "account": "traditional",
+            "whose": "A"
+          },
+          {
+            "id": "a3",
+            "maturityYear": 2035,
+            "adjustedPrincipal": 50000,
+            "couponRate": 0.015,
+            "account": "traditional",
+            "whose": "A"
+          },
+          {
+            "id": "a4",
+            "maturityYear": 2036,
+            "adjustedPrincipal": 50000,
+            "couponRate": 0.015,
+            "account": "traditional",
+            "whose": "A"
+          },
+          {
+            "id": "a5",
+            "maturityYear": 2055,
+            "adjustedPrincipal": 60000,
+            "couponRate": 0.02,
+            "account": "traditional",
+            "whose": "A"
+          },
+          {
+            "id": "b1",
+            "maturityYear": 2035,
+            "adjustedPrincipal": 40000,
+            "couponRate": 0.01,
+            "account": "traditional",
+            "whose": "B"
+          },
+          {
+            "id": "b2",
+            "maturityYear": 2036,
+            "adjustedPrincipal": 40000,
+            "couponRate": 0.01,
+            "account": "traditional",
+            "whose": "B"
+          },
+          {
+            "id": "r1",
+            "maturityYear": 2030,
+            "adjustedPrincipal": 25000,
+            "couponRate": 0.0175,
+            "account": "roth",
+            "whose": "Household"
+          },
+          {
+            "id": "r2",
+            "maturityYear": 2031,
+            "adjustedPrincipal": 25000,
+            "couponRate": 0.0175,
+            "account": "roth",
+            "whose": "Household"
+          }
+        ]
+      }
+    },
+    "incomeStreams": [
+      {
+        "id": "ssa",
+        "description": "SS A",
+        "whose": "A",
+        "type": "SS",
+        "startAge": 67,
+        "end": {
+          "mode": "age",
+          "age": 85
+        },
+        "survivorPct": 0,
+        "annualAmount": 36000,
+        "growthPct": {
+          "mode": "cpi"
+        },
+        "taxablePct": 1,
+        "stateTaxablePct": 1
+      },
+      {
+        "id": "ssb",
+        "description": "SS B",
+        "whose": "B",
+        "type": "SS",
+        "startAge": 67,
+        "end": {
+          "mode": "age",
+          "age": 95
+        },
+        "survivorPct": 0,
+        "annualAmount": 20000,
+        "growthPct": {
+          "mode": "cpi"
+        },
+        "taxablePct": 1,
+        "stateTaxablePct": 1
+      }
+    ],
+    "expenseStreams": [
+      {
+        "id": "core",
+        "description": "Core Household Spending",
+        "whose": "Household",
+        "startAge": 60,
+        "end": {
+          "mode": "age",
+          "age": 95
+        },
+        "survivorPct": 1,
+        "annualAmount": 85000,
+        "inflationPct": {
+          "mode": "fixed",
+          "rate": 0.025
+        }
+      }
+    ],
+    "state": "IL",
+    "goals": [],
+    "lumpSumEvents": [],
+    "strategy": {
+      "active": "optimizer",
+      "manual": {
+        "preset": "taxfirst",
+        "withdrawalBracketCeiling": 100800,
+        "conversion": {
+          "mode": "off",
+          "startAge": 60,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": false
+      },
+      "optimizer": {
+        "goal": "max-end-balance",
+        "optimizerDecidesConversions": false,
+        "conversion": {
+          "mode": "off",
+          "startAge": 60,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": false,
+        "legacyTargetTaxAdjReal": 0
+      }
+    }
+  }
+}

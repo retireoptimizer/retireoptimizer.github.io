@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Plan, Assumptions } from '../schemas/plan';
+import { hasLockedExpense, scaleToTotal } from '../engine/fixedExpenses';
 
 /** The fact fields what-if touches; satisfied by both the saved plan and the engine plan. */
 export type WhatIfTarget = Pick<Plan, 'personA' | 'personB' | 'expenseStreams'> & {
@@ -116,14 +117,16 @@ export function applyWhatIf<T extends WhatIfTarget>(plan: T, w: WhatIfState): T 
     };
   }
   if (hasSpending) {
-    // Scale base expenses proportionally so their relative sizes are preserved.
+    // Scale base expenses proportionally so their relative sizes are preserved (locked rows keep theirs).
     // baseSum is always > 0 here (checked above in hasSpending guard).
     next = {
       ...next,
-      expenseStreams: baseExpenses.map((s) => ({
-        ...s,
-        annualAmount: s.annualAmount * o.spendingDollars! / baseSum,
-      })),
+      expenseStreams: hasLockedExpense(baseExpenses)
+        ? scaleToTotal(baseExpenses, o.spendingDollars!)
+        : baseExpenses.map((s) => ({
+          ...s,
+          annualAmount: s.annualAmount * o.spendingDollars! / baseSum,
+        })),
     };
   }
   return next;

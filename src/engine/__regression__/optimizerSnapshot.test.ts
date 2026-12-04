@@ -5,6 +5,7 @@ import type { Plan } from '../../schemas/plan';
 import { planF_allTradCouple, planG_californiaCouple, planP_tightPlan } from '../__golden/plans';
 import type { UserGoal } from '../recommender';
 import { optimizeCached } from '../__testutil__/optimizeCached';
+import { engineTimeout, TEST_ENGINE } from '../__testutil__/testEngine';
 import { digestProjection, enc, pinDate, sha, unpinDate, type ProjectionDigest } from './snapshotUtil';
 
 /** Optimizer bit-exact snapshot (opt tier, companion to bitExact.test.ts).
@@ -13,9 +14,10 @@ import { digestProjection, enc, pinDate, sha, unpinDate, type ProjectionDigest }
  *  (compacted windows in the clear, per-year windows by hash), the score, the evaluation count
  *  and the exact projection digest of the winning policy. A feature that a plan doesn't use must
  *  leave all of it unchanged. Regenerate only for an intended optimizer change:
- *  `UPDATE_BITEXACT=1 npx vitest run --project opt optimizerSnapshot`. */
+ *  `UPDATE_BITEXACT=1 npx vitest run --project opt optimizerSnapshot` (add `OPTIMIZER_ENGINE=v2` for v2's file). */
 
-const SNAP_FILE = path.join(path.dirname(new URL(import.meta.url).pathname), 'optimizerSnapshot.snap.json');
+/** One snapshot per engine (P5.2): v1 keeps its file; `OPTIMIZER_ENGINE=v2` reads and records `.v2.snap.json`. */
+const SNAP_FILE = path.join(path.dirname(new URL(import.meta.url).pathname), `optimizerSnapshot${TEST_ENGINE === 'v1' ? '' : `.${TEST_ENGINE}`}.snap.json`);
 const UPDATE = process.env.UPDATE_BITEXACT === '1';
 
 interface OptSnap {
@@ -73,7 +75,7 @@ describe('optimizer bit-exact snapshot', () => {
     expect(actual.perYearPolicyHash, `${name}: per-year policy`).toBe(expected.perYearPolicyHash);
     expect(actual.evaluations, `${name}: evaluation count`).toBe(expected.evaluations);
     expect(actual, `${name}: other fields`).toEqual(expected);
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('snapshot file has exactly the cases produced', () => {
     if (UPDATE) return;

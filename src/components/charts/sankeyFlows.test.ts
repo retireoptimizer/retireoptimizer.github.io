@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { buildSankeyFlows } from './sankeyFlows';
+import { buildSankeyFlows, NET_SPENDING_NOTE, totalOutflow } from './sankeyFlows';
 import { runProjection, type ProjectionRow } from '../../engine/projection';
 import type { Plan, LumpSumEvent } from '../../schemas/plan';
 import * as G from '../../engine/__golden/plans';
 import { acaRetireePlan, hsaOnlyPlan, medicalPlan } from '../../engine/__testutil__/hsaPlans';
 import { ladderRungs, rung, thisYear, tipsRetireePlan, withTips } from '../../engine/__testutil__/tipsPlans';
+import { handPlan } from '../../engine/__golden/lpFidelityCases';
 
 const golden = (Object.entries(G).filter(([, f]) => typeof f === 'function') as [string, () => Plan][])
   .map(([name, make]) => [name, make()] as [string, Plan]);
@@ -57,6 +58,16 @@ function mixedTips(): Plan {
   ]);
 }
 
+/** Retired at 55 on pre-tax only (born March: penalized through 58); with Roth, a $50K basis caps
+ *  penalty-free Roth draws (P7.0). */
+const earlyRetiree = (roth = false): Plan => {
+  const p = handPlan({ age: 55, years: 8, ss: 0, spend: 40_000, taxable: 0, roth: roth ? 300_000 : 0 });
+  return {
+    ...p, withdrawalStrategy: roth ? 'rothfirst' : 'tradfirst', customPolicy: undefined,
+    portfolio: roth ? { ...p.portfolio, personA: { ...p.portfolio.personA, rothBasis: 50_000 } } : p.portfolio,
+  };
+};
+
 const extra: [string, Plan][] = [
   ['inherited HSA', withEvents([inherit('inheritedHSA', 50_000)])],
   ['inherited IRA taxfirst', withEvents([inherit('inheritedPreTaxIRA', 100_000)])],
@@ -75,9 +86,12 @@ const extra: [string, Plan][] = [
   ['HSA retiree contribution (ACA)', acaRetireePlan()],
   ['TIPS ladder in all three accounts', mixedTips()],
   ['TIPS taxable ladder, balances on top', withTips(tipsRetireePlan(), ladderRungs({ firstYear: thisYear(), years: 6, principal: 40_000, couponRate: 0.02 }), false)],
+  ['pre-tax before 59½ (early-withdrawal penalty)', earlyRetiree()],
+  ['Roth beyond the basis before 59½', earlyRetiree(true)],
 ];
 
 const TAX = new Set(['fed', 'state']);
+const OUTFLOW = new Set(['spend', 'charity', 'medical', 'fed', 'state', 'aca', 'hsaPenalty', 'earlyPenalty']);
 const sum = (xs: { value: number }[]) => xs.reduce((s, n) => s + n.value, 0);
 
 function checkRow(row: ProjectionRow, real: boolean) {
@@ -110,6 +124,9 @@ function checkRow(row: ProjectionRow, real: boolean) {
   // Net Savings ties to engine savings.
   const save = f.uses.find((u) => u.id === 'save')?.value ?? 0;
   expect(Math.abs(save - sc(row.cashSurplus + row.contribA + row.contribB)), tag).toBeLessThan(1);
+
+  // Total Outflow (Projections, P7.0a) equals the spending, charity, medical, tax, ACA and penalty bars.
+  expect(Math.abs(sum(f.uses.filter((u) => OUTFLOW.has(u.id))) - sc(totalOutflow(row))), `${tag} outflow`).toBeLessThan(0.5);
 
   // The safety node should never appear for a valid plan.
   const draw = f.sources.find((s) => s.id === 'draw')?.value ?? 0;
@@ -223,6 +240,19 @@ describe('buildSankeyFlows', () => {
     expect(buildSankeyFlows(c, false).uses.find((u) => u.id === 'hsaContrib')?.value).toBeCloseTo(c.hsaContribRet, 6);
     const p = runProjection(hsaOnlyPlan(20_000)).rows.find((r) => r.hsaPenalty > 0)!;
     expect(buildSankeyFlows(p, false).uses.find((u) => u.id === 'hsaPenalty')?.value).toBeCloseTo(p.hsaPenalty, 6);
+  });
+
+  it('the early-withdrawal penalty is a use paid from the pool', () => {
+    for (const plan of [earlyRetiree(), earlyRetiree(true)]) {
+      const row = runProjection(plan).rows.find((r) => r.earlyWdPenalty > 0)!;
+      expect(row).toBeDefined();
+      expect(buildSankeyFlows(row, false).uses.find((u) => u.id === 'earlyPenalty')?.value).toBeCloseTo(row.earlyWdPenalty, 6);
+    }
+  });
+
+  it('the Net Spending bar carries the note that tells it apart from the table\'s Net Spend', () => {
+    const row = runProjection(G.planA_simple()).rows.find((r) => r.netSpend > 0)!;
+    expect(buildSankeyFlows(row).uses.find((u) => u.id === 'spend')?.note).toBe(NET_SPENDING_NOTE);
   });
 
   it('a plan without an HSA has no HSA source or use', () => {

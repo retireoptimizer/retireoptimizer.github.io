@@ -1,0 +1,186 @@
+{
+  "app": "retirement-optimizer",
+  "version": 1,
+  "exportedAt": "2026-06-15T12:00:00Z",
+  "planVersion": 39,
+  "plan": {
+    "personA": {
+      "name": "Person A",
+      "dob": "1971-03-01",
+      "retirementAge": 55,
+      "planThroughAge": 88,
+      "ssPIA": 36000,
+      "ssClaimAge": 67
+    },
+    "personB": {
+      "name": "Person B",
+      "dob": "1973-03-01",
+      "retirementAge": 53,
+      "planThroughAge": 92,
+      "ssPIA": 18000,
+      "ssClaimAge": 67
+    },
+    "assumptions": {
+      "taxableReturn": 0.065,
+      "taxableDivYield": 0,
+      "taxableQualifiedPct": 0.8,
+      "taxableExemptYield": 0,
+      "taxableExemptStatePct": 1,
+      "taxableDistributePct": 0,
+      "taxAdjOrdRate": 0.22,
+      "taxAdjLtcgRate": 0.15,
+      "tradReturn": 0.065,
+      "rothReturn": 0.065,
+      "inflation": 0.025,
+      "modelACA": true,
+      "acaHouseholdSize": 2,
+      "acaBenchmarkPremium": 17000,
+      "acaNoSubsidy": false
+    },
+    "portfolio": {
+      "personA": {
+        "taxable": 450000,
+        "taxableBasis": 270000,
+        "traditional": 600000,
+        "roth": 160000,
+        "annualContribution": 0,
+        "contribGrowth": {
+          "mode": "fixed",
+          "rate": 0
+        },
+        "contribSplit": {
+          "taxable": 0.2,
+          "traditional": 0.4,
+          "roth": 0.4
+        },
+        "hsa": 150000,
+        "hsaContribution": 8750,
+        "hsaCoverage": "family",
+        "hsaContribInRetirement": true,
+        "hsaReceipts": 22000
+      },
+      "personB": {
+        "taxable": 150000,
+        "taxableBasis": 90000,
+        "traditional": 250000,
+        "roth": 60000,
+        "annualContribution": 0,
+        "contribGrowth": {
+          "mode": "fixed",
+          "rate": 0
+        },
+        "contribSplit": {
+          "taxable": 0.2,
+          "traditional": 0.4,
+          "roth": 0.4
+        }
+      }
+    },
+    "incomeStreams": [
+      {
+        "id": "ssa",
+        "description": "SS A",
+        "whose": "A",
+        "type": "SS",
+        "startAge": 67,
+        "end": {
+          "mode": "age",
+          "age": 88
+        },
+        "survivorPct": 0,
+        "annualAmount": 36000,
+        "growthPct": {
+          "mode": "cpi"
+        },
+        "taxablePct": 1,
+        "stateTaxablePct": 1
+      },
+      {
+        "id": "ssb",
+        "description": "SS B",
+        "whose": "B",
+        "type": "SS",
+        "startAge": 67,
+        "end": {
+          "mode": "age",
+          "age": 92
+        },
+        "survivorPct": 0,
+        "annualAmount": 18000,
+        "growthPct": {
+          "mode": "cpi"
+        },
+        "taxablePct": 1,
+        "stateTaxablePct": 1
+      }
+    ],
+    "expenseStreams": [
+      {
+        "id": "core",
+        "description": "Core Household Spending",
+        "whose": "Household",
+        "startAge": 55,
+        "end": {
+          "mode": "age",
+          "age": 95
+        },
+        "survivorPct": 1,
+        "annualAmount": 78000,
+        "inflationPct": {
+          "mode": "fixed",
+          "rate": 0.025
+        }
+      },
+      {
+        "id": "medical",
+        "description": "Out-of-pocket medical",
+        "whose": "Household",
+        "startAge": 55,
+        "end": {
+          "mode": "age",
+          "age": 95
+        },
+        "survivorPct": 1,
+        "annualAmount": 9000,
+        "inflationPct": {
+          "mode": "fixed",
+          "rate": 0.045
+        },
+        "category": "medical"
+      }
+    ],
+    "state": "IL",
+    "goals": [],
+    "lumpSumEvents": [],
+    "strategy": {
+      "active": "optimizer",
+      "manual": {
+        "preset": "taxfirst",
+        "withdrawalBracketCeiling": 100800,
+        "conversion": {
+          "mode": "off",
+          "startAge": 55,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": false
+      },
+      "optimizer": {
+        "goal": "max-end-balance",
+        "optimizerDecidesConversions": false,
+        "conversion": {
+          "mode": "off",
+          "startAge": 55,
+          "endAge": 72,
+          "autoAmount": 70000,
+          "bracketCeiling": 100800,
+          "manualSchedule": {}
+        },
+        "payTaxFromBrokerage": false,
+        "legacyTargetTaxAdjReal": 0
+      }
+    }
+  }
+}

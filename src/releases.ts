@@ -16,6 +16,59 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.4.0',
+    date: '2026-12-03',
+    summary: 'A new optimizer finds better plans, every goal now avoids early-withdrawal penalties before 59½, and you can lock an expense’s amount.',
+    changes: [
+      {
+        kind: 'feature',
+        title: 'A better optimizer',
+        text: 'Re-optimizing now finds a better plan. "Optimize for me" uses a new search engine. On our test set it matches or beats the old optimizer on almost every goal and plan, with every result passing the same safety checks.',
+        bullets: [
+          'Your saved results stay as they are. A plan you optimized before this release isn’t marked out of date and shows the same numbers until you press Optimize again.',
+        ],
+      },
+      {
+        kind: 'feature',
+        title: 'Withdrawals before 59½',
+        text: 'Every goal now avoids early-withdrawal penalties. Max End Balance and Max Spending used to draw from IRAs and 401(k)s before 59½ without counting the 10% penalty; only Earliest Retirement avoided it. Now all goals hold off pre-tax withdrawals until each person reaches 59½ (by birth month). This applies to each spouse separately.',
+        bullets: [
+          'New option: "Allow withdrawals before 59½ (pays the 10% penalty)", in Inputs › Optimization Goal and on the Dashboard’s Optimize tab, shown while someone is under 59½. Leave it unchecked to avoid the penalty.',
+          'The penalty now shows up. It appears in the Projections "Early WD Penalty" column (shown when non-zero), the cash-flow Sankey, the Dashboard’s all-in tax, and lifetime-tax explanations. A warning says who chose the early draw: you, in "Set it myself", or the optimizer, when it had no other option.',
+          'New field: "Roth contributions (optional)", under the Roth balance of anyone under 59½. Contributions can come out early without tax or penalty; only earnings are penalized.',
+        ],
+      },
+      {
+        kind: 'feature',
+        title: 'Lock an expense’s amount',
+        text: 'The new lock button on an expense row keeps that amount fixed when Max Spending or the spending slider scales your spending (inflation still applies). Example: gifts held at the annual gift-tax exclusion.',
+        bullets: [
+          'New Projections columns: Realized Gain and Total Outflow. A warning appears when a brokerage account’s cost basis looks wrong.',
+        ],
+      },
+      {
+        kind: 'cosmetic',
+        title: 'Clearer explanations',
+        text: 'The decision trace and tax notes are more precise:',
+        bullets: [
+          'The decision trace quotes tax ceilings for your filing status. Before, a single filer saw married-filing-jointly figures.',
+          'Roth conversion notes say who set the amount: you, the optimizer, or the conversion mode.',
+          'Bracket wording now says "federal tax bracket" and notes that Social Security taxation can push the real marginal rate higher. Tax Drag lines read "Federal / State Bracket Rate".',
+        ],
+      },
+      {
+        kind: 'fix',
+        title: 'Stale-plan banner',
+        text: '"Re-optimize" on Projections, Taxes or Monte Carlo now uses the goal you picked on Inputs. Before, it reverted to the old result’s goal.',
+      },
+      {
+        kind: 'fix',
+        title: 'Offline build and links',
+        text: 'Fonts are bundled with the app, so the single-file build works offline. The Taxes ?tab= links and the Help link work under every way of opening the app.',
+      },
+    ],
+  },
+  {
     version: '2.3.1',
     date: '2026-10-30',
     summary: 'A surviving spouse now gets the right Social Security benefit when the other spouse dies before claiming, and HSA contributions stop at the Social Security age you entered.',
