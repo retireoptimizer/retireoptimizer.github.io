@@ -4,9 +4,9 @@ import type { Plan } from '../../schemas/plan';
 import type { BlendWindow } from '../blendPolicy';
 import { importPlanFromJSON } from '../../storage/exportImport';
 import { optimizerView } from '../strategy/savedPlan';
-import { runProjection } from '../projection';
 import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
-import { claimOf, measureYear, verdictOf } from './explanationAudit';
+import { claimOf, verdictOf } from './explanationAudit';
+import { attributeYears } from '../explain/attribution';
 
 /** The audit's own measurement on a plan whose drivers are known (explain/acaContext.test.ts): v2's
  *  schedule converts to $251 under the 400% FPL ACA cliff at 60 and converts nothing in the Medicaid
@@ -29,8 +29,8 @@ const plan: Plan = {
     ],
   },
 };
-const proj = runProjection(plan);
-const at = (age: number) => measureYear(plan, proj, proj.rows.findIndex((r) => r.ageA === age));
+const attribution = attributeYears(plan);
+const at = (age: number) => attribution.get(age)!;
 
 describe('explanation audit measurement', () => {
   it('age 60 binds on the ACA cliff', () => {
@@ -50,13 +50,16 @@ describe('explanation audit measurement', () => {
     expect(verdictOf(m, { kind: 'generic' })).toBe('missed');
     expect(verdictOf(m, { kind: 'driver', driver: 'bracket' })).toBe('wrong-driver');
     expect(verdictOf({ kind: 'interior' }, { kind: 'driver', driver: 'bracket' })).toBe('overclaim');
+    expect(verdictOf(m, { kind: 'interior' })).toBe('wrong-driver');
   });
 
   it('claims are read from the note the app shows', () => {
     const note = (code: string, text: string) => ({ year: 1, ageA: 60, code, severity: 'info', binding: true, text }) as Parameters<typeof claimOf>[0];
     expect(claimOf(note('conv-bracket-headroom', ''), true)).toEqual({ kind: 'driver', driver: 'bracket' });
-    expect(claimOf(note('conv-optimizer-policy', 'stopped below the 400% FPL ACA cliff'), true)).toEqual({ kind: 'driver', driver: 'aca' });
-    expect(claimOf(note('conv-optimizer-policy', 'RMD pressure, IRMAA tiers'), true)).toEqual({ kind: 'generic' });
+    expect(claimOf(note('conv-optimizer-policy', 'stopped where ACA premiums jump'), true)).toEqual({ kind: 'driver', driver: 'aca' });
+    expect(claimOf(note('conv-optimizer-policy', 'stopped where the next Medicare IRMAA tier begins'), true)).toEqual({ kind: 'driver', driver: 'irmaa' });
+    expect(claimOf(note('conv-optimizer-policy', 'No tax threshold sits at this amount'), true)).toEqual({ kind: 'interior' });
+    expect(claimOf(note('conv-optimizer-policy', 'as part of its multi-year schedule'), true)).toEqual({ kind: 'generic' });
     expect(claimOf(note('conv-bracket-headroom', ''), false)).toEqual({ kind: 'mode' });
   });
 });

@@ -60,3 +60,24 @@ SS taxability, bracket top, ACA, NIIT, senior bonus, balance; "interior: a cross
 fix the zero-headroom note bug and the three rationale statements, then make this audit a gate (0
 wrong-driver / overclaim, missed ≤ an agreed share) and store policy windows in scorecard records so the
 excluded runs can be judged.
+
+## After attribution-driven notes (session 27, same day)
+
+Optimizer-owned conversion notes are now written from `explain/attribution.ts` (the audit's measurement,
+moved into the explain layer): each year names what set it (IRMAA tier with its threshold and the age it
+applies to, 0 % LTCG top, SS taxability, bracket top, senior-deduction phase-out, NIIT, state, ACA,
+remaining balance), or says no threshold sits at the amount (interior), with the next- and last-dollar cost.
+Zero-headroom bug fixed (`conv-mode-amount` for a fixed-amount mode); filing-switch advice only when the plan
+converts before the switch; the "without conversions" RMD sentence measured on the plan with conversions
+zeroed (IRMAA named only when that plan pays it); one lifetime-tax figure.
+
+| (faithful, owned years) | v1 | v2 |
+|---|---|---|
+| ok | 2,350 | 2,877 |
+| wrong-driver / overclaim / missed / unverified-generic | 0 | 0 |
+| contradicted rationale / insight statements | 0 | 0 |
+
+Gate: `src/engine/audit/explanationGate.test.ts` (opt tier). Mutation-checked: dropping the attribution
+from the notes, or renaming one driver's phrase, fails it. Caveat: notes and gate share the measurement, so
+the gate proves the shown text and its wiring; the measurement itself is pinned by
+`audit/explanationAudit.test.ts` on a plan with known drivers.

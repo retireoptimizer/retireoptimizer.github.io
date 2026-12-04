@@ -5,7 +5,9 @@ import type { Plan, Person, Assumptions, PersonPortfolio, Portfolio, IncomeStrea
 import type { SavedPlan, ManualStrategy, OptimizerStrategy, ConversionSettings, Strategy } from '../schemas/savedPlan';
 import { defaultSavedPlan, enginePlan } from '../engine/strategy/savedPlan';
 import { runProjection, type ProjectionResult } from '../engine/projection';
-import { attributeConversionNotes } from '../engine/explain/yearDecisions';
+import { attributeConversionNotes, type YearDecision } from '../engine/explain/yearDecisions';
+import { attributeYears } from '../engine/explain/attribution';
+import { optimizerOwnsConversions } from '../engine/explain/acaContext';
 import type { Scenario } from '../engine/scenario';
 import { defaultScenarios } from '../engine/scenario';
 import { useWhatIfStore, applyWhatIf } from './useWhatIfStore';
@@ -185,14 +187,39 @@ export const usePlanStore = create<PlanState>()(
  *  When provided, what-if overrides are layered on top of it instead of the stored plan.
  *  The saved plan in usePlanStore is never mutated. */
 export function useProjection(planOverride?: SavedPlan): ProjectionResult {
+  const effective = useEffectivePlan(planOverride);
+  const proj = runProjection(effective, { explain: true });
+  return { ...proj, decisionNotes: attributeConversionNotes(proj.decisionNotes, effective.customPolicy?.source, { plan: effective, rows: proj.rows }) };
+}
+
+/** The flat plan `useProjection` simulates: the pending optimizer result (if any) or the saved plan,
+ *  with what-if overrides. When the optimizer has a pending result (not yet applied), it is the base
+ *  so all projection views reflect the recommended plan without requiring Apply first. */
+function useEffectivePlan(planOverride?: SavedPlan): Plan {
   const plan = usePlanStore((s) => s.plan);
   const pendingPlan = useOptimizerStore((s) => s.pendingPlan);
   const whatIf = useWhatIfStore();
-  // When the optimizer has a pending result (not yet applied), use it as the base so all
-  // projection views reflect the optimizer's recommended plan without requiring Apply first.
-  const effective = applyWhatIf(enginePlan(planOverride ?? pendingPlan ?? plan), whatIf);
-  const proj = runProjection(effective, { explain: true });
-  return { ...proj, decisionNotes: attributeConversionNotes(proj.decisionNotes, effective.customPolicy?.source, { plan: effective, rows: proj.rows }) };
+  return applyWhatIf(enginePlan(planOverride ?? pendingPlan ?? plan), whatIf);
+}
+
+/** Year notes with each optimizer-chosen conversion explained by what was measured to set it
+ *  (`attributeYears`, ~60 projections, ~35 ms). Only for the surfaces that show the notes (the
+ *  Projections "Why" column, the rationale modal); `enabled: false` skips the measurement.
+ *  Memoized on the plan's content, so re-renders with the same plan don't re-measure. */
+export function useYearNotes(proj: ProjectionResult, planOverride?: SavedPlan, enabled = true): YearDecision[] {
+  const effective = useEffectivePlan(planOverride);
+  const key = JSON.stringify(effective);
+  const attribution = useMemo(
+    () => (enabled && optimizerOwnsConversions(effective) ? attributeYears(effective) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the plan's content
+    [key, enabled],
+  );
+  return useMemo(() => {
+    if (!attribution) return proj.decisionNotes;
+    // Re-attributing is idempotent: conversion notes are rewritten from the codes and amounts.
+    return attributeConversionNotes(proj.decisionNotes, effective.customPolicy?.source, { plan: effective, rows: proj.rows, attribution });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the plan's content
+  }, [attribution, key, proj]);
 }
 
 /** The saved plan as the engine sees it (active strategy flattened). Memoized per saved plan. */

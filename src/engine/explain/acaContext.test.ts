@@ -8,6 +8,7 @@ import { runProjection } from '../projection';
 import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
 import { attributeConversionNotes } from './yearDecisions';
 import { acaEdge, acaYear } from './acaContext';
+import { attributeYears } from './attribution';
 import { bracketCliffRule } from './rules/bracketCliff';
 import { explainPolicy } from './optimizerRationale';
 import type { OptimizeResult } from '../optimizer';
@@ -38,7 +39,7 @@ const windows: BlendWindow[] = [
 ];
 const plan: Plan = { ...optimizerView(saved), customPolicy: { windows, source: 'optimizer', goal: 'max-end-balance' } };
 const proj = runProjection(plan, { explain: true });
-const notes = attributeConversionNotes(proj.decisionNotes, 'optimizer', { plan, rows: proj.rows });
+const notes = attributeConversionNotes(proj.decisionNotes, 'optimizer', { plan, rows: proj.rows, attribution: attributeYears(plan) });
 const note = (age: number, code: string) => notes.find((n) => n.ageA === age && n.code === code)?.text ?? '';
 const row = (age: number) => proj.rows.find((r) => r.ageA === age)!;
 
@@ -49,10 +50,10 @@ describe('explanations match the ACA trade-off the optimizer made', () => {
     expect(acaYear(plan, row(68))).toBeNull();
   });
 
-  it('a converting ACA year names the cliff and the premium it accepted, not RMD/IRMAA', () => {
+  it('a converting ACA year names the cliff it stopped at, not RMD/IRMAA', () => {
     const t = note(60, 'conv-optimizer-policy');
+    expect(t).toContain('ACA premiums jump');
     expect(t).toContain('400% FPL subsidy cliff');
-    expect(t).toMatch(/raises this year's ACA premium by about \$[\d,]+/);
     expect(t).not.toContain('RMD pressure');
   });
 
@@ -60,8 +61,10 @@ describe('explanations match the ACA trade-off the optimizer made', () => {
     for (let a = 62; a <= 67; a++) expect(note(a, 'conv-policy-zero')).toContain('Medicaid range');
   });
 
-  it('after ACA ends the generic multi-year note is kept', () => {
-    expect(note(68, 'conv-optimizer-policy')).toContain('evaluates all years simultaneously');
+  it('after ACA ends the note still states a measured reason, never the unverified multi-year one', () => {
+    const t = note(68, 'conv-optimizer-policy');
+    expect(t).not.toContain('multi-year');
+    expect(t).not.toContain('ACA');
   });
 
   it('bracket-jump insight neither blames Social Security nor advises the conversions the optimizer rejected', () => {

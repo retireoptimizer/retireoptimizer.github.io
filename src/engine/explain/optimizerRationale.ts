@@ -114,7 +114,8 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
         const filingChangeAge = rows[i].ageA;
         const rateBefore = Math.round(rows[i - 1].effRate * 100);
         const rateAfter  = Math.round(rows[i].effRate * 100);
-        if (rateAfter > rateBefore) {
+        // Only a reason for this plan's timing when it converts before the switch.
+        if (rateAfter > rateBefore && rows.some((r) => r.rothConv > 1 && r.ageA < filingChangeAge)) {
           drivers.push(
             `Filing switches to Single at your age ${filingChangeAge} — effective rate rises from ${rateBefore}% to ${rateAfter}%; converting before then avoids the bracket compression`
           );
@@ -125,11 +126,17 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
   }
 
   const rmdAge  = rmdStartAgeForDob(plan.personA.dob);
-  const peakRmdReal = Math.max(0, ...rows.map((r) => rmdCashOf(r) / r.inflationFactor));
-  if (peakRmdReal > 50_000) {
-    drivers.push(
-      `without conversions, RMDs would peak above ${fmtUSD(peakRmdReal)} (today's $) after age ${rmdAge}, pushing MAGI into higher brackets and IRMAA tiers`
-    );
+  // "Without conversions" is measured: the same policy with every conversion zeroed. IRMAA is named only
+  // when that projection pays it.
+  if (convAges.length > 0) {
+    const noConv = runProjection({ ...plan, customPolicy: plan.customPolicy && { ...plan.customPolicy, windows: plan.customPolicy.windows.map((w) => ({ ...w, convAmt: 0 })) } }).rows;
+    const peakNoConv = Math.max(0, ...noConv.map((r) => rmdCashOf(r) / r.inflationFactor));
+    if (peakNoConv > 50_000) {
+      const irmaa = noConv.some((r) => r.irmaa > 0);
+      drivers.push(
+        `without conversions, RMDs would peak above ${fmtUSD(peakNoConv)} (today's $) after age ${rmdAge}, pushing MAGI into higher brackets${irmaa ? ' and IRMAA tiers' : ''}`
+      );
+    }
   }
 
   const tradTotal = plan.portfolio.personA.traditional + (plan.portfolio.personB?.traditional ?? 0);
@@ -178,7 +185,8 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
   // ── 3. Outcome section ───────────────────────────────────────────────────────
   const outcomeItems: string[] = [];
   const endStr = fmtUSD(result.projection.endTotalReal);
-  const taxStr = fmtUSD(result.projection.lifetimeFedTaxReal);
+  // Same figure as the lifetime-tax insight: federal tax plus the HSA and early-withdrawal penalties.
+  const taxStr = fmtUSD(rows.reduce((s, r) => s + (r.fedTax + r.hsaPenalty + r.earlyWdPenalty) / r.inflationFactor, 0));
   const fundedStr = result.projection.ranOut
     ? 'Note: plan still depletes — consider reducing spending or extending retirement age.'
     : `Plan funds through age ${plan.personA.planThroughAge}.`;
@@ -219,9 +227,9 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
   const convDuringRmdYears = rows.filter((r) => r.rothConv > 100 && rmdCashOf(r) > 100);
   if (convDuringRmdYears.length > 0) {
     const age = convDuringRmdYears[0].ageA;
-    insightItems.push(
-      `Conversions continue into RMD years (starting age ${age}). The RMD is mandatory ordinary income that consumes bracket space before any conversion is sized — the conversion fills only the headroom that remains above the RMD. Even partial bracket use beats letting the pre-tax balance compound untouched.`
-    );
+    insightItems.push(optimizerOwnsConversions(plan)
+      ? `Conversions continue into RMD years (starting age ${age}). The RMD is mandatory income that comes first; the optimizer's conversion sits on top of it, priced at what each further dollar costs that year.`
+      : `Conversions continue into RMD years (starting age ${age}). The RMD is mandatory ordinary income that consumes bracket space before any conversion is sized — the conversion fills only the headroom that remains above the RMD. Even partial bracket use beats letting the pre-tax balance compound untouched.`);
   }
 
   if (totalConverted > 200_000 && plan.assumptions.taxAdjOrdRate >= 0.20) {

@@ -51,6 +51,20 @@ describe('buildYearDecisions', () => {
     });
   });
 
+  describe('zero headroom (audit 2026-12-04)', () => {
+    it('$0 of room is never "the full available headroom"', () => {
+      const notes = buildYearDecisions({ ...base, conv: 81_159, headroomNominal: 0, convOptimizerSet: true });
+      expect(notes.find(x => x.code === 'conv-bracket-headroom')).toBeUndefined();
+      expect(notes.find(x => x.code === 'conv-optimizer-policy')).toBeDefined();
+    });
+
+    it('a mode-set amount short of the ceiling and the balance names the setting, not the balance', () => {
+      const notes = buildYearDecisions({ ...base, conv: 20_000, headroomNominal: 0, maxConv: 600_000 });
+      expect(notes.find(x => x.code === 'conv-trad-cap')).toBeUndefined();
+      expect(notes.find(x => x.code === 'conv-mode-amount')?.text).toContain(fmtUSD(20_000));
+    });
+  });
+
   describe('conv-trad-cap', () => {
     it('fires and is binding when headroomNominal > maxConv', () => {
       const ctx: YearDecisionContext = { ...base, conv: 30_000, headroomNominal: 80_000, maxConv: 30_000 };

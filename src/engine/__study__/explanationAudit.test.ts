@@ -2,49 +2,26 @@ import { afterAll, beforeAll, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
-import { fullScenarios } from '../__scorecard__/scenarios';
-import type { RunRecord } from '../__scorecard__/metrics';
-import { auditRun, DRIVERS, type RunAudit, type StoredRun, type Verdict } from '../audit/explanationAudit';
+import { auditStoredRuns, faithful } from '../__scorecard__/explainAuditRuns';
+import { DRIVERS, type RunAudit, type Verdict } from '../audit/explanationAudit';
 
 /** Explanation audit over the stored scorecard results (redesign session 26). No optimizer runs:
  *  each record's per-year schedule is rebuilt into a plan, measured, and its explanations checked.
  *    HEAVY=1 pnpm vitest run src/engine/__study__/explanationAudit.test.ts
  *  Writes docs/optimizer-confidence/explain-audit/{audit.json,summary.md}. */
 
-const SCORECARD = 'docs/optimizer-confidence/scorecard';
 const OUT = 'docs/optimizer-confidence/explain-audit';
-/** A rebuilt run counts when it reproduces the stored schedule this closely (today's $). */
-const MAX_YEAR_GAP = 50;
-const END_GAP_REL = 0.001;
 
 beforeAll(pinDate);
 afterAll(unpinDate);
 
 it('explanation audit', () => {
-  const scenarios = new Map(fullScenarios().map((s) => [s.id, s]));
-  const audits: RunAudit[] = [];
-  for (const engine of ['v1', 'v2']) {
-    const recs = JSON.parse(fs.readFileSync(path.join(SCORECARD, `${engine}-full.json`), 'utf8')) as RunRecord[];
-    for (const rec of recs.slice(0, Number(process.env.AUDIT_LIMIT ?? recs.length))) {
-      const sc = scenarios.get(rec.scenarioId);
-      if (!sc || rec.error || rec.years.length === 0) continue;
-      const run: StoredRun = {
-        runId: rec.runId, engine, goal: rec.goal, tags: rec.tags, spend: rec.spend, age: rec.age,
-        endValue: rec.endValue, conversionsDisabled: rec.conversionsDisabled, years: rec.years,
-      };
-      try {
-        audits.push(auditRun(sc.plan(), run));
-      } catch (e) {
-        audits.push({ runId: rec.runId, engine, goal: rec.goal, tags: rec.tags, owned: false, fidelity: { maxYearGap: Infinity, endGap: Infinity, endValue: rec.endValue }, years: [], textIssues: [`audit threw: ${String(e)}`] });
-      }
-    }
-  }
+  const audits = auditStoredRuns(['v1', 'v2'], Number(process.env.AUDIT_LIMIT ?? Infinity));
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, 'audit.json'), JSON.stringify(audits, null, 1));
   fs.writeFileSync(path.join(OUT, 'summary.md'), summarize(audits));
 }, 3_600_000);
 
-const faithful = (a: RunAudit) => a.fidelity.maxYearGap <= MAX_YEAR_GAP && a.fidelity.endGap <= Math.max(100, END_GAP_REL * Math.abs(a.fidelity.endValue));
 
 function summarize(audits: RunAudit[]): string {
   const L: string[] = ['# Explanation audit', ''];

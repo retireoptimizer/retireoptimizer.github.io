@@ -45,6 +45,13 @@ export const fmtPct = (n: number, digits = 1): string => {
   return (n * 100).toFixed(digits) + '%';
 };
 
+/** A cost per dollar: '29¢', or '$2.58' once it passes a dollar (a premium cliff). Negative shows as 0¢. */
+export const fmtPerDollar = (x: number): string => {
+  if (!isFinite(x)) return '—';
+  if (x >= 0.995) return '$' + x.toFixed(2);
+  return Math.max(0, Math.round(x * 100)) + '¢';
+};
+
 export const toReal = (nominal: number, inflationFactor: number): number => {
   return nominal / inflationFactor;
 };

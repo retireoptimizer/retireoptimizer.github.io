@@ -36,6 +36,8 @@ const OPT_FILES = [
   'src/engine/__scorecard__/coreRatchet.me1.test.ts',
   'src/engine/__scorecard__/coreRatchet.me2.test.ts',
   'src/engine/__scorecard__/coreRatchet.mix.test.ts',
+  // Explanation gate: no optimizer runs, but ~10 s of projections over the stored scorecard results.
+  'src/engine/audit/explanationGate.test.ts',
 ];
 
 const HEAVY_EXCLUDE = HEAVY ? [] : ['src/engine/__study__/**'];

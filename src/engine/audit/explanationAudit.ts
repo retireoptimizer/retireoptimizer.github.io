@@ -17,40 +17,23 @@ import { attributeConversionNotes, type YearDecision } from '../explain/yearDeci
 import { explainPolicy } from '../explain/optimizerRationale';
 import { generateInsights } from '../explain';
 import { optimizerOwnsConversions } from '../explain/acaContext';
+import { attributeYears, BALANCE_PHRASE, DRIVER_PHRASE, INTERIOR_PHRASE, type Driver, type Measured, type YearAttribution } from '../explain/attribution';
 
-/** Probe size, today's $. */
-export const PROBE = 1_000;
-/** A next-dollar cost this much above the last-dollar saving (per $) is a kink: something binds. */
-export const KINK = 0.03;
-/** A non-bracket cost this large (per $) on the next converted dollar is a driver of a zero year. */
-export const DOMINANT = 0.03;
-
-export type Driver = 'bracket' | 'ss' | 'ltcg' | 'bonus' | 'state' | 'niit' | 'aca' | 'irmaa';
-export const DRIVERS: Driver[] = ['bracket', 'ss', 'ltcg', 'bonus', 'state', 'niit', 'aca', 'irmaa'];
-type Costs = Record<Driver, number>;
-
-/** What the measurement says sized this year's conversion. */
-export type Measured =
-  | { kind: 'binding'; driver: Driver; kink: number }
-  | { kind: 'balance' }                       // the pre-tax balance ran out
-  | { kind: 'interior' }                      // no threshold: a cross-year trade-off
-  | { kind: 'zero-cost'; driver: Driver | null } // nothing converted: the largest non-bracket cost of converting (null = bracket only)
-  | { kind: 'no-lever' };                     // nothing converted and nothing left to convert
+export { DRIVERS, type Driver, type Measured } from '../explain/attribution';
 
 /** What the explanation claims sized it. */
 export type Claimed =
   | { kind: 'driver'; driver: Driver | 'balance' }
-  | { kind: 'generic' }                       // "multi-year model … RMD pressure, IRMAA tiers, …" / "part of its schedule"
+  | { kind: 'interior' }                      // "no tax threshold sits at this amount"
+  | { kind: 'zero-bracket' }                  // a zero year whose stated cost is the bracket alone
+  | { kind: 'no-lever' }                      // "nothing is left in pre-tax accounts"
+  | { kind: 'generic' }                       // "part of its multi-year schedule": no reason claimed
   | { kind: 'mode' }                          // a conversion mode or the user's schedule sized it (true by construction)
   | { kind: 'none' };
 
 export type Verdict = 'ok' | 'wrong-driver' | 'overclaim' | 'missed' | 'unverified-generic';
 
-export interface YearAudit {
-  age: number;
-  conv: number;                 // today's $
-  up: Costs; down: Costs | null;
-  measured: Measured;
+export interface YearAudit extends YearAttribution {
   claimed: Claimed;
   verdict: Verdict;
   note: string;                 // the binding conversion note's text, for the report
@@ -131,107 +114,45 @@ export function rebuild(plan: Plan, run: StoredRun): { applied: Plan; proj: Proj
   return { ...cur, fidelity: { maxYearGap, endGap: Math.abs(cur.proj.endTaxAdjustedReal - run.endValue), endValue: run.endValue } };
 }
 
-// ─── Measurement ─────────────────────────────────────────────────────────────
-
-const zero = (): Costs => ({ bracket: 0, ss: 0, ltcg: 0, bonus: 0, state: 0, niit: 0, aca: 0, irmaa: 0 });
-
-/** Cost change per $ of conversion between two projections at year index i, split by driver. `bracketRate`
- *  is the federal bracket the moved dollars fall in; what federal tax moves beyond it is labelled by cause. */
-function split(a: ProjectionResult, b: ProjectionResult, i: number, dConv: number, bracketRate: number): Costs {
-  const c = zero();
-  if (dConv <= 0) return c;
-  const ra = a.rows[i], rb = b.rows[i], f = ra.inflationFactor;
-  const per = (x: number) => x / f / dConv;
-  const dFed = per(rb.fedTax - ra.fedTax);
-  c.bracket = bracketRate;
-  const rest = dFed - bracketRate;
-  // Taxable SS moved when ordinary income moved by more than the conversion itself.
-  const dOrdExtra = per(rb.ordIncome - ra.ordIncome) - 1;
-  if (Math.abs(rest) > 0.005) {
-    if (rb.totalSS > 0 && Math.abs(dOrdExtra) > 0.05) c.ss = rest;
-    else if (Math.abs(rb.seniorBonus - ra.seniorBonus) > 1) c.bonus = rest;
-    else c.ltcg = rest;
-  }
-  c.state = per(rb.stateTaxAmt - ra.stateTaxAmt);
-  c.niit = per(rb.niit - ra.niit);
-  c.aca = per(rb.acaPremium - ra.acaPremium);
-  const a2 = a.rows[i + 2], b2 = b.rows[i + 2];
-  if (a2 && b2) c.irmaa = (b2.irmaa - a2.irmaa) / a2.inflationFactor / dConv;
-  return c;
-}
-
-const sum = (c: Costs) => DRIVERS.reduce((s, d) => s + c[d], 0);
-
-export function measureYear(applied: Plan, base: ProjectionResult, i: number): Omit<YearAudit, 'claimed' | 'verdict' | 'note'> {
-  const row = base.rows[i], f = row.inflationFactor;
-  const baseConv = base.rows.map((r) => r.rothConv);
-  const at = (delta: number) => {
-    const o = baseConv.slice();
-    o[i] = Math.max(0, o[i] + delta * f);
-    return runProjection(applied, { conversionOverrides: o });
-  };
-  const ref = runProjection(applied, { conversionOverrides: baseConv });
-  const upP = at(PROBE);
-  const dUp = (upP.rows[i].rothConv - ref.rows[i].rothConv) / f;
-  const up = split(ref, upP, i, dUp, upP.rows[i].marginalRate);
-  let down: Costs | null = null;
-  const conv = row.rothConv / f;
-  if (conv > 1) {
-    const dnP = at(-Math.min(PROBE, conv));
-    const dDn = (ref.rows[i].rothConv - dnP.rows[i].rothConv) / f;
-    down = split(dnP, ref, i, dDn, ref.rows[i].marginalRate);
-  }
-  let measured: Measured;
-  if (conv > 1) {
-    if (dUp < PROBE * 0.5) measured = { kind: 'balance' };
-    else {
-      const kinks = DRIVERS.map((d) => [d, up[d] - down![d]] as const).sort((x, y) => y[1] - x[1]);
-      const total = sum(up) - sum(down!);
-      measured = total >= KINK && kinks[0][1] >= KINK / 2 ? { kind: 'binding', driver: kinks[0][0], kink: total } : { kind: 'interior' };
-    }
-  } else if (dUp < PROBE * 0.5) {
-    measured = { kind: 'no-lever' };
-  } else {
-    const other = DRIVERS.filter((d) => d !== 'bracket' && d !== 'state').map((d) => [d, up[d]] as const).sort((x, y) => y[1] - x[1]);
-    measured = { kind: 'zero-cost', driver: other[0][1] >= DOMINANT ? other[0][0] : null };
-  }
-  return { age: row.ageA, conv, up, down, measured };
-}
-
 // ─── Claims ──────────────────────────────────────────────────────────────────
 
-const CONV_CODES = new Set(['conv-bracket-headroom', 'conv-trad-cap', 'conv-optimizer-policy', 'conv-policy-zero']);
+const CONV_CODES = new Set(['conv-bracket-headroom', 'conv-trad-cap', 'conv-optimizer-policy', 'conv-mode-amount', 'conv-policy-zero']);
+/** Read order: the first phrase found names the claim (distinct phrases per driver, attribution.ts). */
+const PHRASE_ORDER: Driver[] = ['irmaa', 'aca', 'ss', 'ltcg', 'bonus', 'niit', 'state', 'bracket'];
 
-/** The driver a year's conversion note claims. Only text the app shows is read. */
+/** The driver a year's conversion note claims, read from the text the app shows. */
 export function claimOf(n: YearDecision | undefined, owned: boolean): Claimed {
-  if (!n) return { kind: 'none' };
   if (!owned) return { kind: 'mode' };
+  if (!n) return { kind: 'none' };
+  const t = n.text;
+  if (t.includes(INTERIOR_PHRASE)) return { kind: 'interior' };
+  if (t.includes(BALANCE_PHRASE) || n.code === 'conv-trad-cap') return { kind: 'driver', driver: 'balance' };
+  if (/nothing is left in pre-tax accounts/.test(t)) return { kind: 'no-lever' };
+  for (const d of PHRASE_ORDER) if (t.includes(DRIVER_PHRASE[d])) return { kind: 'driver', driver: d };
   if (n.code === 'conv-bracket-headroom') return { kind: 'driver', driver: 'bracket' };
-  if (n.code === 'conv-trad-cap') return { kind: 'driver', driver: 'balance' };
-  if (/ACA/.test(n.text)) return { kind: 'driver', driver: 'aca' };
+  if (/Converting here would cost about/.test(t)) return { kind: 'zero-bracket' };
   return { kind: 'generic' };
 }
 
 export function verdictOf(m: Measured, c: Claimed): Verdict {
   if (c.kind === 'mode') return 'ok';
-  const specific = (d: Driver | 'balance' | null): boolean => d != null;
+  if (c.kind === 'generic' || c.kind === 'none') {
+    const specific = m.kind === 'binding' || m.kind === 'balance' || (m.kind === 'zero-cost' && m.driver != null);
+    return specific ? 'missed' : m.kind === 'no-lever' ? 'ok' : 'unverified-generic';
+  }
   switch (m.kind) {
     case 'binding':
-      if (c.kind === 'driver') return c.driver === m.driver ? 'ok' : 'wrong-driver';
-      return 'missed';
+      return c.kind === 'driver' && c.driver === m.driver ? 'ok' : 'wrong-driver';
     case 'balance':
-      if (c.kind === 'driver') return c.driver === 'balance' ? 'ok' : 'wrong-driver';
-      return 'missed';
+      return c.kind === 'driver' && c.driver === 'balance' ? 'ok' : 'wrong-driver';
     case 'interior':
-      // The ACA text may name a cost it accepted without claiming it bound; anything else specific overclaims.
-      if (c.kind === 'driver') return c.driver === 'aca' ? 'ok' : 'overclaim';
-      return c.kind === 'generic' ? 'unverified-generic' : 'ok';
+      return c.kind === 'interior' ? 'ok' : 'overclaim';
     case 'zero-cost':
       if (c.kind === 'driver') return c.driver === m.driver ? 'ok' : 'wrong-driver';
-      if (specific(m.driver)) return 'missed';
-      return c.kind === 'generic' ? 'unverified-generic' : 'ok';
+      if (c.kind === 'zero-bracket') return m.driver == null ? 'ok' : 'missed';
+      return 'wrong-driver';
     case 'no-lever':
-      return c.kind === 'driver' && c.driver !== 'balance' ? 'overclaim' : 'ok';
+      return c.kind === 'no-lever' ? 'ok' : 'overclaim';
   }
 }
 
@@ -253,8 +174,11 @@ export function textIssues(applied: Plan, result: OptimizeResult, proj: Projecti
   };
   // Positive claims only: "not enough future RMD pressure" or "below the first IRMAA threshold" are fine.
   if (!any((r) => r.totalSS > 0)) flag('names Social Security; plan pays none', /stacking on Social Security|Social Security becoming taxable|to Social Security at \d+/);
-  if (!any((r) => r.rmd > 0)) flag('names RMDs; plan has none', /RMDs would peak|continue into RMD years/);
-  if (!any((r) => r.irmaa > 0)) flag('says RMDs push MAGI into IRMAA tiers; plan pays no IRMAA', /into higher brackets and IRMAA tiers/);
+  if (!any((r) => r.rmd > 0)) flag('names RMDs; plan has none', /continue into RMD years/);
+  // "Without conversions, RMDs would peak … and IRMAA tiers" is about the plan with every conversion zeroed.
+  const noConv = runProjection({ ...applied, customPolicy: applied.customPolicy && { ...applied.customPolicy, windows: applied.customPolicy.windows.map((w) => ({ ...w, convAmt: 0 })) } }).rows;
+  if (!noConv.some((r) => r.rmd > 0)) flag('says RMDs would peak without conversions; none without', /RMDs would peak/);
+  if (!noConv.some((r) => r.irmaa > 0)) flag('says RMDs would push MAGI into IRMAA tiers; none without conversions', /into higher brackets and IRMAA tiers/);
   if (optimizerOwnsConversions(applied)) flag('advises earlier conversions the optimizer owns', /Pre-\d+ Roth conversions can spread/);
   const window = all.match(/low-income window from retirement \(age (\d+)\) to Social Security at (\d+)/);
   if (window && !any((r) => r.rothConv > 1 && r.ageA >= +window[1] && r.ageA < +window[2])) flag('cites a low-income conversion window with no conversions in it', /low-income window/);
@@ -275,15 +199,15 @@ export function auditRun(plan: Plan, run: StoredRun): RunAudit {
   const owned = (plan.conversion.optimize ?? true) && !run.conversionsDisabled;
   const { applied, fidelity } = rebuild(plan, run);
   const proj = runProjection(applied, { explain: true });
-  const notes = attributeConversionNotes(proj.decisionNotes, applied.customPolicy?.source, { plan: applied, rows: proj.rows });
+  const attribution = attributeYears(applied);
+  // The notes exactly as the app builds them (useYearNotes): attribution only where the optimizer owns conversions.
+  const notes = attributeConversionNotes(proj.decisionNotes, applied.customPolicy?.source, { plan: applied, rows: proj.rows, attribution });
   const result = { ...fakeResult(run.goal, applied.customPolicy!.windows, run), projection: proj };
   const years: YearAudit[] = [];
-  proj.rows.forEach((r, i) => {
-    if (r.ageA < applied.personA.retirementAge) return;
-    const m = measureYear(applied, proj, i);
-    const n = notes.find((x) => x.ageA === r.ageA && CONV_CODES.has(x.code));
+  for (const a of attribution.values()) {
+    const n = notes.find((x) => x.ageA === a.age && CONV_CODES.has(x.code));
     const claimed = claimOf(n, owned);
-    years.push({ ...m, claimed, verdict: verdictOf(m.measured, claimed), note: n?.text ?? '' });
-  });
+    years.push({ ...a, claimed, verdict: verdictOf(a.measured, claimed), note: n?.text ?? '' });
+  }
   return { runId: run.runId, engine: run.engine, goal: run.goal, tags: run.tags, owned, fidelity, years, textIssues: textIssues(applied, result, proj) };
 }

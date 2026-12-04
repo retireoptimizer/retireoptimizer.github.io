@@ -1,5 +1,5 @@
 import { Fragment, useState, useRef, useEffect, useMemo } from 'react';
-import { useProjection, usePlanStore } from '../store/usePlanStore';
+import { useProjection, usePlanStore, useYearNotes } from '../store/usePlanStore';
 import StalePlanBanner from '../components/StalePlanBanner';
 import type { DisplayMode } from '../store/usePlanStore';
 import { fmtUSD, fmtFull } from '../lib/format';
@@ -279,15 +279,16 @@ export default function Projections() {
   const pickerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
+  const decisionNotes = useYearNotes(proj);
   const notesMap = useMemo(() => {
     const m = new Map<number, YearDecision[]>();
-    for (const n of proj.decisionNotes) {
+    for (const n of decisionNotes) {
       const arr = m.get(n.year) ?? [];
       arr.push(n);
       m.set(n.year, arr);
     }
     return m;
-  }, [proj.decisionNotes]);
+  }, [decisionNotes]);
 
   const whyColumn = useMemo<Column>(() => ({
     key: 'why',

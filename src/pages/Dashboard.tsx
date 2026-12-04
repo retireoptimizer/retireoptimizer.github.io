@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { usePlanStore, useProjection } from '../store/usePlanStore';
+import { usePlanStore, useProjection, useYearNotes } from '../store/usePlanStore';
 import { useOptimizerStore } from '../store/useOptimizerStore';
 import { fmtM, fmtCompactWithSign, fmtPct, fmtPtsWithSign } from '../lib/format';
 import WhatIfBar from '../components/WhatIfBar';
@@ -40,6 +40,8 @@ export default function Dashboard() {
   const pendingPlan = useOptimizerStore((s) => s.pendingPlan);
   const pendingGoal = useOptimizerStore((s) => s.pendingGoal);
   const proj = useProjection(pendingPlan ?? undefined);
+  // Measured conversion notes for the rationale modal only (~35 ms), gated like the trace below.
+  const decisionNotes = useYearNotes(proj, pendingPlan ?? undefined, rationaleOpen);
 
   // The engine view of what the charts show (a pending result first).
   const effectivePlan = useMemo(() => enginePlan(pendingPlan ?? plan), [pendingPlan, plan]);
@@ -458,7 +460,7 @@ export default function Dashboard() {
           optimizerResult={optimizerResult}
           rationale={rationale}
           trace={trace}
-          decisionNotes={proj.decisionNotes}
+          decisionNotes={decisionNotes}
           onClose={() => setRationaleOpen(false)}
           onReoptimize={handleReoptimize}
         />
