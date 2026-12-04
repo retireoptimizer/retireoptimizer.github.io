@@ -59,11 +59,15 @@ export interface StoredRun {
   runId: string; engine: string; goal: UserGoal; tags: string[];
   spend: number | null; age: number | null; endValue: number; conversionsDisabled: boolean;
   years: StoredYear[];
+  /** The shipped windows, when the record has them: the rebuild is then exact, not fitted. */
+  policy?: BlendWindow[];
+  baselinePolicy?: BlendWindow[];
 }
 
 const fakeResult = (goal: UserGoal, windows: BlendWindow[], run: StoredRun): OptimizeResult => ({
   goal,
   policy: { windows, source: 'optimizer', goal },
+  ...(run.baselinePolicy ? { conversionBaselinePolicy: { windows: run.baselinePolicy, source: 'optimizer' } } : {}),
   ...(run.spend != null ? { recommendedAnnualSpend: run.spend } : {}),
   ...(run.age != null ? { solvedRetirementAge: run.age } : {}),
   ...(run.conversionsDisabled ? { conversionsDisabled: true } : {}),
@@ -73,8 +77,13 @@ const fakeResult = (goal: UserGoal, windows: BlendWindow[], run: StoredRun): Opt
  *  (when the optimizer owns conversions) and a split refitted until the projection's draws match the
  *  stored ones (the stored taxable draw includes the tax pulled from brokerage, so shares alone miss). */
 export function rebuild(plan: Plan, run: StoredRun): { applied: Plan; proj: ProjectionResult; fidelity: RunAudit['fidelity'] } {
-  const owns = plan.conversion.optimize ?? true;
   const ys = run.years;
+  if (run.policy) {
+    const applied = applyResultToPlan(plan, fakeResult(run.goal, run.policy, run));
+    const proj = runProjection(applied);
+    return { applied, proj, fidelity: fidelityOf(proj, run) };
+  }
+  const owns = plan.conversion.optimize ?? true;
   const share = ys.map((y) => [y.wdTax, y.wdTrd, y.wdRth].map((v) => Math.max(v, 0) + 1));
   const build = () => {
     const windows: BlendWindow[] = ys.map((y, i) => {
@@ -103,15 +112,21 @@ export function rebuild(plan: Plan, run: StoredRun): { applied: Plan; proj: Proj
     if (!moved) break;
     cur = build();
   }
-  const byAge = new Map(cur.proj.rows.map((r) => [r.ageA, r]));
+  return { ...cur, fidelity: fidelityOf(cur.proj, run) };
+}
+
+/** How closely a projection reproduces the stored schedule: largest per-year gap before the final year
+ *  (today's $; the final year carries end-of-plan sweeps) and the end-value gap. */
+function fidelityOf(proj: ProjectionResult, run: StoredRun): RunAudit['fidelity'] {
+  const byAge = new Map(proj.rows.map((r) => [r.ageA, r]));
   let maxYearGap = 0;
-  for (const y of ys.slice(0, -1)) {
+  for (const y of run.years.slice(0, -1)) {
     const r = byAge.get(y.age);
     if (!r) { maxYearGap = Infinity; continue; }
     const f = r.inflationFactor;
     maxYearGap = Math.max(maxYearGap, Math.abs(r.wdTax / f - y.wdTax), Math.abs(r.wdTrd / f - y.wdTrd), Math.abs(r.wdRth / f - y.wdRth), Math.abs(r.rothConv / f - y.conv));
   }
-  return { ...cur, fidelity: { maxYearGap, endGap: Math.abs(cur.proj.endTaxAdjustedReal - run.endValue), endValue: run.endValue } };
+  return { maxYearGap, endGap: Math.abs(proj.endTaxAdjustedReal - run.endValue), endValue: run.endValue };
 }
 
 // ─── Claims ──────────────────────────────────────────────────────────────────

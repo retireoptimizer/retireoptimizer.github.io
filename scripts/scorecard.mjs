@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Optimizer scorecard driver (docs/optimizer-confidence/redesign-plan.md §4.5).
-//   pnpm scorecard [--set core|full|user] [--engines v1,v2] [--workers N] [--only runs.json] [--report-only]
+//   pnpm scorecard [--set core|full|user] [--engines v1,v2] [--workers N] [--only runs.json] [--report-only] [--backfill-policy]
 // Scores every run in the set for each engine (8 parallel shard files), then merges and writes
 // docs/optimizer-confidence/scorecard/{<engine>-<set>.json, summary-*.md, diff-<set>.md, report-<set>.html}.
 import { spawnSync } from 'node:child_process';
@@ -17,6 +17,8 @@ const env = {
   SCORECARD_ENGINES: opt('engines', 'v1'),
   // --only runs.json: score just the listed run ids (no HTML report or diff for a subset).
   ...(opt('only', null) ? { SCORECARD_ONLY: opt('only', null) } : {}),
+  // --backfill-policy: attach policy windows to stored records (one engine re-run each, hash-checked; no re-scoring).
+  ...(args.includes('--backfill-policy') ? { SCORECARD_BACKFILL_POLICY: '1' } : {}),
 };
 // --workers N: at most N shard files at once, at low CPU priority, so the machine stays usable.
 const workers = opt('workers', null);

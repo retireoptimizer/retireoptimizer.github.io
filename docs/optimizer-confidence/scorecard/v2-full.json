@@ -2281,7 +2281,332 @@
    "certInversions": 14,
    "certFloorMargin": -49015.122211512644,
    "certSeedSpread": 1564.8357317177579
-  }
+  },
+  "policy": [
+   {
+    "fromAge": 65,
+    "toAge": 65,
+    "pctTaxable": 0.896845974573157,
+    "pctTraditional": 0.10315402542684315,
+    "pctRoth": 0,
+    "convAmt": 17842
+   },
+   {
+    "fromAge": 66,
+    "toAge": 66,
+    "pctTaxable": 0.8699774140387343,
+    "pctTraditional": 0.1300225859612658,
+    "pctRoth": 0,
+    "convAmt": 13554
+   },
+   {
+    "fromAge": 67,
+    "toAge": 67,
+    "pctTaxable": 0.878576015346586,
+    "pctTraditional": 0.12142398465341386,
+    "pctRoth": 0,
+    "convAmt": 8301
+   },
+   {
+    "fromAge": 68,
+    "toAge": 68,
+    "pctTaxable": 0.8534159614538075,
+    "pctTraditional": 0.1465840385461924,
+    "pctRoth": 0,
+    "convAmt": 5312
+   },
+   {
+    "fromAge": 69,
+    "toAge": 69,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 4462
+   },
+   {
+    "fromAge": 70,
+    "toAge": 70,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 2582
+   },
+   {
+    "fromAge": 71,
+    "toAge": 71,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 736
+   },
+   {
+    "fromAge": 72,
+    "toAge": 72,
+    "pctTaxable": 0.9844448297098901,
+    "pctTraditional": 0,
+    "pctRoth": 0.015555170290109985,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 73,
+    "toAge": 73,
+    "pctTaxable": 0.9596838150922601,
+    "pctTraditional": 0,
+    "pctRoth": 0.040316184907739853,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 74,
+    "toAge": 74,
+    "pctTaxable": 0.3788878778418618,
+    "pctTraditional": 0.4416134159603158,
+    "pctRoth": 0.17949870619782252,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 75,
+    "toAge": 75,
+    "pctTaxable": 0.16839236223807544,
+    "pctTraditional": 0.39059301968004234,
+    "pctRoth": 0.44101461808188214,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 76,
+    "toAge": 76,
+    "pctTaxable": 0.2662,
+    "pctTraditional": 0.2714,
+    "pctRoth": 0.4623961304496665,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 77,
+    "toAge": 77,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 44871
+   },
+   {
+    "fromAge": 78,
+    "toAge": 78,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 25674
+   },
+   {
+    "fromAge": 79,
+    "toAge": 79,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 42596
+   },
+   {
+    "fromAge": 80,
+    "toAge": 80,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 41380
+   },
+   {
+    "fromAge": 81,
+    "toAge": 81,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 21138
+   },
+   {
+    "fromAge": 82,
+    "toAge": 82,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 38871
+   },
+   {
+    "fromAge": 83,
+    "toAge": 83,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 53385
+   },
+   {
+    "fromAge": 84,
+    "toAge": 84,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 57185
+   },
+   {
+    "fromAge": 85,
+    "toAge": 85,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 55937
+   },
+   {
+    "fromAge": 86,
+    "toAge": 86,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 54661
+   },
+   {
+    "fromAge": 87,
+    "toAge": 87,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 53357
+   },
+   {
+    "fromAge": 88,
+    "toAge": 88,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 32023
+   },
+   {
+    "fromAge": 89,
+    "toAge": 89,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 50659
+   },
+   {
+    "fromAge": 90,
+    "toAge": 90,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 44264
+   },
+   {
+    "fromAge": 91,
+    "toAge": 94,
+    "pctTaxable": 0,
+    "pctTraditional": 0,
+    "pctRoth": 1,
+    "convAmt": 0
+   }
+  ],
+  "baselinePolicy": [
+   {
+    "fromAge": 65,
+    "toAge": 65,
+    "pctTaxable": 0.5410394134421664,
+    "pctTraditional": 0.4589605865578335,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 66,
+    "toAge": 66,
+    "pctTaxable": 0.5848556361772966,
+    "pctTraditional": 0.4151443638227034,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 67,
+    "toAge": 67,
+    "pctTaxable": 0.6323636014753506,
+    "pctTraditional": 0.36763639852464935,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 68,
+    "toAge": 68,
+    "pctTaxable": 0.6888438675269273,
+    "pctTraditional": 0.3111561324730727,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 69,
+    "toAge": 69,
+    "pctTaxable": 0.8097057365824554,
+    "pctTraditional": 0.19029426341754466,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 70,
+    "toAge": 70,
+    "pctTaxable": 0.8851665085056563,
+    "pctTraditional": 0.11483349149434374,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 71,
+    "toAge": 71,
+    "pctTaxable": 0.965897225202594,
+    "pctTraditional": 0.03410277479740609,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 72,
+    "toAge": 72,
+    "pctTaxable": 0.9844448297098901,
+    "pctTraditional": 0,
+    "pctRoth": 0.015555170290109985
+   },
+   {
+    "fromAge": 73,
+    "toAge": 73,
+    "pctTaxable": 0.9596838150922603,
+    "pctTraditional": 0,
+    "pctRoth": 0.040316184907739666
+   },
+   {
+    "fromAge": 74,
+    "toAge": 74,
+    "pctTaxable": 0.9364018530906151,
+    "pctTraditional": 0,
+    "pctRoth": 0.06359814690938505
+   },
+   {
+    "fromAge": 75,
+    "toAge": 75,
+    "pctTaxable": 0.6790065657476864,
+    "pctTraditional": 0,
+    "pctRoth": 0.3209934342523137
+   },
+   {
+    "fromAge": 76,
+    "toAge": 76,
+    "pctTaxable": 0.3796213565851062,
+    "pctTraditional": 0.21738840146917446,
+    "pctRoth": 0.40299024194571925
+   },
+   {
+    "fromAge": 77,
+    "toAge": 90,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 91,
+    "toAge": 91,
+    "pctTaxable": 0,
+    "pctTraditional": 0.023044613148644567,
+    "pctRoth": 0.9769553868513554
+   },
+   {
+    "fromAge": 92,
+    "toAge": 94,
+    "pctTaxable": 0,
+    "pctTraditional": 0,
+    "pctRoth": 1
+   }
+  ]
  },
  {
   "runId": "A-owned · max-sustainable-spending",
@@ -7195,7 +7520,265 @@
    "certInversions": 40,
    "certFloorMargin": -119325.40789898206,
    "certSeedSpread": 3871.983724391088
-  }
+  },
+  "policy": [
+   {
+    "fromAge": 55,
+    "toAge": 55,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 21311
+   },
+   {
+    "fromAge": 56,
+    "toAge": 56,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 19339
+   },
+   {
+    "fromAge": 57,
+    "toAge": 57,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 17485
+   },
+   {
+    "fromAge": 58,
+    "toAge": 58,
+    "pctTaxable": 0.1995,
+    "pctTraditional": 0,
+    "pctRoth": 0.8005,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 59,
+    "toAge": 59,
+    "pctTaxable": 0.9463,
+    "pctTraditional": 0.0537,
+    "pctRoth": 0,
+    "convAmt": 25837
+   },
+   {
+    "fromAge": 60,
+    "toAge": 60,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 27886
+   },
+   {
+    "fromAge": 61,
+    "toAge": 61,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 28833
+   },
+   {
+    "fromAge": 62,
+    "toAge": 62,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 28828
+   },
+   {
+    "fromAge": 63,
+    "toAge": 63,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 22367
+   },
+   {
+    "fromAge": 64,
+    "toAge": 64,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 22212
+   },
+   {
+    "fromAge": 65,
+    "toAge": 65,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 22675
+   },
+   {
+    "fromAge": 66,
+    "toAge": 66,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 22676
+   },
+   {
+    "fromAge": 67,
+    "toAge": 67,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 29302
+   },
+   {
+    "fromAge": 68,
+    "toAge": 68,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 29215
+   },
+   {
+    "fromAge": 69,
+    "toAge": 69,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 28836
+   },
+   {
+    "fromAge": 70,
+    "toAge": 70,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 29241
+   },
+   {
+    "fromAge": 71,
+    "toAge": 71,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 28100
+   },
+   {
+    "fromAge": 72,
+    "toAge": 72,
+    "pctTaxable": 0,
+    "pctTraditional": 0.42,
+    "pctRoth": 0.58,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 73,
+    "toAge": 73,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 28513
+   },
+   {
+    "fromAge": 74,
+    "toAge": 74,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 29000
+   },
+   {
+    "fromAge": 75,
+    "toAge": 75,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 26000
+   },
+   {
+    "fromAge": 76,
+    "toAge": 76,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 25673
+   },
+   {
+    "fromAge": 77,
+    "toAge": 77,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 27000
+   },
+   {
+    "fromAge": 78,
+    "toAge": 79,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 26000
+   },
+   {
+    "fromAge": 80,
+    "toAge": 80,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 25000
+   },
+   {
+    "fromAge": 81,
+    "toAge": 81,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 25410
+   },
+   {
+    "fromAge": 82,
+    "toAge": 82,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 25523
+   },
+   {
+    "fromAge": 83,
+    "toAge": 83,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 25502
+   },
+   {
+    "fromAge": 84,
+    "toAge": 84,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 25525
+   },
+   {
+    "fromAge": 85,
+    "toAge": 85,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 26000
+   },
+   {
+    "fromAge": 86,
+    "toAge": 86,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 25000
+   },
+   {
+    "fromAge": 87,
+    "toAge": 95,
+    "pctTaxable": 0,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 0
+   }
+  ]
  },
  {
   "runId": "C · max-end-balance",
@@ -14159,7 +14742,347 @@
    "certInversions": 32,
    "certFloorMargin": -619973.4001843976,
    "certSeedSpread": 1152.7841371344402
-  }
+  },
+  "policy": [
+   {
+    "fromAge": 45,
+    "toAge": 45,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 32300
+   },
+   {
+    "fromAge": 46,
+    "toAge": 46,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 30871
+   },
+   {
+    "fromAge": 47,
+    "toAge": 47,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 29544
+   },
+   {
+    "fromAge": 48,
+    "toAge": 48,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 28308
+   },
+   {
+    "fromAge": 49,
+    "toAge": 49,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 27146
+   },
+   {
+    "fromAge": 50,
+    "toAge": 50,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 26064
+   },
+   {
+    "fromAge": 51,
+    "toAge": 51,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 25057
+   },
+   {
+    "fromAge": 52,
+    "toAge": 52,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 24119
+   },
+   {
+    "fromAge": 53,
+    "toAge": 53,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 23245
+   },
+   {
+    "fromAge": 54,
+    "toAge": 54,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 22431
+   },
+   {
+    "fromAge": 55,
+    "toAge": 55,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 21672
+   },
+   {
+    "fromAge": 56,
+    "toAge": 56,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 20965
+   },
+   {
+    "fromAge": 57,
+    "toAge": 57,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 20305
+   },
+   {
+    "fromAge": 58,
+    "toAge": 58,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 19690
+   },
+   {
+    "fromAge": 59,
+    "toAge": 59,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 19117
+   },
+   {
+    "fromAge": 60,
+    "toAge": 60,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 18582
+   },
+   {
+    "fromAge": 61,
+    "toAge": 61,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 18083
+   },
+   {
+    "fromAge": 62,
+    "toAge": 62,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 17618
+   },
+   {
+    "fromAge": 63,
+    "toAge": 63,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 17184
+   },
+   {
+    "fromAge": 64,
+    "toAge": 64,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 16779
+   },
+   {
+    "fromAge": 65,
+    "toAge": 65,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 18450
+   },
+   {
+    "fromAge": 66,
+    "toAge": 69,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 18150
+   },
+   {
+    "fromAge": 70,
+    "toAge": 70,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 6813
+   },
+   {
+    "fromAge": 71,
+    "toAge": 71,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 6618
+   },
+   {
+    "fromAge": 72,
+    "toAge": 72,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 6430
+   },
+   {
+    "fromAge": 73,
+    "toAge": 73,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 6247
+   },
+   {
+    "fromAge": 74,
+    "toAge": 74,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 6070
+   },
+   {
+    "fromAge": 75,
+    "toAge": 75,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 5196
+   },
+   {
+    "fromAge": 76,
+    "toAge": 76,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 5123
+   },
+   {
+    "fromAge": 77,
+    "toAge": 77,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 5063
+   },
+   {
+    "fromAge": 78,
+    "toAge": 78,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 5013
+   },
+   {
+    "fromAge": 79,
+    "toAge": 79,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 4976
+   },
+   {
+    "fromAge": 80,
+    "toAge": 80,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 4952
+   },
+   {
+    "fromAge": 81,
+    "toAge": 81,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 23805
+   },
+   {
+    "fromAge": 82,
+    "toAge": 92,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 0
+   }
+  ],
+  "baselinePolicy": [
+   {
+    "fromAge": 45,
+    "toAge": 58,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 59,
+    "toAge": 64,
+    "pctTaxable": 0.49324324324324326,
+    "pctTraditional": 0.5067567567567568,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 65,
+    "toAge": 69,
+    "pctTaxable": 0.4567923186344239,
+    "pctTraditional": 0.5432076813655761,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 70,
+    "toAge": 70,
+    "pctTaxable": 0.9276888360629922,
+    "pctTraditional": 0.07231116393700784,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 71,
+    "toAge": 71,
+    "pctTaxable": 0.9492943125837208,
+    "pctTraditional": 0.05070568741627927,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 72,
+    "toAge": 72,
+    "pctTaxable": 0.970380157759231,
+    "pctTraditional": 0.029619842240769006,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 73,
+    "toAge": 73,
+    "pctTaxable": 0.9909516474746799,
+    "pctTraditional": 0.009048352525320083,
+    "pctRoth": 0
+   },
+   {
+    "fromAge": 74,
+    "toAge": 92,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0
+   }
+  ]
  },
  {
   "runId": "D-owned · max-sustainable-spending",
@@ -157229,7 +158152,145 @@
    "certInversions": 29,
    "certFloorMargin": -301.08230942084776,
    "certSeedSpread": 0.540534696134273
-  }
+  },
+  "policy": [
+   {
+    "fromAge": 58,
+    "toAge": 58,
+    "pctTaxable": 1,
+    "pctTraditional": 0,
+    "pctRoth": 0,
+    "convAmt": 121780
+   },
+   {
+    "fromAge": 59,
+    "toAge": 59,
+    "pctTaxable": 0.017,
+    "pctTraditional": 0.983,
+    "pctRoth": 0,
+    "convAmt": 1000
+   },
+   {
+    "fromAge": 60,
+    "toAge": 60,
+    "pctTaxable": 0.05,
+    "pctTraditional": 0.8249,
+    "pctRoth": 0.1251,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 61,
+    "toAge": 62,
+    "pctTaxable": 0,
+    "pctTraditional": 0.8312,
+    "pctRoth": 0.1688,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 63,
+    "toAge": 64,
+    "pctTaxable": 0,
+    "pctTraditional": 0.7614000000000001,
+    "pctRoth": 0.2386,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 65,
+    "toAge": 69,
+    "pctTaxable": 0,
+    "pctTraditional": 0.7621,
+    "pctRoth": 0.2379,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 70,
+    "toAge": 70,
+    "pctTaxable": 0,
+    "pctTraditional": 0.2777,
+    "pctRoth": 0.7223,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 71,
+    "toAge": 71,
+    "pctTaxable": 0,
+    "pctTraditional": 0.312,
+    "pctRoth": 0.688,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 72,
+    "toAge": 74,
+    "pctTaxable": 0,
+    "pctTraditional": 0.6387,
+    "pctRoth": 0.3613,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 75,
+    "toAge": 76,
+    "pctTaxable": 0,
+    "pctTraditional": 0.881,
+    "pctRoth": 0.119,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 77,
+    "toAge": 77,
+    "pctTaxable": 0,
+    "pctTraditional": 0.6154,
+    "pctRoth": 0.3846,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 78,
+    "toAge": 78,
+    "pctTaxable": 0,
+    "pctTraditional": 0.5538,
+    "pctRoth": 0.4462,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 79,
+    "toAge": 82,
+    "pctTaxable": 0,
+    "pctTraditional": 0.3123,
+    "pctRoth": 0.6877,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 83,
+    "toAge": 85,
+    "pctTaxable": 0,
+    "pctTraditional": 0.4195,
+    "pctRoth": 0.5805,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 86,
+    "toAge": 86,
+    "pctTaxable": 0,
+    "pctTraditional": 0.9428,
+    "pctRoth": 0.0572,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 87,
+    "toAge": 87,
+    "pctTaxable": 3.6158098542684577e-17,
+    "pctTraditional": 0.706,
+    "pctRoth": 0.294,
+    "convAmt": 0
+   },
+   {
+    "fromAge": 88,
+    "toAge": 90,
+    "pctTaxable": 3.6158098542684577e-17,
+    "pctTraditional": 1,
+    "pctRoth": 0,
+    "convAmt": 0
+   }
+  ]
  },
  {
   "runId": "Z65 · max-end-balance",

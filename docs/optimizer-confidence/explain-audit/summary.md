@@ -4,11 +4,11 @@ Each year of each stored scorecard result is measured by probing ±$1K of conver
 
 ## v1
 
-Runs 244; rebuilt faithfully 121 (owned 66); excluded 123.
+Runs 244; rebuilt faithfully 122 (owned 67); excluded 122.
 
 | Verdict (owned years) | Converting years | Zero years | Runs with ≥ 1 |
 |---|---|---|---|
-| ok | 973 | 1377 | 66 |
+| ok | 987 | 1396 | 67 |
 | wrong-driver | 0 | 0 | 0 |
 | overclaim | 0 | 0 | 0 |
 | missed | 0 | 0 | 0 |
@@ -19,16 +19,16 @@ Runs 244; rebuilt faithfully 121 (owned 66); excluded 123.
 | Driver | Binding years | …explained | Zero-years cost driver | …explained |
 |---|---|---|---|---|
 | bracket | 38 | 38 | 0 | 0 |
-| ss | 69 | 69 | 431 | 431 |
-| ltcg | 128 | 128 | 92 | 92 |
+| ss | 69 | 69 | 443 | 443 |
+| ltcg | 129 | 129 | 92 | 92 |
 | bonus | 4 | 4 | 3 | 3 |
 | state | 10 | 10 | 0 | 0 |
 | niit | 2 | 2 | 2 | 2 |
 | aca | 0 | 0 | 23 | 23 |
-| irmaa | 32 | 32 | 24 | 24 |
+| irmaa | 33 | 33 | 25 | 25 |
 | balance | 4 | 4 | 0 | 0 |
 
-Interior years (converting, nothing binds — a cross-year trade-off): 686.
+Interior years (converting, nothing binds — a cross-year trade-off): 698.
 
 **Rationale / insight statements contradicted by the plan** (all faithful runs):
 
@@ -39,11 +39,11 @@ None.
 
 ## v2
 
-Runs 244; rebuilt faithfully 138 (owned 80); excluded 106.
+Runs 244; rebuilt faithfully 140 (owned 82); excluded 104.
 
 | Verdict (owned years) | Converting years | Zero years | Runs with ≥ 1 |
 |---|---|---|---|
-| ok | 636 | 2241 | 80 |
+| ok | 675 | 2283 | 82 |
 | wrong-driver | 0 | 0 | 0 |
 | overclaim | 0 | 0 | 0 |
 | missed | 0 | 0 | 0 |
@@ -54,16 +54,16 @@ Runs 244; rebuilt faithfully 138 (owned 80); excluded 106.
 | Driver | Binding years | …explained | Zero-years cost driver | …explained |
 |---|---|---|---|---|
 | bracket | 107 | 107 | 0 | 0 |
-| ss | 44 | 44 | 759 | 759 |
-| ltcg | 164 | 164 | 106 | 106 |
+| ss | 55 | 55 | 778 | 778 |
+| ltcg | 189 | 189 | 106 | 106 |
 | bonus | 6 | 6 | 2 | 2 |
 | state | 1 | 1 | 0 | 0 |
 | niit | 1 | 1 | 7 | 7 |
 | aca | 10 | 10 | 28 | 28 |
-| irmaa | 176 | 176 | 91 | 91 |
-| balance | 3 | 3 | 0 | 0 |
+| irmaa | 176 | 176 | 98 | 98 |
+| balance | 4 | 4 | 0 | 0 |
 
-Interior years (converting, nothing binds — a cross-year trade-off): 124.
+Interior years (converting, nothing binds — a cross-year trade-off): 126.
 
 **Rationale / insight statements contradicted by the plan** (all faithful runs):
 
@@ -114,4 +114,4 @@ None.
 - v1 M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned · max-end-balance: max year gap 6025, end gap 2540
 - v1 M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned · max-sustainable-spending: max year gap 2553, end gap 132
 - v1 M-couple-taxableHeavy-r60-ss62-mid-IL-pension-L25pct-modeOwned · min-retirement-age: max year gap 1471, end gap 869
-- … 189 more
+- … 186 more

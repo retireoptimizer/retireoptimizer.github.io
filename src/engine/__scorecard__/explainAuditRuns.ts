@@ -18,6 +18,7 @@ export function auditStoredRuns(engines: string[] = ['v1', 'v2'], limit = Infini
       const run: StoredRun = {
         runId: rec.runId, engine, goal: rec.goal, tags: rec.tags, spend: rec.spend, age: rec.age,
         endValue: rec.endValue, conversionsDisabled: rec.conversionsDisabled, years: rec.years,
+        ...(rec.policy ? { policy: rec.policy } : {}), ...(rec.baselinePolicy ? { baselinePolicy: rec.baselinePolicy } : {}),
       };
       try {
         out.push(auditRun(sc.plan(), run));

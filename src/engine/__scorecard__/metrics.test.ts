@@ -7,7 +7,7 @@ import { planP_tightPlan } from '../__golden/plans';
 import { zeroReturnSingle } from '../__golden/zeroReturnSingle';
 import { fullScenarios, type Run } from './scenarios';
 import { resultFromPolicy } from './resultFromPolicy';
-import { contractFailures, headline, policyDistance, recordKey, scoreRun } from './metrics';
+import { backfillPolicy, contractFailures, headline, policyDistance, recordKey, scoreRun } from './metrics';
 import type { ScorecardEngine } from './engines';
 
 /** Metric definitions (fast tier). A fake engine that returns a fixed constant-split policy stands
@@ -133,5 +133,26 @@ describe('scoreRun', () => {
     expect(recordKey(e, plan, 'max-end-balance')).toBe(recordKey(e, plan, 'max-end-balance'));
     expect(recordKey(e, plan, 'max-end-balance')).not.toBe(recordKey(e, plan, 'max-sustainable-spending'));
     expect(recordKey({ ...e, codeHash: () => 'abd' }, plan, 'max-end-balance')).not.toBe(recordKey(e, plan, 'max-end-balance'));
+  });
+});
+
+describe('policy windows on records', () => {
+  const run: Run = { scenario: scenario('F-owned'), goal: 'max-end-balance' };
+  const scored = scoreRun(run, fakeEngine, { verify: false, stability: false });
+
+  it('a scored record carries the shipped windows, which re-project to its end value', () => {
+    expect(scored.policy).toBeDefined();
+    const again = fakeEngine.optimize(run.scenario.plan(), run.goal);
+    expect(scored.policy).toEqual(again.policy.windows);
+  });
+
+  it('backfill attaches the windows when the re-run matches the stored policy hash, and marks a mismatch', () => {
+    const { policy: _p, baselinePolicy: _b, ...old } = scored;
+    void _p; void _b;
+    expect(backfillPolicy(old, run, fakeEngine).policy).toEqual(scored.policy);
+    const other = backfillPolicy({ ...old, policyHash: 'stale' }, run, fakeEngine);
+    expect(other.policy).toBeUndefined();
+    expect(other.policyBackfill).toBe('hash-mismatch');
+    expect(backfillPolicy(scored, run, { ...fakeEngine, optimize: () => { throw new Error('re-ran'); } })).toBe(scored);
   });
 });

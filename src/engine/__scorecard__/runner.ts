@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { engineById } from './engines';
-import { recordKey, scoreRun, type RunRecord, type ScoreOptions } from './metrics';
+import { backfillPolicy, recordKey, scoreRun, type RunRecord, type ScoreOptions } from './metrics';
 import { runsFor, runId, type Run, type ScenarioSet } from './scenarios';
 
 /** Scorecard runner (redesign-plan §4.5).
@@ -20,7 +20,7 @@ import { runsFor, runId, type Run, type ScenarioSet } from './scenarios';
 export const OUT_DIR = 'docs/optimizer-confidence/scorecard';
 const RAW_DIR = path.join(OUT_DIR, 'raw');
 
-export interface ScorecardConfig { set: ScenarioSet; engines: string[]; shards: number; only?: string[]; }
+export interface ScorecardConfig { set: ScenarioSet; engines: string[]; shards: number; only?: string[]; backfillPolicy?: boolean; }
 
 export function configFromEnv(): ScorecardConfig {
   const set = (process.env.SCORECARD_SET ?? 'core') as ScenarioSet;
@@ -30,6 +30,7 @@ export function configFromEnv(): ScorecardConfig {
     engines: (process.env.SCORECARD_ENGINES ?? 'v1').split(',').map((s) => s.trim()).filter(Boolean),
     shards: Number(process.env.SCORECARD_SHARDS ?? 8),
     ...(process.env.SCORECARD_ONLY ? { only: JSON.parse(fs.readFileSync(process.env.SCORECARD_ONLY, 'utf8')) as string[] } : {}),
+    ...(process.env.SCORECARD_BACKFILL_POLICY ? { backfillPolicy: true } : {}),
   };
 }
 
@@ -81,7 +82,9 @@ export function scoreAndAppend(cfg: ScorecardConfig, engineId: string, shard: nu
   const engine = engineById(engineId);
   const key = recordKey(engine, run.scenario.plan(), run.goal);
   const hit = key ? cache(engineId, cfg.set).get(key) : undefined;
-  const rec = hit ?? scoreRun(run, engine, { ...optionsFor(cfg.set), ...engine.scoreOptions });
+  // Backfill: the merged record for this run (cached or not), its policy attached; never re-scored.
+  const stored = cfg.backfillPolicy ? readRecords(engineId, cfg.set).find((r) => r.runId === runId(run)) : undefined;
+  const rec = stored ? backfillPolicy(stored, run, engine) : hit ?? scoreRun(run, engine, { ...optionsFor(cfg.set), ...engine.scoreOptions });
   fs.mkdirSync(RAW_DIR, { recursive: true });
   const f = rawFile(engineId, cfg.set, shard);
   const existing = readJson<RunRecord[]>(f, []).filter((r) => r.runId !== rec.runId);
@@ -89,9 +92,10 @@ export function scoreAndAppend(cfg: ScorecardConfig, engineId: string, shard: nu
   return rec;
 }
 
-/** Fold raw shard files into the merged file, keeping only runs in the current corpus. */
+/** Fold raw shard files into the merged file, keeping only runs in the current corpus. The corpus is the
+ *  whole set, not an `--only` subset: a subset run updates its runs and keeps every other record. */
 export function mergeShards(cfg: ScorecardConfig, engineId: string): RunRecord[] {
-  const want = new Set(selectedRuns(cfg).map(runId));
+  const want = new Set(runsFor(cfg.set).map(runId));
   const byRun = new Map(readRecords(engineId, cfg.set).map((r) => [r.runId, r]));
   if (fs.existsSync(RAW_DIR)) {
     for (const f of fs.readdirSync(RAW_DIR)) {

@@ -65,6 +65,14 @@ export interface RunRecord {
    *  measured marginal cost of $1K more / less ordinary income (federal + state + ACA + IRMAA). */
   years: YearRow[];
 
+  /** The shipped policy windows (`result.policy.windows`, convAmt as shipped) and the no-conversion
+   *  baseline windows (`result.conversionBaselinePolicy`), so a record can be re-projected exactly
+   *  (`applyResultToPlan`). Absent on records scored before 2026-12-04 until `--backfill-policy`. */
+  policy?: BlendWindow[];
+  baselinePolicy?: BlendWindow[];
+  /** `--backfill-policy` re-ran the engine and its policy hash differed from the record's: not attached. */
+  policyBackfill?: 'hash-mismatch';
+
   /** Engine-specific diagnostics (ScorecardEngine.info), e.g. crude's budget-capped seed count. */
   info?: Record<string, number>;
 }
@@ -185,6 +193,23 @@ function yearRows(plan: Plan, r: OptimizeResult): YearRow[] {
   });
 }
 
+/** The record's `policy` / `baselinePolicy` fields from a result. */
+export function shippedPolicy(r: OptimizeResult): Pick<RunRecord, 'policy' | 'baselinePolicy'> {
+  return {
+    policy: r.policy.windows,
+    ...(r.conversionBaselinePolicy ? { baselinePolicy: r.conversionBaselinePolicy.windows } : {}),
+  };
+}
+
+/** `--backfill-policy`: attach `policy` to a record scored without it by re-running the engine once
+ *  (no verify / stability / starts). Both engines are deterministic, so the re-run is the stored result
+ *  when its policy hash matches; otherwise the record is marked and left as it was. */
+export function backfillPolicy(rec: RunRecord, run: Run, engine: ScorecardEngine): RunRecord {
+  if (rec.policy || rec.error) return rec;
+  const r = engine.optimize(run.scenario.plan(), run.goal);
+  return policyHash(r) === rec.policyHash ? { ...rec, ...shippedPolicy(r) } : { ...rec, policyBackfill: 'hash-mismatch' };
+}
+
 const sameResult = (a: OptimizeResult, b: OptimizeResult) => policyHash(a) === policyHash(b) && a.metric === b.metric && a.evaluations === b.evaluations;
 
 export function recordKey(engine: ScorecardEngine, plan: Plan, goal: UserGoal): string | null {
@@ -259,6 +284,7 @@ export function scoreRun(run: Run, engine: ScorecardEngine, opts: ScoreOptions =
     contractFailures: contractFailures(plan, r),
     ...presentation(plan, r),
     years: yearRows(plan, r),
+    ...shippedPolicy(r),
     ...(engine.info ? { info: engine.info(r) } : {}),
   };
 }
