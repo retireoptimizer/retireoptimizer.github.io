@@ -16,6 +16,7 @@ import ChartFrame from '../components/charts/ChartFrame';
 import { compareWithWithoutConversion, hasComparableConversionBaseline } from '../engine/comparison';
 import { explainPolicy, type PolicyRationale } from '../engine/explain/optimizerRationale';
 import { buildDecisionTrace, type DecisionTrace } from '../engine/explain/decisionTrace';
+import { restoredOptimizeResult } from '../engine/explain/restoredResult';
 import TaxAdjustedBreakdown from '../components/TaxAdjustedBreakdown';
 import OptimizerRationaleModal from '../components/OptimizerRationaleModal';
 import type { Plan } from '../schemas/plan';
@@ -36,7 +37,10 @@ export default function Dashboard() {
   const [rationaleOpen, setRationaleOpen] = useState(false);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [reoptimizing, setReoptimizing] = useState(false);
-  const optimizerResult = useOptimizerStore((s) => s.result);
+  const sessionResult = useOptimizerStore((s) => s.result);
+  // After a reload (or a discard) only the stored result is left; rebuild it so the rationale link stays.
+  const restoredResult = useMemo(() => (sessionResult ? null : restoredOptimizeResult(plan)), [sessionResult, plan]);
+  const optimizerResult = sessionResult ?? restoredResult;
   const pendingPlan = useOptimizerStore((s) => s.pendingPlan);
   const pendingGoal = useOptimizerStore((s) => s.pendingGoal);
   const proj = useProjection(pendingPlan ?? undefined);

@@ -291,7 +291,7 @@ export default function OptimizerRationaleModal({ plan, optimizerResult, rationa
             <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--navy)' }}>Optimizer Rationale</div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
               Goal: <strong style={{ color: 'var(--text-secondary)' }}>{GOAL_LABELS[optimizerResult.goal] ?? optimizerResult.goal}</strong>
-              {' · '}{optimizerResult.evaluations.toLocaleString()} projections evaluated
+              {optimizerResult.evaluations > 0 && <>{' · '}{optimizerResult.evaluations.toLocaleString()} projections evaluated</>}
             </div>
           </div>
           <button onClick={onClose} style={{ background: 'transparent', border: 'none', fontSize: 22, cursor: 'pointer', color: 'var(--text-muted)', lineHeight: 1, padding: '0 0 0 8px' }}>×</button>

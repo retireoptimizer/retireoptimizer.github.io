@@ -24,8 +24,9 @@ export function buildDiagnosticsMarkdown(
   push('## Optimizer Diagnostics', '');
   push(
     `**Goal:** ${result.goalLabel}  `,
-    `**Result:** ${result.metricFormatted}  `,
-    `**Projections evaluated:** ${result.evaluations.toLocaleString()}`,
+    `**Result:** ${result.metricFormatted}${result.evaluations > 0 ? '  ' : ''}`,
+    // 0 = rebuilt from the saved plan (restoredOptimizeResult); the run's count was not stored.
+    ...(result.evaluations > 0 ? [`**Projections evaluated:** ${result.evaluations.toLocaleString()}`] : []),
     '',
   );
   push('### Objective definition');
