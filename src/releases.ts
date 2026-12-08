@@ -49,11 +49,9 @@ export const RELEASES: Release[] = [
       {
         kind: 'feature',
         title: 'Optimize for Robustness removed',
-        text: 'The Monte Carlo page no longer has the "Optimize for Robustness" step. It re-tuned only your withdrawal order and Roth conversions, and those change your taxes, not whether your money lasts. On our full test set of plans it never raised the chance of success by a full percentage point, so it never offered anything to apply, and it took a minute or more to say so. It also ran on the old optimizer, which doesn’t avoid the early-withdrawal penalty.',
+        text: 'The Monte Carlo page no longer has the "Optimize for Robustness" step. It never raised the chance of success by a meaningful amount and took a minute or more to run. The rest of the page works as before.',
         bullets: [
-          'Run Simulation, the fan chart, the TIPS ladder comparison and the historical sequences work as before.',
-          'To raise your chance of success, change what drives it: your spending, your retirement age, or your stock and bond mix.',
-          'A strategy you already applied from this step stays as it is, and the Dashboard still says where it came from.',
+          'To raise your chance of success, change your spending, your retirement age, or your stock and bond mix.',
         ],
       },
       {
@@ -69,22 +67,16 @@ export const RELEASES: Release[] = [
       {
         kind: 'fix',
         title: 'Two tax calculations corrected',
-        text: 'We checked the tax rules against IRS, CMS and HHS sources and fixed two errors:',
+        text: 'Two errors fixed. Press Optimize again to get a plan tuned to the corrected rules.',
         bullets: [
-          'Capital gains in low-income years. When your ordinary income is below the standard deduction, the unused part of the deduction now reduces your taxable capital gains and qualified dividends, as on the IRS worksheet. Before, it was lost, so the app overstated federal tax in years funded mostly by selling taxable investments (often the early-retirement years). Example: a married couple with $10,000 of ordinary income and $110,000 of gains now owes $0 federal tax, not $1,665.',
-          'ACA subsidy cliff. Marketplace subsidies for 2026 coverage are based on the 2025 federal poverty guidelines ($15,650 plus $5,500 per extra person), not the 2026 ones the app used. The 400% subsidy cliff now sits where it really is, about $2,000 lower for a household of two ($84,600). Before, the optimizer could aim for an income just under the old cliff that in fact loses the whole subsidy.',
-          'Projections for affected plans change when you upgrade. A saved optimizer result is not marked out of date, so press Optimize again to get a plan tuned to the corrected rules, especially if you have ACA coverage.',
+          'Capital gains: when your ordinary income is below the standard deduction, the unused deduction now lowers your taxable gains. Before, federal tax was too high in those years.',
+          'ACA subsidies: the 400% income cliff now uses the correct poverty guidelines, so it sits about $2,000 lower ($84,600 for two).',
         ],
       },
       {
         kind: 'fix',
         title: 'Stale-plan banner',
-        text: '"Re-optimize" on Projections, Taxes or Monte Carlo now uses the goal you picked on Inputs. Before, it reverted to the old result’s goal.',
-      },
-      {
-        kind: 'fix',
-        title: 'Offline build and links',
-        text: 'Fonts are bundled with the app, so the single-file build works offline. The Taxes ?tab= links and the Help link work under every way of opening the app.',
+        text: '"Re-optimize" now uses the goal you picked on Inputs, not the old result’s goal.',
       },
     ],
   },
