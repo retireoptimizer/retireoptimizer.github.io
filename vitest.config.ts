@@ -14,6 +14,7 @@ const HEAVY = process.env.HEAVY === '1';
 
 const OPT_FILES = [
   'src/engine/optimizer.test.ts',
+  'src/engine/optimizer.conversionGate.test.ts',
   'src/engine/optimizer.isolation.test.ts',
   'src/engine/optimizer.smoke.test.ts',
   'src/engine/optimizer.swl.test.ts',

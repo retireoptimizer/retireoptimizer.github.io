@@ -6,7 +6,7 @@ import type { Plan } from '../../schemas/plan';
 import type { UserGoal } from '../recommender';
 import { TEST_ENGINE } from './testEngine';
 
-/** Memoized optimizer for tests, on `TEST_ENGINE` (`OPTIMIZER_ENGINE`, default v1) through the
+/** Memoized optimizer for tests, on `TEST_ENGINE` (`OPTIMIZER_ENGINE`, default v2) through the
  *  engine switch. v1 there is `optimizeStrategy` unchanged.
  *
  *  The optimizer is deterministic for a given (plan, goal, options) and costs seconds per call,

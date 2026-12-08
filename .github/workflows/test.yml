@@ -23,9 +23,15 @@ jobs:
       - run: pnpm lint
       - run: pnpm test:fast
 
+  # The opt tier runs on v2, the shipped engine (~107 CPU-min, P7.3a), so it is split by file across
+  # three runners. Vitest shards by file, not by duration: keep any one opt file under ~4 min alone.
   opt:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -36,4 +42,4 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:opt
+      - run: pnpm test:opt --shard=${{ matrix.shard }}/3

@@ -15,7 +15,7 @@ import { CORE_RATCHET_PARTS, runId, runsFor } from './scenarios';
  *  gap freely; growing one past the slack fails. v2 only: under v1 the suite is skipped.
  *
  *  After an intended optimizer improvement, re-record (own commit, with a table):
- *  `UPDATE_RATCHET=1 OPTIMIZER_ENGINE=v2 pnpm vitest run --project opt src/engine/__scorecard__/coreRatchet.<part>.test.ts`.
+ *  `UPDATE_RATCHET=1 pnpm vitest run --project opt src/engine/__scorecard__/coreRatchet.<part>.test.ts`.
  *
  *  Baselines recorded on the P5.5 verifier (P5.6, 2026-11-28): policies are audited from their
  *  earliest window and only contract-clean moves count, so every run has `baseMatches: true`. */
