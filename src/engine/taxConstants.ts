@@ -81,9 +81,11 @@ export const SS_PROVISIONAL_UPPER_MFJ = 44000;
 export const SS_PROVISIONAL_BASE_SINGLE = 25000;
 export const SS_PROVISIONAL_UPPER_SINGLE = 34000;
 
-// ACA Federal Poverty Level 2026 (48 contiguous states + DC; HHS, effective Jan 14 2026).
-export const FPL_BASE = 15960;     // 1-person household
-export const FPL_INCREMENT = 5680; // per additional person
+// ACA Federal Poverty Level for 2026 coverage (48 contiguous states + DC). The premium tax credit uses
+// the guidelines in effect when open enrollment starts, i.e. the prior year's (26 CFR 1.36B-1(h);
+// healthcare.gov lists these for 2026 coverage): the 2025 HHS guidelines, not 2026's $15,960 / $5,680.
+export const FPL_BASE = 15650;     // 1-person household
+export const FPL_INCREMENT = 5500; // per additional person
 
 // ACA applicable percentage bands for 2026 (IRS Rev. Proc. 2025-25).
 // Each entry: [fplLow, fplHigh, pctLow, pctHigh] — linearly interpolated within each band.

@@ -1,6 +1,7 @@
 import { FPL_BASE, FPL_INCREMENT, ACA_PCT_BANDS } from './taxConstants';
 
-/** Annual federal poverty level for a given household size (2026, 48 contiguous states + DC). */
+/** Annual federal poverty level for a given household size (2026 coverage: the 2025 HHS guidelines,
+ *  48 contiguous states + DC). */
 export function federalPovertyLevel(householdSize: number): number {
   return FPL_BASE + Math.max(0, householdSize - 1) * FPL_INCREMENT;
 }

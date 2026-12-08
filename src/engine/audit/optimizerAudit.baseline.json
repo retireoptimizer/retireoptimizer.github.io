@@ -28,11 +28,11 @@
   "inversions": 0
  },
  "planR max-end-balance": {
-  "metric": 1922821,
-  "gap": 9885,
-  "gapPct": 0.514,
-  "moves": 48,
-  "inversions": 12
+  "metric": 1926854,
+  "gap": 11043,
+  "gapPct": 0.573,
+  "moves": 101,
+  "inversions": 13
  },
  "zeroReturnSingle@58 max-end-balance": {
   "metric": 595461,

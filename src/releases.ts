@@ -68,6 +68,16 @@ export const RELEASES: Release[] = [
       },
       {
         kind: 'fix',
+        title: 'Two tax calculations corrected',
+        text: 'We checked the tax rules against IRS, CMS and HHS sources and fixed two errors:',
+        bullets: [
+          'Capital gains in low-income years. When your ordinary income is below the standard deduction, the unused part of the deduction now reduces your taxable capital gains and qualified dividends, as on the IRS worksheet. Before, it was lost, so the app overstated federal tax in years funded mostly by selling taxable investments (often the early-retirement years). Example: a married couple with $10,000 of ordinary income and $110,000 of gains now owes $0 federal tax, not $1,665.',
+          'ACA subsidy cliff. Marketplace subsidies for 2026 coverage are based on the 2025 federal poverty guidelines ($15,650 plus $5,500 per extra person), not the 2026 ones the app used. The 400% subsidy cliff now sits where it really is, about $2,000 lower for a household of two ($84,600). Before, the optimizer could aim for an income just under the old cliff that in fact loses the whole subsidy.',
+          'Projections for affected plans change when you upgrade. A saved optimizer result is not marked out of date, so press Optimize again to get a plan tuned to the corrected rules, especially if you have ACA coverage.',
+        ],
+      },
+      {
+        kind: 'fix',
         title: 'Stale-plan banner',
         text: '"Re-optimize" on Projections, Taxes or Monte Carlo now uses the goal you picked on Inputs. Before, it reverted to the old result’s goal.',
       },

@@ -9,8 +9,8 @@ import { claimOf, verdictOf } from './explanationAudit';
 import { attributeYears } from '../explain/attribution';
 
 /** The audit's own measurement on a plan whose drivers are known (explain/acaContext.test.ts): v2's
- *  schedule converts to $251 under the 400% FPL ACA cliff at 60 and converts nothing in the Medicaid
- *  range at 62–67. Fast tier: a handful of projections. */
+ *  schedule converts to $108 under the 400% FPL ACA cliff at 60 and converts nothing in the Medicaid
+ *  range at 61–67. Fast tier: a handful of projections. */
 
 pinDate();
 afterAll(unpinDate);
@@ -24,7 +24,9 @@ const plan: Plan = {
   ...optimizerView(imp.plan),
   customPolicy: {
     source: 'optimizer', goal: 'max-end-balance', windows: [
-      w(60, 60, 1, 0, 44_924), w(61, 61, 0.675, 0.325, 15_548), w(62, 67, 0.05, 0.64, 0),
+      w(60, 60, 1, 0, 42_844), w(61, 63, 0.028075974528888204, 0.6358905432956741, 0),
+      w(64, 64, 0.024263378839237588, 0.634732354681191, 0), w(65, 66, 0, 0.6559730157130582, 0),
+      w(67, 67, 0, 0.6510409492686597, 0),
       w(68, 72, 0, 0.625, 95_000), w(73, 93, 0, 0.625, 0),
     ],
   },

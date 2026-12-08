@@ -110,6 +110,26 @@ describe('yearFederalTax — LTCG stacked brackets', () => {
     expect(out.fedTax).toBe(0);
   });
 
+  // Qualified Dividends and Capital Gain Tax Worksheet: the deduction left over after ordinary income
+  // comes off gains, so taxable income is ordinary + gains − deduction.
+  it.each([
+    [10_000, 110_000, 0],                                  // taxable 87,800, all under the 0% top
+    [0, 120_000, 0],                                       // taxable 87,800
+    [0, 150_000, (150_000 - 31_500 - LTCG_0_MFJ) * 0.15], // taxable 118,500: the excess at 15%
+  ])('leftover deduction comes off gains (ordinary %i, gains %i)', (ord, ltcg, expected) => {
+    const out = yearFederalTax({
+      filingStatus: 'MFJ', inflationFactor: 1,
+      ordinaryIncome: ord, ltcgIncome: ltcg, standardDeduction: 31500,
+    });
+    expect(out.fedTax).toBeCloseTo(expected, 2);
+    expect(out.taxableOrdinary).toBe(0);
+  });
+
+  it('no leftover deduction once ordinary income passes it', () => {
+    const a = yearFederalTax({ filingStatus: 'MFJ', inflationFactor: 1, ordinaryIncome: 31500, ltcgIncome: 120_000, standardDeduction: 31500 });
+    expect(a.fedTax).toBeCloseTo((120_000 - LTCG_0_MFJ) * 0.15, 2);
+  });
+
   it('combined effective rate computed', () => {
     const out = yearFederalTax({
       filingStatus: 'MFJ', inflationFactor: 1,

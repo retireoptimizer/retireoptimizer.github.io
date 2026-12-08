@@ -143,11 +143,15 @@ export interface YearTaxOutputs {
   marginalRate: number;          // top bracket rate that applies to last dollar of taxable ordinary income
 }
 
-/** Compute year's federal tax given final income components (no iteration). */
+/** Compute year's federal tax given final income components (no iteration). The deduction comes off
+ *  ordinary income first; any left over comes off gains (Qualified Dividends and Capital Gain Tax
+ *  Worksheet: taxable income = ordinary + gains − deduction). */
 export function yearFederalTax(inp: YearTaxInputs): YearTaxOutputs {
   const taxableOrdinary = Math.max(0, inp.ordinaryIncome - inp.standardDeduction);
+  const leftoverDeduction = Math.max(0, inp.standardDeduction - inp.ordinaryIncome);
+  const taxableLtcg = Math.max(0, inp.ltcgIncome - leftoverDeduction);
   const ordTax = federalOrdinaryTax(taxableOrdinary, inp.filingStatus, inp.inflationFactor);
-  const ltcgTax = stackedLtcgTax(Math.max(0, inp.ltcgIncome), taxableOrdinary, inp.filingStatus, inp.inflationFactor);
+  const ltcgTax = stackedLtcgTax(taxableLtcg, taxableOrdinary, inp.filingStatus, inp.inflationFactor);
   const fedTax = ordTax + ltcgTax;
   const totalIncome = inp.ordinaryIncome + inp.ltcgIncome;
   let marginalRate = 0;

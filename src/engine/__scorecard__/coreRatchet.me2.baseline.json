@@ -12,38 +12,38 @@
    "inversions": 12,
    "floorMargin": -181131,
    "seedSpread": 16832,
-   "lpBound": 7028597
+   "lpBound": 7022406
   }
  },
  "G · max-end-balance": {
-  "headline": 6137828,
-  "metric": 6137828,
+  "headline": 6137764,
+  "metric": 6137764,
   "gap": 0,
   "baseMatches": true,
   "boundaryFeasible": null,
-  "floorMargin": -12713,
+  "floorMargin": -12650,
   "verifierInversions": 0,
   "cert": {
    "gapBound": 0,
    "inversions": 0,
-   "floorMargin": -22641,
-   "seedSpread": 3773,
-   "lpBound": 6138436
+   "floorMargin": -22577,
+   "seedSpread": 3709,
+   "lpBound": 6140656
   }
  },
  "R · max-end-balance": {
-  "headline": 1943993,
-  "metric": 1943993,
-  "gap": 6,
+  "headline": 1940970,
+  "metric": 1940970,
+  "gap": 63,
   "baseMatches": true,
   "boundaryFeasible": null,
-  "floorMargin": -59810,
-  "verifierInversions": 11,
+  "floorMargin": -61555,
+  "verifierInversions": 9,
   "cert": {
-   "gapBound": 6,
-   "inversions": 11,
-   "floorMargin": -59810,
-   "seedSpread": 2518,
+   "gapBound": 17,
+   "inversions": 9,
+   "floorMargin": -61555,
+   "seedSpread": 2723,
    "lpBound": null
   }
  }

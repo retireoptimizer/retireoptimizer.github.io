@@ -11,30 +11,30 @@
    "gapBound": 25065,
    "inversions": 40,
    "floorMargin": -119325,
-   "seedSpread": 3872,
+   "seedSpread": 4024,
    "lpBound": 2652537
   }
  },
  "D · max-sustainable-spending": {
-  "headline": 92825,
-  "metric": 4451,
-  "gap": 596,
+  "headline": 93869,
+  "metric": 0,
+  "gap": 0,
   "baseMatches": true,
   "boundaryFeasible": false,
   "floorMargin": null,
-  "verifierInversions": 25,
+  "verifierInversions": 33,
   "cert": {
    "gapBound": 0,
-   "inversions": 25,
-   "floorMargin": -4451,
+   "inversions": 33,
+   "floorMargin": 0,
    "seedSpread": 0,
    "lpBound": null
   }
  },
  "O-owned · max-sustainable-spending": {
-  "headline": 212062,
-  "metric": 0,
-  "gap": 0,
+  "headline": 212029,
+  "metric": 3237,
+  "gap": 4,
   "baseMatches": true,
   "boundaryFeasible": false,
   "floorMargin": null,
@@ -42,40 +42,40 @@
   "cert": {
    "gapBound": 0,
    "inversions": 21,
-   "floorMargin": 0,
+   "floorMargin": -3237,
    "seedSpread": 0,
    "lpBound": null
   }
  },
  "P · max-sustainable-spending": {
-  "headline": 98270,
-  "metric": 11503,
-  "gap": 80,
+  "headline": 98430,
+  "metric": 352,
+  "gap": 340,
   "baseMatches": true,
   "boundaryFeasible": false,
   "floorMargin": null,
-  "verifierInversions": 26,
+  "verifierInversions": 32,
   "cert": {
-   "gapBound": 0,
-   "inversions": 26,
-   "floorMargin": -11503,
+   "gapBound": 8,
+   "inversions": 32,
+   "floorMargin": -352,
    "seedSpread": 0,
    "lpBound": null
   }
  },
  "S · max-end-balance": {
-  "headline": 3024921,
-  "metric": 3024921,
+  "headline": 3023287,
+  "metric": 3023287,
   "gap": 49,
   "baseMatches": true,
   "boundaryFeasible": null,
-  "floorMargin": -13941,
+  "floorMargin": -14263,
   "verifierInversions": 13,
   "cert": {
-   "gapBound": 0,
+   "gapBound": 14,
    "inversions": 13,
-   "floorMargin": -13941,
-   "seedSpread": 116,
+   "floorMargin": -14263,
+   "seedSpread": 144,
    "lpBound": null
   }
  },

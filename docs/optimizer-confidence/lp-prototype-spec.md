@@ -269,7 +269,7 @@ Commit at the end of each milestone. Local branch only. Run `tsc -b --force` and
 ## Appendix A. Engine behaviors the model must copy (and that may be bugs)
 
 Copy these exactly so the model matches the engine; each is also a candidate engine fix, tracked separately.
-1. **Deduction left over when ordinary income is below it doesn't offset LTCG** (tax.ts:155-157, `stackedLtcgTax` floors at `taxableOrdinary`). Real law (the Qualified Dividends and Capital Gain Tax Worksheet) applies the deduction to total income, so gains can use the leftover. The engine overstates tax in low-income years with gains.
+1. ~~**Deduction left over when ordinary income is below it doesn't offset LTCG**~~ **Fixed 2026-12-08:** `yearFederalTax` takes the leftover off gains (Qualified Dividends and Capital Gain Tax Worksheet); the model mirrors it with `ug` (deduction on gains, shared cap with `u`) and binary `ugz0` (ordinary income past the deduction ⇒ `ug = 0`).
 2. **Senior bonus count after a death:** `n` may count a spouse who has died (reported at P:922; verify).
 3. **`tradCap` is compared raw** (not × IF), despite the "today's $" comment (withdrawal.ts:117-121).
 4. **IRMAA for t < 2 uses the same year's MAGI**, not a true two-year lookback (pre-plan MAGI isn't modeled).

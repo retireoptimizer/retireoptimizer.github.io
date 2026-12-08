@@ -1,12 +1,12 @@
 /** Trust region over the model's binaries (solve-time spike, P2.3→P2.4).
  *
  *  Every binary family in the model is a monotone threshold indicator per piece and year (SS
- *  ordering `ssz`, LTCG band closed `ltz`, IRMAA tier reached `irz`, NIIT on its NII branch `niz`, ACA MAGI past breakpoint `acz`, bracket-fill headroom open / past the cap `cvz`, senior bonus fully phased out `sbz`, draws on rather than a surplus sweep `suz`, tax-from-brokerage regimes `taz` / `tbz`): z_j = 1 means the quantity has
+ *  ordering `ssz`, LTCG band closed `ltz`, IRMAA tier reached `irz`, NIIT on its NII branch `niz`, ACA MAGI past breakpoint `acz`, bracket-fill headroom open / past the cap `cvz`, senior bonus fully phased out `sbz`, draws on rather than a surplus sweep `suz`, tax-from-brokerage regimes `taz` / `tbz`, ordinary income past the deduction `ugz`): z_j = 1 means the quantity has
  *  passed threshold j. A year's regime is the number of ones. The region keeps binaries free only
  *  within `width` regimes of a centre solution and fixes the rest at the values the centre implies. */
 import type { LpBuilder } from './lpText';
 
-const FAMILY = /^(ssz|ltz|irz|niz|sbz|suz|taz|tbz|acz|cvz)(\d+)_(\d+)$/;
+const FAMILY = /^(ssz|ltz|irz|niz|sbz|suz|taz|tbz|acz|cvz|ugz)(\d+)_(\d+)$/;
 
 export interface RegionStats { free: number; fixed: number }
 

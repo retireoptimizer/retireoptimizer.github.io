@@ -61,6 +61,10 @@ export const V = {
   wR: (t: number) => `wR_${t}`,
   cv: (t: number) => `cv_${t}`,
   u: (t: number) => `u_${t}`,
+  /** Deduction left over after ordinary income, taken off gains; its binary (1 = ordinary income
+   *  passes the deduction, so none is left). */
+  ug: (t: number) => `ug_${t}`,
+  ugOff: (t: number) => `ugz0_${t}`,
   x: (k: number, t: number) => `x${k}_${t}`,
   tSS: (t: number) => `tSS_${t}`,
   ssSeg: (j: number, t: number) => `ssd${j}_${t}`,
@@ -320,14 +324,26 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
       return [1, lp.addVar(V.x(b, t), 0, width)] as const;
     });
     lp.addRow(`ord_${t}`, [...fill, [1, V.u(t)], [-1, V.tSS(t)], ...neg(preTaxOut), [-k.ordDiv, T], ...neg(slack(V.ordSlack(t), rs.ord))], '=', y.otherTaxable + rs.ord);
+    // Deduction left over after ordinary income comes off gains (tax.ts yearFederalTax). ug shares the
+    // deduction with u and may be non-zero only once ordinary income is fully absorbed (Σx = 0): a
+    // binary, only where ordinary income can pass the deduction.
+    const ugUb = Math.min(y.stdD + y.sbBase, ub[t].ltcg);
+    const ug = hasGains ? lp.addVar(V.ug(t), 0, ugUb) : null;
+    const deduction: Terms = ug ? [[1, V.u(t)], [1, ug]] : [[1, V.u(t)]];
+    if (ug && ub[t].ord > y.stdD) {
+      const z = lp.addBinary(V.ugOff(t));
+      lp.addRow(`ugx_${t}`, [...fill, [-ub[t].ord, z]], '<=', 0);
+      lp.addRow(`ugz_${t}`, [[1, ug], [ugUb, z]], '<=', ugUb);
+    }
+
     // MAGI for NIIT and the senior bonus (P:980): ordinary income (pre-deduction) + gains.
     const magiFed: Terms = [...fill, [1, V.u(t)], ...gainTerms];
     const magiFedUb = ub[t].ord + ub[t].ltcg;
-    if (y.sbBase > 0) addSeniorBonus(lp, t, y, magiFedUb, magiFed);
+    if (y.sbBase > 0) addSeniorBonus(lp, t, y, magiFedUb, magiFed, deduction);
+    else if (ug) lp.addRow(`ded_${t}`, deduction, '<=', y.stdD);
 
-    // LTCG stacked on taxable ordinary income (tax.ts:108-131); leftover deduction does not offset
-    // gains (Appendix A.1), so the floor is Σx, not Σx + u.
-    const ltcgTax: Terms = hasGains ? addLtcg(lp, t, y, ub[t], fill, gainTerms) : [];
+    // LTCG stacked on taxable ordinary income (tax.ts:108-131), net of the leftover deduction ug.
+    const ltcgTax: Terms = hasGains ? addLtcg(lp, t, y, ub[t], fill, gainTerms, ug!) : [];
 
     lp.addVar(V.fed(t));
     lp.addRow(`fed_${t}`, [[1, V.fed(t)], ...brackets.map(([, rate], b) => [-rate, V.x(b, t)] as const), ...neg(ltcgTax)], '=', 0);
@@ -522,10 +538,10 @@ function addSocialSecurity(lp: LpBuilder, t: number, y: YearConstants, piUb: num
 
 /** LTCG bands 0 / 15 / 20%. Room in a band is max(0, top·IF − O) with O = taxable ordinary income;
  *  the max needs a binary (band closed when O passes its top), skipped where O cannot reach it. */
-function addLtcg(lp: LpBuilder, t: number, y: YearConstants, b0: YearBounds, fill: Terms, gainTerms: Terms): Terms {
+function addLtcg(lp: LpBuilder, t: number, y: YearConstants, b0: YearBounds, fill: Terms, gainTerms: Terms, ug: string): Terms {
   const bands = ltcgBrackets(y.fs);
   const ltNames = bands.map((_, b) => lp.addVar(V.lt(b, t)));
-  lp.addRow(`ltcg_${t}`, [...ltNames.map((n) => [1, n] as const), ...neg(gainTerms)], '=', 0);
+  lp.addRow(`ltcg_${t}`, [...ltNames.map((n) => [1, n] as const), [1, ug], ...neg(gainTerms)], '=', 0);
   // Cumulative room: l_0 + … + l_b ≤ max(0, top_b·IF − O) for every band with a finite top.
   bands.forEach(([top], b) => {
     if (top === Infinity) return;
@@ -548,10 +564,10 @@ function addLtcg(lp: LpBuilder, t: number, y: YearConstants, b0: YearBounds, fil
  *  absorbed is u ≤ stdD + sb. A bigger deduction never costs tax, so sb sits at its upper bound
  *  whenever it matters; the outer max(0, ·) is the non-convex part: binary z = 1 once MAGI passes
  *  the full phase-out point (sb = 0), only where MAGI can reach it. */
-function addSeniorBonus(lp: LpBuilder, t: number, y: YearConstants, magiUb: number, magi: Terms): void {
+function addSeniorBonus(lp: LpBuilder, t: number, y: YearConstants, magiUb: number, magi: Terms, deduction: Terms): void {
   const thr = y.fs === 'MFJ' ? SENIOR_BONUS_PHASEOUT_START_MFJ : SENIOR_BONUS_PHASEOUT_START_SINGLE;
   const sb = lp.addVar(V.sb(t), 0, y.sbBase);
-  lp.addRow(`sbu_${t}`, [[1, V.u(t)], [-1, sb]], '<=', y.stdD);
+  lp.addRow(`sbu_${t}`, [...deduction, [-1, sb]], '<=', y.stdD);
   if (magiUb <= thr) { lp.fix(sb, y.sbBase); return; }
   const scaled: Terms = magi.map(([c, v]) => [y.sbRate * c, v] as const);
   const out = thr + y.sbBase / y.sbRate;
