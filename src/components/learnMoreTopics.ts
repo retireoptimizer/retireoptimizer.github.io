@@ -62,52 +62,6 @@ export const MC_SIMULATE_HELP: HelpTopic = {
   ],
 };
 
-export const MC_OPTIMIZE_HELP: HelpTopic = {
-  eyebrow: 'Learn more',
-  title: 'What the optimizer does',
-  sections: [
-    {
-      heading: 'What it is deciding for you',
-      paras: [
-        'Your plan makes two choices that you can tune. The first is which accounts you take money out of, and in what order. The second is how much you move from your traditional accounts into your Roth each year.',
-        'Both choices change the taxes you pay over your lifetime, and your tax bill changes how long your money lasts.',
-        'The optimizer searches through a very large number of combinations of those two choices. It keeps the combination that holds up best across all the market futures from your simulation.',
-      ],
-    },
-    {
-      heading: 'How it weighs a bad run of markets',
-      paras: [
-        'The optimizer scores a candidate strategy by running it through 32 simulated market histories. Half the score comes from the average across all of them, and half from the worst quarter alone.',
-        'That second half is what makes it a robustness run. A strategy that does well on average and falls apart in the worst quarter scores badly.',
-      ],
-    },
-    {
-      heading: 'Why it sometimes finds nothing',
-      paras: [
-        'Withdrawal order and Roth conversions are tax levers. They change what you keep, and on many plans they change it by a few percent. Whether your money lasts is driven far more by your spending, your retirement age, and your stock and bond mix.',
-        'So on a lot of plans the tuned strategy scores the same as the one you already have. When that happens this page says so and offers you nothing to apply, rather than dressing up a rounding error as an improvement.',
-        'A result only counts as an improvement here when it beats your current strategy by more than a full percentage point, which is the simulation\u2019s own margin of error at 5,000 trials.',
-      ],
-    },
-    {
-      heading: 'Why it waits for a simulation',
-      paras: [
-        'The optimizer scores every candidate strategy against the exact same set of market futures your last simulation used. That keeps the before and after comparison fair.',
-        'This is why it stays locked until you have run a simulation, and why changing a setting asks you to run the simulation once more.',
-      ],
-    },
-    {
-      heading: 'Applying the result',
-      paras: [
-        'The search takes about 20 seconds. When it finishes, a strip inside the Optimize section shows the outcome.',
-        'A green strip means the tuned strategy beats your current one by more than a full percentage point. A gold bar appears at the bottom of the panel with two choices: Apply to Plan (saves the new strategy permanently, replacing your current withdrawal order and Roth conversions) or Discard (clears the preview and leaves your plan exactly as it was).',
-        'A grey strip means the improvement was smaller than one percentage point, which is the margin of error for 5,000 trials. Nothing is offered to apply.',
-        'Once applied, the Dashboard labels the plan "Monte Carlo tuned" so you can always see where the saved strategy came from.',
-      ],
-    },
-  ],
-};
-
 export const QCD_HELP: HelpTopic = {
   eyebrow: 'Learn more',
   title: 'Giving from your IRA (QCDs)',

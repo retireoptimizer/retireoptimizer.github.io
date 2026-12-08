@@ -18,7 +18,7 @@ export const RELEASES: Release[] = [
   {
     version: '2.4.0',
     date: '2026-12-03',
-    summary: 'A new optimizer finds better plans, every goal now avoids early-withdrawal penalties before 59½, and you can lock an expense’s amount.',
+    summary: 'A new optimizer finds better plans, every goal now avoids early-withdrawal penalties before 59½, and you can lock an expense’s amount. Monte Carlo’s Optimize for Robustness step is gone.',
     changes: [
       {
         kind: 'feature',
@@ -44,6 +44,16 @@ export const RELEASES: Release[] = [
         text: 'The new lock button on an expense row keeps that amount fixed when Max Spending or the spending slider scales your spending (inflation still applies). Example: gifts held at the annual gift-tax exclusion.',
         bullets: [
           'New Projections columns: Realized Gain and Total Outflow. A warning appears when a brokerage account’s cost basis looks wrong.',
+        ],
+      },
+      {
+        kind: 'feature',
+        title: 'Optimize for Robustness removed',
+        text: 'The Monte Carlo page no longer has the "Optimize for Robustness" step. It re-tuned only your withdrawal order and Roth conversions, and those change your taxes, not whether your money lasts. On our full test set of plans it never raised the chance of success by a full percentage point, so it never offered anything to apply, and it took a minute or more to say so. It also ran on the old optimizer, which doesn’t avoid the early-withdrawal penalty.',
+        bullets: [
+          'Run Simulation, the fan chart, the TIPS ladder comparison and the historical sequences work as before.',
+          'To raise your chance of success, change what drives it: your spending, your retirement age, or your stock and bond mix.',
+          'A strategy you already applied from this step stays as it is, and the Dashboard still says where it came from.',
         ],
       },
       {

@@ -6,19 +6,16 @@ import { getEngineWorker } from '../engine/workerClient';
 import MonteCarloFan from '../components/charts/MonteCarloFan';
 import HistoricalCohortChart from '../components/charts/HistoricalCohortChart';
 import StressScenarioModal from '../components/StressScenarioModal';
-import { fmtM, fmtK, fmtPct, fmtPtsWithSign } from '../lib/format';
+import { fmtM, fmtK, fmtPct } from '../lib/format';
 
 import { generateInsights, insightsForSurface } from '../engine/explain';
 import InsightCard from '../components/InsightCard';
 import OptimizerBadge from '../components/OptimizerBadge';
 import { useOptimizerApplied } from '../hooks/useOptimizerApplied';
-import { runOptimizer, commitOptimizerPlan } from '../store/strategyActions';
 import { enginePlan } from '../engine/strategy/savedPlan';
 import { canonicalStringify } from '../engine/strategy/optimizerInput';
-import type { SavedPlan } from '../schemas/savedPlan';
 import LearnMoreModal from '../components/LearnMoreModal';
-import { MC_SIMULATE_HELP, MC_OPTIMIZE_HELP, type HelpTopic } from '../components/learnMoreTopics';
-import { type McPosture } from '../engine/goalLabels';
+import { MC_SIMULATE_HELP, type HelpTopic } from '../components/learnMoreTopics';
 import { planWithoutLadder, resolveTipsLadder } from '../engine/tipsLadder';
 import { loadEquityPct, saveEquityPct } from '../lib/mcPrefs';
 import StalePlanBanner from '../components/StalePlanBanner';
@@ -36,16 +33,6 @@ function riskBandFor(successRate: number): RiskBand {
   if (successRate >= 0.50) return { label: 'Strained', tone: 'warning', body: 'A significant share of trials run out before plan-to age.' };
   return { label: 'At risk', tone: 'danger', body: 'Most adverse trials deplete the portfolio — plan needs adjustment.' };
 }
-
-/** Posture used for the robustness run. Measured on real plans, the three postures produce
- *  strategies that score within a rounding error of each other, so the page no longer asks the
- *  user to choose one. Balanced weighs the worst quarter of markets and the average equally. */
-const ROBUSTNESS_POSTURE: McPosture = 'balanced';
-
-/** Minimum success-rate gain, in percentage points, before the tuned strategy is worth offering.
- *  At 5,000 trials the standard error on a success rate near 85% is about 0.5 points, so anything
- *  under a full point is indistinguishable from sampling noise. */
-const MIN_GAIN_PTS = 1.0;
 
 /** Subtle inline help trigger placed beside a step heading. */
 function LearnMoreLink({ onClick }: { onClick: () => void }) {
@@ -74,17 +61,10 @@ export default function MonteCarlo() {
   const plan = usePlanStore((s) => s.plan);
   const whatIf = useWhatIfStore();
   const pendingPlan = useOptimizerStore((s) => s.pendingPlan);
-  const robustnessPlan = useOptimizerStore((s) => s.robustnessPlan);
-  const setRobustnessPlan = useOptimizerStore((s) => s.setRobustnessPlan);
-  const robustnessComparison = useOptimizerStore((s) => s.robustnessComparison);
-  const setRobustnessComparison = useOptimizerStore((s) => s.setRobustnessComparison);
-  const setOptimizerResult = useOptimizerStore((s) => s.setResult);
   const mcResult = useOptimizerStore((s) => s.mcResult);
   const setMcResult = useOptimizerStore((s) => s.setMcResult);
   const mcHistoricalResult = useOptimizerStore((s) => s.mcHistoricalResult);
   const setMcHistoricalResult = useOptimizerStore((s) => s.setMcHistoricalResult);
-  const mcRobustOutcome = useOptimizerStore((s) => s.mcRobustOutcome);
-  const setMcRobustOutcome = useOptimizerStore((s) => s.setMcRobustOutcome);
   const mcTrials = useOptimizerStore((s) => s.mcTrials);
   const setMcTrials = useOptimizerStore((s) => s.setMcTrials);
   const mcDirty = useOptimizerStore((s) => s.mcDirty);
@@ -96,8 +76,6 @@ export default function MonteCarlo() {
   const optimizerAppliedState = useOptimizerApplied();
 
   // Unified analysed plan: what-if overrides applied on top of any pending optimizer plan.
-  // optimizeForRobustness uses mcBase (not robustnessPlan ?? mcBase) so re-optimizing on a
-  // preview doesn't compound, and applyResultToPlan gets an unscaled base for max-sustainable-spending.
   const mcBase = useMemo(
     () => applyWhatIf(pendingPlan ?? plan, whatIf),
     [pendingPlan, plan, whatIf],
@@ -114,24 +92,14 @@ export default function MonteCarlo() {
   const setResult = setMcResult;
   const historicalResult = mcHistoricalResult;
   const setHistoricalResult = setMcHistoricalResult;
-  const robustOutcome = mcRobustOutcome;
-  const setRobustOutcome = setMcRobustOutcome;
   const dirty = mcDirty;
   const setDirty = setMcDirty;
-  // The Apply bar requires both a preview plan and a result that earned it. The second clause
-  // keeps a stale preview from outliving the run that produced it.
-  const isRobustnessOptimized = !!robustnessPlan && (robustOutcome === null || robustOutcome.worthIt);
   const [running, setRunning] = useState(false);
   const [selectedScenario, setSelectedScenario] = useState<number | null>(null);
   const [detailScenario, setDetailScenario] = useState<number | null>(null);
-  const [optimizingRobust, setOptimizingRobust] = useState(false);
-  const [robustProgress, setRobustProgress] = useState<{ frac: number; msg?: string }>({ frac: 0 });
   const [runningHistorical, setRunningHistorical] = useState(false);
   // Fixed seed — deterministic results across re-runs.
   const seed = 42;
-  // Holds the posture that was applied, so the confirmation keeps naming the right one even if
-  // the user changes the posture picker afterwards. null = no confirmation showing.
-  const [applySuccess, setApplySuccess] = useState<'floor' | 'balanced' | 'growth' | null>(null);
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
 
   // Track the plan fingerprint. On mount: if results exist but the stored key differs from the
@@ -157,11 +125,9 @@ export default function MonteCarlo() {
   const run = async () => {
     setRunning(true);
     setDirty(false);
-    setRobustnessComparison(null);
-    setApplySuccess(null);
     try {
       const worker = getEngineWorker();
-      const mc = await worker.monteCarlo(enginePlan(robustnessPlan ?? mcBase), { trials, model: 'historical', equityPct: equityPct / 100, seed });
+      const mc = await worker.monteCarlo(mcFlat, { trials, model: 'historical', equityPct: equityPct / 100, seed });
       setResult(mc);
       setMcPlanKey(planKey);
     } finally {
@@ -174,7 +140,7 @@ export default function MonteCarlo() {
   const [ladderCompare, setLadderCompare] = useState<{ for: NonNullable<typeof result>; without: NonNullable<typeof result> } | null>(null);
   const [comparingLadder, setComparingLadder] = useState(false);
   const [compareFailed, setCompareFailed] = useState(false);
-  const ladderFree = useMemo(() => planWithoutLadder(enginePlan(robustnessPlan ?? mcBase), new Date().getFullYear()), [robustnessPlan, mcBase]);
+  const ladderFree = useMemo(() => planWithoutLadder(mcFlat, new Date().getFullYear()), [mcFlat]);
   const compareLadder = async () => {
     if (!result || !ladderFree) return;
     setComparingLadder(true);
@@ -194,87 +160,11 @@ export default function MonteCarlo() {
     setRunningHistorical(true);
     try {
       const worker = getEngineWorker();
-      const sweep = await worker.historicalSweep(enginePlan(robustnessPlan ?? mcBase), { equityPct: equityPct / 100 });
+      const sweep = await worker.historicalSweep(mcFlat, { equityPct: equityPct / 100 });
       setHistoricalResult(sweep);
     } finally {
       setRunningHistorical(false);
     }
-  };
-
-  const optimizeForRobustness = async () => {
-    setOptimizingRobust(true);
-    setRobustProgress({ frac: 0 });
-    setRobustOutcome(null);
-    setApplySuccess(null);
-    try {
-      const worker = getEngineWorker();
-      // Use mcBase as the base — never a previous preview, to avoid compounding.
-      const goal = mcBase.strategy.result?.goal ?? mcBase.strategy.optimizer.goal;
-      const mcOpts = { trials, model: 'historical' as const, equityPct: equityPct / 100, seed };
-      const before = await worker.monteCarlo(mcFlat, mcOpts);
-      const { result: optResult, plan: basePlan } = await runOptimizer({
-        plan: mcBase, goal,
-        mc: { equityPct: equityPct / 100, mcPosture: ROBUSTNESS_POSTURE, mcSeed: seed },
-        onProgress: (frac, msg) => setRobustProgress({ frac, msg }),
-      });
-      // Out-of-sample score: the search used 32 bootstrap paths, so its own numbers are optimistic.
-      const after = await worker.monteCarlo(enginePlan(basePlan), mcOpts);
-      const gainPts = (after.successRate - before.successRate) * 100;
-      const worthIt = gainPts >= MIN_GAIN_PTS;
-      const plan: SavedPlan = {
-        ...basePlan,
-        strategy: {
-          ...basePlan.strategy,
-          result: {
-            ...basePlan.strategy.result!,
-            // Provenance, so the Dashboard can tell this apart from a goal-optimizer run.
-            optimizedBy: 'monte-carlo',
-            mcTuning: {
-              posture: ROBUSTNESS_POSTURE,
-              before: before.successRate,
-              after: after.successRate,
-              trials,
-              equityPct: equityPct / 100,
-            },
-          },
-        },
-      };
-      setRobustOutcome({ plan, optResult, before, after, gainPts, worthIt });
-      // Only a gain worth acting on becomes a preview. A wash leaves the charts on today's plan,
-      // so the page never implies a change the numbers do not support.
-      if (worthIt) {
-        setRobustnessPlan(plan);
-        setResult(after);
-        setOptimizerResult(optResult);
-        setRobustnessComparison({ before: before.successRate, after: after.successRate, trials, equityPct: equityPct / 100, seed });
-      } else {
-        // Clear any preview a previous run left behind. Without this the Apply bar would linger
-        // next to a "No meaningful gain" strip, offering a strategy this run did not endorse.
-        setRobustnessPlan(null);
-        setRobustnessComparison(null);
-        setResult(before);
-      }
-    } finally {
-      setOptimizingRobust(false);
-    }
-  };
-
-  const handleApply = () => {
-    if (!robustnessPlan) return;
-    commitOptimizerPlan(robustnessPlan);
-    // The shown results were simulated on this plan, so they stay current after it is saved.
-    setMcPlanKey(canonicalStringify(enginePlan(robustnessPlan)));
-    setRobustnessPlan(null);
-    setRobustnessComparison(null);
-    setApplySuccess(robustnessPlan.strategy.result?.mcTuning?.posture ?? ROBUSTNESS_POSTURE);
-    setRobustOutcome(null);
-  };
-
-  const handleDiscard = () => {
-    setRobustnessPlan(null);
-    setRobustnessComparison(null);
-    setResult(null);
-    setRobustOutcome(null);
   };
 
   const mixLabel = `${equityPct}/${100 - equityPct}`;
@@ -304,203 +194,54 @@ export default function MonteCarlo() {
 
         <div className="panel" style={{ marginBottom: 16 }}>
           <div className="panel-body" style={{ padding: 0 }}>
-            {/* Two-step workflow in one container: Simulate → Optimize. */}
-            <div style={{ display: 'flex', alignItems: 'stretch' }}>
+            <div style={{ padding: '12px 18px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.6px', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Simulate</span>
+                <LearnMoreLink onClick={() => setHelpTopic(MC_SIMULATE_HELP)} />
+              </div>
 
-              {/* ── Step 1 · Simulate ── */}
-              <div style={{ flex: '0 0 42%', padding: '12px 18px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10 }}>
-                  <span style={{
-                    width: 18, height: 18, borderRadius: '50%', background: 'var(--gold)', color: '#000',
-                    fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                  }}>1</span>
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.6px', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Simulate</span>
-                  <LearnMoreLink onClick={() => setHelpTopic(MC_SIMULATE_HELP)} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <label style={{ fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Equity %</label>
+                  <input
+                    type="number"
+                    value={equityPct}
+                    min={0} max={100} step={5}
+                    onChange={(e) => { const v = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0)); setEquityPct(v); saveEquityPct(v); setDirty(true); }}
+                    style={{ width: 60 }}
+                  />
                 </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <label style={{ fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Equity %</label>
-                    <input
-                      type="number"
-                      value={equityPct}
-                      min={0} max={100} step={5}
-                      onChange={(e) => { const v = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0)); setEquityPct(v); saveEquityPct(v); setDirty(true); setRobustnessComparison(null); }}
-                      style={{ width: 60 }}
-                    />
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <label style={{ fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Bond %</label>
-                    <input type="text" value={`${100 - equityPct}`} readOnly style={{ width: 60, background: 'var(--surface-2)', color: 'var(--text-muted)' }} />
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <label style={{ fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Trials</label>
-                    <input
-                      type="number"
-                      value={trials}
-                      min={50} max={20000} step={50}
-                      onChange={(e) => { setTrials(Math.min(20000, parseInt(e.target.value, 10) || 5000)); setDirty(true); setRobustnessComparison(null); }}
-                      style={{ width: 72 }}
-                    />
-                  </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <label style={{ fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Bond %</label>
+                  <input type="text" value={`${100 - equityPct}`} readOnly style={{ width: 60, background: 'var(--surface-2)', color: 'var(--text-muted)' }} />
                 </div>
-
-                {resolveTipsLadder(mcFlat.portfolio, new Date().getFullYear()) !== null && (
-                  <div className="plan-warning info" style={{ marginBottom: 12 }}>
-                    Your TIPS ladder pays the same real amounts in every market scenario, so the years it funds don't depend on returns. That is where its value shows up here. Because it stands in for bonds, consider raising Equity % for the rest of your portfolio.
-                  </div>
-                )}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  <button className="btn btn-gold" onClick={run} disabled={running || optimizingRobust}>
-                    {running ? 'Running…' : '▶ Run Simulation'}
-                  </button>
-                  {whatIf.active && (
-                    <span className="badge badge-warning" style={{ whiteSpace: 'nowrap' }}>What-if overrides active</span>
-                  )}
-                  <OptimizerBadge state={optimizerAppliedState} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <label style={{ fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Trials</label>
+                  <input
+                    type="number"
+                    value={trials}
+                    min={50} max={20000} step={50}
+                    onChange={(e) => { setTrials(Math.min(20000, parseInt(e.target.value, 10) || 5000)); setDirty(true); }}
+                    style={{ width: 72 }}
+                  />
                 </div>
               </div>
 
-              {/* ── Connector ── */}
-              <div style={{ flex: '0 0 26px', display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
-                <div style={{ width: 1, flex: 1, background: 'var(--border)' }} />
-                <span style={{
-                  fontSize: 12, color: result && !dirty ? 'var(--gold)' : 'var(--text-muted)',
-                  background: 'var(--surface-1)', lineHeight: 1, padding: '3px 0',
-                }}>▶</span>
-                <div style={{ width: 1, flex: 1, background: 'var(--border)' }} />
-              </div>
-
-              {/* ── Step 2 · Optimize ── */}
-              <div style={{
-                flex: 1, padding: '12px 18px',
-                background: result && !dirty ? 'rgba(212,175,55,0.045)' : 'rgba(13,27,46,0.03)',
-                opacity: result && !dirty ? 1 : 0.65,
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10 }}>
-                  <span style={{
-                    width: 18, height: 18, borderRadius: '50%', flexShrink: 0,
-                    background: result && !dirty ? 'var(--gold)' : 'var(--text-muted)',
-                    color: result && !dirty ? '#000' : 'var(--surface-1)',
-                    fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>2</span>
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.6px', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
-                    Optimize the strategy
-                  </span>
-                  <LearnMoreLink onClick={() => setHelpTopic(MC_OPTIMIZE_HELP)} />
-                  {!result && <span style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic' }}>(run a simulation first)</span>}
-                  {result && dirty && <span style={{ fontSize: 11, color: 'var(--warning)' }}>(inputs changed, re-run first)</span>}
+              {resolveTipsLadder(mcFlat.portfolio, new Date().getFullYear()) !== null && (
+                <div className="plan-warning info" style={{ marginBottom: 12 }}>
+                  Your TIPS ladder pays the same real amounts in every market scenario, so the years it funds don't depend on returns. That is where its value shows up here. Because it stands in for bonds, consider raising Equity % for the rest of your portfolio.
                 </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                  <button
-                    className={result && !dirty ? 'btn btn-gold' : 'btn'}
-                    onClick={optimizeForRobustness}
-                    disabled={running || optimizingRobust || !result || dirty}
-                  >
-                    {optimizingRobust ? 'Optimizing…' : '⚡ Optimize for Robustness'}
-                  </button>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5, maxWidth: 430 }}>
-                    Re-tunes your withdrawal order and Roth conversions against a bad run of markets, then
-                    scores the result on {trials.toLocaleString()} fresh market histories.
-                  </span>
-                </div>
-
-                {/* Outcome strip. A tuned strategy is only offered when it beats today's by more than
-                    the simulation's own margin of error, so a wash reads as a wash. */}
-                {robustOutcome && !optimizingRobust && (
-                  <div style={{
-                    marginTop: 10, padding: '8px 11px', borderRadius: 6, fontSize: 11.5, lineHeight: 1.55,
-                    background: robustOutcome.worthIt ? 'rgba(26,138,90,0.09)' : 'var(--surface-2)',
-                    border: `1px solid ${robustOutcome.worthIt ? 'rgba(26,138,90,0.4)' : 'var(--border)'}`,
-                  }}>
-                    <span style={{ fontWeight: 700, color: robustOutcome.worthIt ? 'var(--success)' : 'var(--text-secondary)' }}>
-                      {robustOutcome.worthIt ? '✓ Found a better strategy' : 'No meaningful gain'}
-                    </span>
-                    <span style={{ color: 'var(--text-muted)' }}>
-                      {'  '}{fmtPct(robustOutcome.before.successRate, 1)} → {fmtPct(robustOutcome.after.successRate, 1)} chance of success
-                      {'  ·  '}typical end balance {fmtM(real ? robustOutcome.before.medianEndBalance : robustOutcome.before.medianEndBalanceNominal)} → {fmtM(real ? robustOutcome.after.medianEndBalance : robustOutcome.after.medianEndBalanceNominal)}
-                    </span>
-                    {!robustOutcome.worthIt && (
-                      <div style={{ color: 'var(--text-muted)', marginTop: 2 }}>
-                        Your withdrawal order and Roth conversions are already doing what they can here. The levers
-                        that move this number are your spending, your retirement age, and your stock and bond mix.
-                      </div>
-                    )}
-                  </div>
+              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <button className="btn btn-gold" onClick={run} disabled={running}>
+                  {running ? 'Running…' : '▶ Run Simulation'}
+                </button>
+                {whatIf.active && (
+                  <span className="badge badge-warning" style={{ whiteSpace: 'nowrap' }}>What-if overrides active</span>
                 )}
+                <OptimizerBadge state={optimizerAppliedState} />
               </div>
             </div>
-
-            {optimizingRobust && (
-              <div style={{ padding: '10px 18px', borderTop: '1px solid var(--border)' }}>
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                  {robustProgress.msg ?? 'Optimizing across historical return sequences…'}
-                </div>
-                <div style={{ background: 'var(--surface-2)', borderRadius: 4, height: 8, overflow: 'hidden' }}>
-                  <div style={{
-                    height: '100%',
-                    width: `${Math.round(Math.min(1, Math.max(0, robustProgress.frac)) * 100)}%`,
-                    background: 'var(--gold)',
-                    transition: 'width 200ms ease',
-                  }} />
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, textAlign: 'right' }}>
-                  {Math.round(Math.min(1, Math.max(0, robustProgress.frac)) * 100)}%
-                </div>
-              </div>
-            )}
-
-            {/* ── Step 3 · Apply / discard the optimized strategy ── */}
-            {isRobustnessOptimized && !optimizingRobust && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '11px 18px', background: 'rgba(212,175,55,0.1)', borderTop: '1px solid rgba(212,175,55,0.4)' }}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 2 }}>
-                    Optimized strategy ready — previewing below
-                    {robustnessComparison && (
-                      <span style={{ marginLeft: 8, fontWeight: 600, color: robustnessComparison.after >= robustnessComparison.before ? 'var(--success)' : 'var(--danger)' }}>
-                        {fmtPct(robustnessComparison.before, 1)} → {fmtPct(robustnessComparison.after, 1)} · {fmtPtsWithSign(robustnessComparison.after - robustnessComparison.before, 1)}
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                    Applying will <strong>overwrite</strong> your current withdrawal ordering and Roth conversion settings across the whole plan.
-                  </div>
-                </div>
-                <button
-                  onClick={handleApply}
-                  disabled={running || optimizingRobust}
-                  style={{ fontSize: 12, fontWeight: 700, background: 'var(--gold)', color: '#000', border: 'none', borderRadius: 6, cursor: 'pointer', padding: '7px 16px', whiteSpace: 'nowrap' }}
-                >
-                  Apply to Plan
-                </button>
-                <button
-                  onClick={handleDiscard}
-                  disabled={running || optimizingRobust}
-                  style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '3px 6px', textDecoration: 'underline' }}
-                >
-                  Discard
-                </button>
-              </div>
-            )}
-
-            {applySuccess && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px', background: 'rgba(26,138,90,0.1)', borderTop: '1px solid rgba(26,138,90,0.4)', fontSize: 12 }}>
-                <div style={{ flex: 1, lineHeight: 1.5 }}>
-                  <span style={{ fontWeight: 700, color: 'var(--success)' }}>✓ Applied to your plan</span>
-                  <span style={{ color: 'var(--text-muted)' }}>
-                    {' '}Your withdrawal ordering and Roth conversion settings were replaced with the tuned strategy from this page and saved.
-                    The Dashboard and Projections pages now show it, and the Dashboard badge reads &ldquo;Monte Carlo tuned&rdquo; so you can tell it apart from a goal optimizer run.
-                  </span>
-                </div>
-                <button
-                  onClick={() => setApplySuccess(null)}
-                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 12 }}
-                >
-                  ✕
-                </button>
-              </div>
-            )}
 
             <div style={{ padding: '8px 18px 10px', borderTop: '1px solid var(--border)', fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}>
               Results here usually look better than the Dashboard's Fully Funded check, which grows your money at one cautious fixed return every year. This page replays real market history from 1928 to 2023 at your {mixLabel} stock and bond mix.{' '}
@@ -520,10 +261,7 @@ export default function MonteCarlo() {
                 ? (
                   <>
                     {samplingRange && <span>±{samplingRange} pts sampling range · </span>}
-                    {robustnessComparison
-                      ? <span style={{ color: robustnessComparison.after >= robustnessComparison.before ? 'var(--success)' : 'var(--danger)' }}>{fmtPct(robustnessComparison.before, 1)} → {fmtPct(robustnessComparison.after, 1)} · {fmtPtsWithSign(robustnessComparison.after - robustnessComparison.before, 1)}</span>
-                      : <span>{result.trials} trials · {Math.round(result.equityPct * 100)}/{100 - Math.round(result.equityPct * 100)}</span>
-                    }
+                    <span>{result.trials} trials · {Math.round(result.equityPct * 100)}/{100 - Math.round(result.equityPct * 100)}</span>
                   </>
                 )
                 : 'Configure inputs and run'
@@ -553,7 +291,7 @@ export default function MonteCarlo() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>With vs without your TIPS ladder</span>
                 {ladderCompare?.for !== result && (
-                  <button className="btn" onClick={compareLadder} disabled={comparingLadder || running || optimizingRobust}>
+                  <button className="btn" onClick={compareLadder} disabled={comparingLadder || running}>
                     {comparingLadder ? 'Running…' : 'Compare'}
                   </button>
                 )}
@@ -693,7 +431,7 @@ export default function MonteCarlo() {
                 The historical success rate is the share of full-coverage cohorts that did not run out of money.
                 More conservative than bootstrap for long retirements; red lines on the chart are the cohorts that failed.
               </div>
-              <button className="btn btn-gold" onClick={runHistorical} disabled={runningHistorical || running || optimizingRobust}>
+              <button className="btn btn-gold" onClick={runHistorical} disabled={runningHistorical || running}>
                 {runningHistorical ? 'Running…' : '▶ Run Historical Sequences'}
               </button>
             </div>
