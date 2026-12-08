@@ -667,7 +667,7 @@ pass/fail, notes. Release candidate proceeds only when every row passes or has a
 |---|---|
 | RC1 | On `optimizer-v2`: v2 default behind the switch, v1 selectable with `?optimizer=v1`. Full scorecard + UAT sign-off attached. E2E pass |
 | Release N | Pre-merge check on `optimizer-v2` (`tsc -b --force`, `lint`, `test:fast`, `test:opt:engines`, `test:e2e`, full scorecard), then local merge into `main` — no PR. v2 default. Release notes: re-optimizing gives a better result; saved results stay valid (D1); explanation fixes. `OptimizeResult.engine` recorded for support |
-| Release N+1 | Delete v1 (`optimizer.ts` search code, `nelderMead*` if unused elsewhere, competitor tests), drop `test:opt:engines`, keep the scorecard-core ratchet; v1's MC-aware path stays until an MC refine exists (D13, amended 2026-11-28) |
+| Release N+1 | Delete v1 (`optimizer.ts` search code, `nelderMead*` if unused elsewhere, competitor tests), drop `test:opt:engines`, keep the scorecard-core ratchet; delete the MC-aware path with it, so all of v1 goes (D13 superseded 2026-12-07, §0.7) |
 
 Rollback: flip `DEFAULT_ENGINE` back to `v1` (one-line change) while v1 exists.
 
