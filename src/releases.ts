@@ -25,7 +25,7 @@ export const RELEASES: Release[] = [
         title: 'A better optimizer',
         text: 'Re-optimizing now finds a better plan. "Optimize for me" uses a new search engine. On our test set it matches or beats the old optimizer on almost every goal and plan, with every result passing the same safety checks.',
         bullets: [
-          'Your saved results stay as they are. A plan you optimized before this release isn’t marked out of date and shows the same numbers until you press Optimize again.',
+          'Your saved results stay as they are. A plan you optimized before this release isn’t marked out of date and keeps its strategy until you press Optimize again. Its projected numbers can still change where the tax corrections below apply.',
         ],
       },
       {
