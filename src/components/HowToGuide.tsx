@@ -488,6 +488,23 @@ export function GuideContent() {
         gifts in cash.
       </Tip>
       <P>
+        <strong>Lock an amount.</strong> The padlock next to a row&apos;s amount keeps that amount
+        fixed when the app sets your total spending: the <strong>Max Sustainable Spending</strong>{' '}
+        goal and the What-If Bar&apos;s <strong>Spending</strong> slider. Those adjust only the
+        unlocked rows to reach the new total; locked rows keep their amounts. Inflation
+        still applies to a locked row, and nothing else treats it differently. Click the padlock again
+        to unlock. A gold, filled padlock means the row is locked.
+      </P>
+      <FieldTable rows={[
+        ["Unlocked (default)", "Scaled up or down with the rest of your spending when Max Spending or the Spending slider sets a new total.", "Food, travel, entertainment"],
+        ["Locked", "Keeps its amount. Only the unlocked rows are adjusted to reach the new total.", "Gifts at the annual gift-tax exclusion, a fixed mortgage payment, a pledged donation"],
+      ]} />
+      <Tip>
+        When rows are locked, the Max Spending goal card shows how many rows it adjusts and the locked
+        total, and the Spending slider&apos;s label shows the locked total. If every row is locked,
+        Max Spending has nothing to adjust and can&apos;t be selected until you unlock one.
+      </Tip>
+      <P>
         This lets you model things like a mortgage that ends at age 72 with 0% inflation, or
         travel spending that tapers off in your late 70s, or healthcare that inflates faster than
         the rest of your budget.
@@ -788,7 +805,7 @@ export function GuideContent() {
       <H3>What would you like to optimize for?</H3>
       <FieldTable rows={[
         ["Max End Balance", "Finds the plan that leaves the largest portfolio at your Plan Through Age. Good if your priority is leaving a legacy, or if you want the maximum safety cushion.", ""],
-        ["Max Sustainable Spending", "Finds the highest annual spending level your plan can support without running dry. Optionally set a legacy target (after tax) to constrain spending — the optimizer ensures the ending after-tax balance meets your floor. Good for understanding your upper spending limit and planning for heirs.", ""],
+        ["Max Sustainable Spending", "Finds the highest annual spending level your plan can support without running dry. Optionally set a legacy target (after tax) to constrain spending — the optimizer ensures the ending after-tax balance meets your floor. Good for understanding your upper spending limit and planning for heirs. Expense rows you've locked keep their amounts; only the unlocked rows are scaled.", ""],
         ["Earliest Retirement Age", "Solves for the soonest you could retire while keeping the plan fully funded. Good for FIRE planning or exploring what is possible if you save more.", ""],
       ]} />
       <P>
@@ -979,7 +996,7 @@ export function GuideContent() {
         <li><strong>Retire age slider(s)</strong>: shift your (or your spouse&apos;s) retirement age earlier or later.</li>
         <li><strong>Return rate</strong>: test how the plan holds up if portfolio growth is lower than expected.</li>
         <li><strong>Inflation</strong>: see what happens if prices rise faster than your base assumption.</li>
-        <li><strong>Spending</strong>: scale all your expenses up or down by a percentage to find your spending floor or ceiling.</li>
+        <li><strong>Spending</strong>: scale your expenses up or down by a percentage to find your spending floor or ceiling. Locked expense rows keep their amounts.</li>
       </ul>
       <P>
         When the bar is active, a warning color and "Active" label remind you that what you see

@@ -792,8 +792,12 @@ input[type="range"]::-webkit-slider-thumb:hover {
   animation: rowIn 0.2s ease;
 }
 @keyframes rowIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
-.stream-row.income-row  { grid-template-columns: 0.85fr 0.65fr 0.9fr 0.5fr 1.1fr 0.65fr 1.0fr 0.5fr 0.5fr 28px; }
-.stream-row.expense-row { grid-template-columns: 1.3fr 0.9fr 0.65fr 0.5fr 1.4fr 0.8fr 1.1fr 0.55fr 28px; }
+/* Pixel floors fit each column's widest value: "Household", "Tax-Exempt Income", "At age" + its
+   age box, a six-digit amount (+ padlock), and the CPI ± stepper (fixed 144px). Below the floors the row
+   scrolls sideways in .stream-rows-scroll instead of clipping. */
+.stream-row.income-row  { grid-template-columns: minmax(72px, 1fr) minmax(96px, 0.9fr) minmax(150px, 1fr) 48px minmax(114px, 0.9fr) minmax(84px, 0.8fr) 144px 52px 52px 28px; }
+.stream-row.expense-row { grid-template-columns: minmax(90px, 1.2fr) minmax(90px, 0.8fr) minmax(92px, 0.85fr) 48px minmax(114px, 0.9fr) minmax(110px, 1fr) 144px 54px 28px; }
+.stream-rows-scroll { overflow-x: auto; }
 .stream-row.lumpsum-row { grid-template-columns: 1fr 0.9fr 1.2fr 0.6fr 1.5fr 28px; }
 .stream-row.tips-row { grid-template-columns: 0.7fr 1fr 0.9fr 0.7fr 1fr 0.8fr 28px; }
 .stream-expander-btn {
@@ -821,6 +825,10 @@ input[type="range"]::-webkit-slider-thumb:hover {
 /* Inputs and dropdowns in a stream row share one fixed height so the selects
    line up with the number boxes. */
 .stream-row select, .stream-row input { height: 28px; }
+/* Narrow cells: the app-wide 10px / 20px side padding left "Household" showing as "Hous". */
+.stream-row input[type="text"], .stream-row input[type="number"] { padding-left: 6px; padding-right: 6px; }
+.stream-row select { padding-left: 6px; padding-right: 4px; }
+.stream-row .input-suffix-wrap input { padding-right: 20px; }
 .remove-btn {
   width: 24px;
   height: 24px;
@@ -1372,8 +1380,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
   /* CashFlow stream rows — horizontal scroll container */
   .stream-rows-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .stream-row.income-row { min-width: 860px; }
-  .stream-row.expense-row { min-width: 760px; }
+  .stream-row.income-row { min-width: 900px; }
+  .stream-row.expense-row { min-width: 820px; }
   .stream-row.lumpsum-row { min-width: 600px; }
   .stream-row.tips-row { min-width: 640px; }
 
