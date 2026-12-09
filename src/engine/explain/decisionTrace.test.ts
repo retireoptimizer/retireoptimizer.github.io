@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildDecisionTrace } from './decisionTrace';
+import { buildDecisionTrace, solvedOutcome } from './decisionTrace';
+import { householdPlanThroughAgeA } from '../streamWindow';
 import { planA_simple, planB_largeTradSingle } from '../__golden/plans';
 import { runProjection } from '../projection';
 import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../taxConstants';
@@ -35,5 +36,53 @@ describe('bracket-ceiling counterfactuals use the filing status (F10)', () => {
       'conv-ceil-22': FED_BRACKETS_MFJ[2][0],
       'conv-ceil-24': FED_BRACKETS_MFJ[3][0],
     });
+  });
+});
+
+describe('depleting counterfactuals are ranked by depletion age, not delta', () => {
+  // Spending far above what the plan supports: every row scores 0, so every delta is −chosenScore.
+  const base = planA_simple();
+  const plan: Plan = { ...base, expenseStreams: base.expenseStreams.map((e) => ({ ...e, annualAmount: e.annualAmount * 3 })) };
+  const trace = buildDecisionTrace(plan, heldResult(plan));
+  const applicable = trace.counterfactuals.filter((c) => c.applicable);
+  const depleting = applicable.filter((c) => c.ranOut);
+
+  it('funded rows come first, then depleting rows latest-first', () => {
+    expect(depleting.length).toBeGreaterThan(1);
+    const firstDepleting = applicable.findIndex((c) => c.ranOut);
+    expect(applicable.slice(firstDepleting).every((c) => c.ranOut)).toBe(true);
+    const ages = depleting.map((c) => c.depletionAge ?? -Infinity);
+    expect(ages).toEqual([...ages].sort((a, b) => b - a));
+  });
+
+  it('labels a depleting row with when it runs out and how early', () => {
+    const cf = depleting[0];
+    const early = householdPlanThroughAgeA(plan) - cf.depletionAge!;
+    // Couple: a calendar year, since Person A's age can pass A's own plan-through age.
+    const year = Number(plan.personA.dob.slice(0, 4)) + cf.depletionAge!;
+    expect(plan.personB).toBeDefined();
+    expect(cf.runsOut).toBe(`runs out in ${year} (${early} yr${early === 1 ? '' : 's'} early)`);
+    const funded = applicable.find((c) => !c.ranOut);
+    if (funded) expect(funded.runsOut).toBeUndefined();
+  });
+});
+
+describe('solving goals name the solved answer', () => {
+  const plan = planA_simple();
+  const asGoal = (goal: OptimizeResult['goal']) => ({ ...heldResult(plan), goal }) as OptimizeResult;
+
+  it('Earliest Retire: headline outcome and ledger context cite the retirement age', () => {
+    const age = plan.personA.retirementAge;
+    expect(solvedOutcome(plan, 'min-retirement-age')).toContain(`at ${age}`);
+    expect(buildDecisionTrace(plan, asGoal('min-retirement-age')).context).toContain(`retiring at ${age}`);
+  });
+
+  it('Max Spending: cites the solved spend', () => {
+    expect(buildDecisionTrace(plan, asGoal('max-sustainable-spending')).context).toMatch(/solved spending of \$[\d,]+\/yr/);
+  });
+
+  it('Max End: no outcome, no context', () => {
+    expect(solvedOutcome(plan, 'max-end-balance')).toBeNull();
+    expect(buildDecisionTrace(plan, heldResult(plan)).context).toBeNull();
   });
 });

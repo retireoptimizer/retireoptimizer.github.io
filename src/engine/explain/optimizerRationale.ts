@@ -1,6 +1,6 @@
 import type { Plan } from '../../schemas/plan';
 import type { OptimizeResult } from '../optimizer';
-import type { DecisionTrace } from './decisionTrace';
+import { solvedOutcome, type DecisionTrace } from './decisionTrace';
 import { runProjection, type ProjectionRow } from '../projection';
 import { fmtUSD } from '../../lib/format';
 import { rmdStartAgeForDob } from '../rmd';
@@ -252,15 +252,19 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
     headline = 'The optimizer found no benefit to Roth conversions for this plan.';
     if (trace) {
       const runnerUp = trace.counterfactuals.find((c) => c.id === trace.runnerUpId && c.applicable);
-      if (runnerUp && runnerUp.delta < 0) {
-        headline += ` Best alternative was "${runnerUp.label}" — chosen plan wins by ${fmtUSD(Math.abs(runnerUp.delta))}.`;
+      if (runnerUp?.runsOut) {
+        headline += ` Every alternative runs out of money; the closest, "${runnerUp.label}", ${runnerUp.runsOut}.`;
+      } else if (runnerUp && runnerUp.delta < 0) {
+        headline += ` Best alternative was "${runnerUp.label}" — chosen plan ends ${fmtUSD(Math.abs(runnerUp.delta))} higher (tax-adjusted).`;
       }
     }
   } else {
     headline = `Optimizer co-optimized withdrawal sequence and Roth conversions: ${fmtUSD(totalConverted)} converted ${ageRuns(convAges)}`;
     if (trace) {
       const runnerUp = trace.counterfactuals.find((c) => c.id === trace.runnerUpId && c.applicable);
-      if (runnerUp && runnerUp.delta < 0) {
+      if (runnerUp?.runsOut) {
+        headline += `; every alternative runs out of money — the closest, "${runnerUp.label}", ${runnerUp.runsOut}`;
+      } else if (runnerUp && runnerUp.delta < 0) {
         headline += `; beats "${runnerUp.label}" by ${fmtUSD(Math.abs(runnerUp.delta))}`;
       }
     } else if (convBenefit > 1_000) {
@@ -268,6 +272,8 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
     }
     headline += '.';
   }
+  const outcome = solvedOutcome(plan, result.goal);
+  if (outcome) headline = `${outcome} ${headline}`;
 
   return { headline, sections };
 }

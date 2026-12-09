@@ -37,6 +37,14 @@ function DeltaCell({ cf, isRunnerUp, onReoptimize }: {
   onReoptimize?: () => void;
 }) {
   const { delta, reoptimizable } = cf;
+  // A depleting row's delta is −chosenScore for every such row, so show when it runs out instead.
+  if (cf.runsOut) {
+    return (
+      <td style={{ fontSize: 12, textAlign: 'right', padding: '6px 8px', whiteSpace: 'nowrap', color: '#16a34a', fontWeight: isRunnerUp ? 700 : 400 }}>
+        {cf.runsOut}
+      </td>
+    );
+  }
   // Class B = reoptimizable (settings rows — positive deltas expected and permanent)
   // Class A = !reoptimizable (ordering + conv-off — positive delta is an optimizer miss)
   const isClassB = reoptimizable === true;
@@ -319,6 +327,9 @@ export default function OptimizerRationaleModal({ plan, optimizerResult, rationa
         {trace && (
           <div style={{ marginBottom: 20 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--navy)', marginBottom: 2 }}>What it beat</div>
+            {trace.context && (
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, lineHeight: 1.5 }}>{trace.context}</div>
+            )}
             <LedgerTable
               cfs={trace.counterfactuals}
               runnerUpId={trace.runnerUpId}

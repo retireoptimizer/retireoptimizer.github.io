@@ -78,6 +78,15 @@ export const RELEASES: Release[] = [
         title: 'Stale-plan banner',
         text: '"Re-optimize" now uses the goal you picked on Inputs, not the old result’s goal.',
       },
+      {
+        kind: 'fix',
+        title: 'Optimizer Rationale for Earliest Retirement and Max Spending',
+        text: 'The "What it beat" table no longer shows the same amount on every row.',
+        bullets: [
+          'Alternatives that run out of money now say when, for example "runs out in 2076 (1 yr early)". Before, each showed the same negative amount. They are listed after the alternatives that stay funded, latest first.',
+          'The rationale now opens with the solved answer, such as "Earliest retirement: Alex at 56", and the table says every alternative was tested at that age or spending level.',
+        ],
+      },
     ],
   },
   {
