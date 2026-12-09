@@ -29,6 +29,7 @@ import EngineComparePanel from '../components/strategy/EngineComparePanel';
 import { engineSwitchEnabled } from '../engine/engineOverride';
 import { hasLockedExpense, nothingToScale } from '../engine/fixedExpenses';
 import { AmountLock, MaxSpendLockNote } from '../components/AmountLock';
+import OptimizingLabel from '../components/OptimizingLabel';
 
 const headerStyle: React.CSSProperties = { fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', whiteSpace: 'nowrap' };
 
@@ -1107,7 +1108,7 @@ export default function InputsPage() {
             disabled={building || !canBuild}
             style={{ fontSize: 15, padding: '14px 40px', borderRadius: 10, opacity: (building || !canBuild) ? 0.5 : 1 }}
           >
-            {building ? `Optimizing… ${Math.round(buildProgress * 100)}%` : 'Build Plan →'}
+            {building ? <OptimizingLabel progress={buildProgress} /> : 'Build Plan →'}
           </button>
           <div style={{ fontSize: 12, color: !canBuild ? 'var(--color-danger, #c0392b)' : 'var(--text-muted)' }}>
             {!canBuild

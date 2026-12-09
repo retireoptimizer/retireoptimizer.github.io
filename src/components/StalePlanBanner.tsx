@@ -4,6 +4,7 @@ import { useOptimizerStore } from '../store/useOptimizerStore';
 import { runOptimizer, applyRule } from '../store/strategyActions';
 import { planStatus, savedOptimizerKey } from '../engine/strategy/savedPlan';
 import { GOAL_LABELS } from '../engine/goalLabels';
+import OptimizingLabel from './OptimizingLabel';
 
 /**
  * Non-blocking notice for result pages when the plan's facts, "Optimize for me" settings, or
@@ -71,7 +72,7 @@ export default function StalePlanBanner() {
         {error && <div style={{ color: '#c0392b', marginTop: 4 }}>Re-optimize failed: {error}</div>}
       </div>
       <button className="btn btn-gold" onClick={reoptimize} disabled={running}>
-        {running ? `Optimizing… ${Math.round((progress ?? 0) * 100)}%` : 'Re-optimize'}
+        {running ? <OptimizingLabel progress={progress} /> : 'Re-optimize'}
       </button>
     </div>
   );

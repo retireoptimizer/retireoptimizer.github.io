@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react';
 import type { SavedPlan } from '../schemas/savedPlan';
 import { MANUAL_WINDOW } from '../engine/__testutil__/strategyPlans';
 
@@ -11,7 +11,7 @@ Object.defineProperty(globalThis, 'localStorage', {
   value: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); }, removeItem: (k: string) => { mem.delete(k); }, clear: () => mem.clear() },
 });
 
-const runOptimizer = vi.fn(async () => ({ kind: 'applied' }));
+const runOptimizer = vi.fn<(args?: { onProgress?: (frac: number) => void }) => Promise<{ kind: string }>>(async () => ({ kind: 'applied' }));
 vi.mock('../store/strategyActions', async (importActual) => ({ ...(await importActual<object>()), runOptimizer }));
 vi.mock('./strategy/StrategyCustomizeSheet', () => ({ default: () => null }));
 
@@ -189,6 +189,22 @@ describe('§6.7 StrategyChooser: every control saves to its own slot', () => {
     fireEvent.click(reopt());
     expect(runOptimizer).toHaveBeenCalledWith(expect.objectContaining({ plan: saved() }));
     expect(saved().strategy.optimizer.goal).toBe('min-retirement-age');
+  });
+
+  it('Re-optimize shows the optimizer\'s progress on the button while it runs', async () => {
+    let finish!: () => void;
+    runOptimizer.mockImplementationOnce(async (args) => {
+      args?.onProgress?.(0.42);
+      await new Promise<void>((resolve) => { finish = resolve; });
+      return { kind: 'applied' };
+    });
+    setup('none');
+    tab('optimize');
+    fireEvent.click(reopt());
+    expect(reopt().textContent).toBe('Optimizing… 42%');
+    expect((reopt() as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => finish());
+    expect(reopt().textContent).toBe('↗ Re-optimize');
   });
 });
 

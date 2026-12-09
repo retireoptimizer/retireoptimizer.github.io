@@ -6,6 +6,7 @@ import { fmtM, fmtCompactWithSign, fmtPct, fmtPtsWithSign } from '../lib/format'
 import WhatIfBar from '../components/WhatIfBar';
 import ScenarioCompare from '../components/ScenarioCompare';
 import StrategyChooser from '../components/StrategyChooser';
+import OptimizingLabel from '../components/OptimizingLabel';
 import type { Scenario } from '../engine/scenario';
 import { depletionAge, initialWithdrawalRate } from '../engine/projection';
 import PortfolioTrajectory from '../components/charts/PortfolioTrajectory';
@@ -36,7 +37,8 @@ export default function Dashboard() {
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
   const [rationaleOpen, setRationaleOpen] = useState(false);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
-  const [reoptimizing, setReoptimizing] = useState(false);
+  const [reoptProgress, setReoptProgress] = useState<number | null>(null);
+  const reoptimizing = reoptProgress !== null;
   const sessionResult = useOptimizerStore((s) => s.result);
   // After a reload (or a discard) only the stored result is left; rebuild it so the rationale link stays.
   const restoredResult = useMemo(() => (sessionResult ? null : restoredOptimizeResult(plan)), [sessionResult, plan]);
@@ -130,13 +132,13 @@ export default function Dashboard() {
   const handleReoptimize = useCallback(async (patch: Partial<Plan>) => {
     if (!optimizerResult || reoptimizing) return;
     setRationaleOpen(false);
-    setReoptimizing(true);
+    setReoptProgress(0);
     try {
-      await runOptimizer({ plan, goal: optimizerResult.goal, patch: optimizerPatchFromFlat(patch) });
+      await runOptimizer({ plan, goal: optimizerResult.goal, patch: optimizerPatchFromFlat(patch), onProgress: (frac) => setReoptProgress(frac) });
     } catch (err) {
       console.error('[Dashboard] re-optimize failed:', err);
     } finally {
-      setReoptimizing(false);
+      setReoptProgress(null);
     }
   }, [optimizerResult, reoptimizing, plan]);
 
@@ -217,7 +219,7 @@ export default function Dashboard() {
                 disabled={reoptimizing}
                 style={{ fontSize: 11, padding: 0, background: 'transparent', border: 'none', color: reoptimizing ? 'var(--text-muted)' : 'var(--gold)', cursor: reoptimizing ? 'default' : 'pointer', fontFamily: 'inherit', textAlign: 'left', textDecoration: 'underline', fontWeight: 600 }}
               >
-                {reoptimizing ? 're-optimizing…' : 'explain optimization rationale →'}
+                {reoptimizing ? <OptimizingLabel progress={reoptProgress} text="re-optimizing…" /> : 'explain optimization rationale →'}
               </button>
             )}
           </div>

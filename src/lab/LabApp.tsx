@@ -8,6 +8,7 @@ import { Timeline } from './Timeline';
 import { Inspector } from './Inspector';
 import { Household, Accounts, Assumptions } from './Sections';
 import { usePlanChecks, type Selection } from './model';
+import OptimizingLabel from '../components/OptimizingLabel';
 import './lab.css';
 
 type Look = 'terminal' | 'swiss' | 'soft';
@@ -111,7 +112,7 @@ function StatusChip() {
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setProgress(null); }
   };
-  if (progress !== null) return <span className="lx-chip" data-s="running" aria-live="polite"><span className="dot" />Optimizing… {Math.round(progress * 100)}%</span>;
+  if (progress !== null) return <span className="lx-chip" data-s="running" aria-live="polite"><span className="dot" /><OptimizingLabel progress={progress} /></span>;
   if (error) return <button type="button" className="lx-chip" data-s="stale" onClick={run} title={error}><span className="dot" />Optimizer failed · Retry</button>;
   if (pending) return <a className="lx-chip" data-s="pending" href="#/dashboard"><span className="dot" />Result ready · Review</a>;
   if (manual) return <span className="lx-chip" data-s="manual"><span className="dot" />Your own strategy</span>;
