@@ -114,6 +114,6 @@ export function coreRatchetSuite(part: string, fileUrl: string): void {
       expect(actual.cert.inversions, `certificate inversions grew (pinned ${pin.cert.inversions})`).toBeLessThanOrEqual(pin.cert.inversions + INVERSION_SLACK);
       expect(actual.cert.floorMargin, `certificate floorMargin grew (pinned $${pin.cert.floorMargin})`)
         .toBeLessThanOrEqual(Math.max(pin.cert.floorMargin + slack(pin.cert.floorMargin), 0));
-    }, engineTimeout(120_000));
+    }, engineTimeout(240_000));
   });
 }

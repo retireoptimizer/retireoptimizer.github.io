@@ -32,6 +32,9 @@
  *  once canonicalize's zero-budget normalize has run) and moves may not raise the round-trip volume.
  *  Every other plan never runs it.
  *
+ *  Conversions off ("None"): the "Optimizer decides" search first, its answer shipped when it converts
+ *  nothing (`conversionsOff.ts`); else this search on the plan as is.
+ *
  *  Feasible always means a real projection met the goal, so the returned spend is achievable.
  *  `plan` must already be `optimizerInput(plan)`. */
 import type { Highs } from 'highs';
@@ -45,7 +48,8 @@ import { lockHolds, solve, solveParallel, type ImproveRunner, type SolveOptions,
 import { canonicalize, hasRoundTrip, type CanonicalizeOptions } from '../canonicalize';
 import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { spendPasses, type SpendPassesOptions, type SpendPassesResult } from '../propose/lp/spendPasses';
-import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
+import { conversionsOff, optimizerOwnsConversions, ownedView } from '../../strategy/optimizerInput';
+import { conversionFree } from './conversionsOff';
 import { nothingToScale } from '../../fixedExpenses';
 import { amortizationEstimate, falsiPoint, meetsSpendGoal, policyBoundary, SEARCH_DOWN, SEARCH_UP, spendMargin, spendScale, spendTol } from './spend';
 
@@ -135,9 +139,25 @@ export async function maxSpendParallel(plan: Plan, runner: ImproveRunner, opts: 
   return r.value;
 }
 
+/** Conversions off: the owned search first, shipped when it converts nothing (`conversionsOff.ts`). */
+function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
+  if (!conversionsOff(plan.conversion)) return yield* lockedSteps(plan, opts);
+  const owned = yield* lockedSteps(ownedView(plan), opts);
+  const lockAge = earlyLockAge(plan);
+  const free = owned.feasible
+    ? conversionFree(owned, plan, (p) => meetsSpendGoal(p, owned.legacy) && (!lockHolds(owned.proj, lockAge) || lockHolds(p, lockAge)))
+    : null;
+  if (free) {
+    const achieved = owned.legacy > 0 ? { achievedLegacyTaxAdjReal: free.proj.endTaxAdjustedReal } : {};
+    return { ...free, ...achieved, evaluations: free.evaluations + 1 };
+  }
+  const r = yield* lockedSteps(plan, opts);
+  return { ...r, evaluations: r.evaluations + owned.evaluations };
+}
+
 /** The search under the plan's pre-59½ lock (P7.0); when no level meets the goal without an early
  *  draw, the search again without it, so the best policy ships with the penalty in its score. */
-function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
+function* lockedSteps(plan: Plan, opts: MaxSpendOptions): Steps {
   const lockAge = earlyLockAge(plan);
   const locked = yield* spendSearch(plan, opts, lockAge, false);
   const at = locked.feasible || lockAge == null ? lockAge : undefined;

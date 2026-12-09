@@ -127,7 +127,9 @@ export const CORE_RUNS: Array<[string, UserGoal]> = [
  *  at ~2 min each on v2 in process. Every core run appears in exactly one part (scenarios.test.ts). */
 export const CORE_RATCHET_PARTS: Record<string, string[]> = {
   me1: ['D-owned', 'K-owned'],
-  me2: ['G', 'F-owned', 'R'],
+  me2: ['G', 'F-owned'],
+  // R alone: "None" runs the owned search too (maxEnd.ts), ~2.8 min in process.
+  me3: ['R'],
   mix: ['S', 'Z58', 'P', 'D', 'O-owned', 'Z65', 'B-owned'],
 };
 

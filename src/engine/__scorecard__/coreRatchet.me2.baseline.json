@@ -30,21 +30,5 @@
    "seedSpread": 3709,
    "lpBound": 6140656
   }
- },
- "R · max-end-balance": {
-  "headline": 1940970,
-  "metric": 1940970,
-  "gap": 63,
-  "baseMatches": true,
-  "boundaryFeasible": null,
-  "floorMargin": -61555,
-  "verifierInversions": 9,
-  "cert": {
-   "gapBound": 17,
-   "inversions": 9,
-   "floorMargin": -61555,
-   "seedSpread": 2723,
-   "lpBound": null
-  }
  }
 }

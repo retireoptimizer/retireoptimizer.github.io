@@ -5,6 +5,12 @@ import { FIELD_REGISTRY, type RegistryEntry } from './fieldRegistry';
 /** True when the optimizer searches conversion amounts itself (mode and params are ignored). */
 export const optimizerOwnsConversions = (c: ConversionParams): boolean => c.optimize ?? true;
 
+/** True when the user turned conversions off ("None" in "Optimize for me"). */
+export const conversionsOff = (c: ConversionParams): boolean => !optimizerOwnsConversions(c) && c.mode === 'off';
+
+/** The plan as "Optimizer decides" sees it: conversions owned, their settings reset. */
+export const ownedView = (plan: Plan): Plan => optimizerInput({ ...plan, conversion: { ...plan.conversion, optimize: true } });
+
 /** Drops zero entries: the engine treats 0 and a missing age the same. */
 function nonZeroSchedule(s: Record<string, number> | undefined): Record<string, number> {
   return Object.fromEntries(Object.entries(s ?? {}).filter(([, v]) => v !== 0));

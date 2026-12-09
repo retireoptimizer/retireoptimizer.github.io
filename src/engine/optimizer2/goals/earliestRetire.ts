@@ -40,6 +40,9 @@
  *     had touched since; elsewhere the reduced `RETIRE_SOLVE` budgets leave it short of converged.
  *     The re-improve starts from it and only adopts gains, so it never ships less.
  *
+ *  Conversions off ("None"): the "Optimizer decides" search first, its answer shipped when it converts
+ *  nothing (`conversionsOff.ts`); else this search on the plan as is.
+ *
  *  `plan` must already be `optimizerInput(plan)`. */
 import type { Highs } from 'highs';
 import type { Plan } from '../../../schemas/plan';
@@ -47,7 +50,8 @@ import type { BlendWindow } from '../../blendPolicy';
 import { runProjection, type ProjectionResult } from '../../projection';
 import { shiftRetirementAge } from '../../retirementAgeShift';
 import { calendarYearAge } from '../../../lib/ageUtils';
-import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
+import { conversionsOff, optimizerOwnsConversions, ownedView } from '../../strategy/optimizerInput';
+import { conversionFree } from './conversionsOff';
 import { improve } from '../moves/improve';
 import { earlyLockAge } from '../../earlyWithdrawal';
 import { applyLock, seeds } from '../propose/seeds';
@@ -136,7 +140,18 @@ export async function earliestRetireParallel(plan: Plan, runner: ImproveRunner, 
 const reach = (p: ProjectionResult) => (p.ranOut ? -p.lifetimeShortfallReal : p.endTaxAdjustedReal);
 const closer = (a: ProjectionResult, b: ProjectionResult) => (a.ranOut !== b.ranOut ? !a.ranOut : reach(a) > reach(b));
 
+/** Conversions off: the owned search first, shipped when it converts nothing (`conversionsOff.ts`). */
 function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
+  if (!conversionsOff(plan.conversion)) return yield* walkSteps(plan, opts);
+  const owned = yield* walkSteps(ownedView(plan), opts);
+  const lockAge = earlyLockAge(plan);
+  const free = owned.feasible ? conversionFree(owned, plan, (p) => !p.ranOut && lockHolds(p, lockAge)) : null;
+  if (free) return { ...free, evaluations: free.evaluations + 1 };
+  const r = yield* walkSteps(plan, opts);
+  return { ...r, evaluations: r.evaluations + owned.evaluations };
+}
+
+function* walkSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
   const o = { ...EARLIEST_RETIRE_DEFAULTS, ...opts };
   const t0 = performance.now();
   const startAge = plan.personA.retirementAge;

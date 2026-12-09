@@ -35,7 +35,7 @@ import type { Plan } from '../../../schemas/plan';
 import type { BlendWindow } from '../../blendPolicy';
 import type { ProjectionResult } from '../../projection';
 import { CONVERSION_MIN_GAIN } from '../../optimizer';
-import { optimizerInput, optimizerOwnsConversions } from '../../strategy/optimizerInput';
+import { conversionsOff, optimizerOwnsConversions, ownedView } from '../../strategy/optimizerInput';
 import { canonicalize, type CanonicalizeOptions, type CanonicalizeResult } from '../canonicalize';
 import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { improve } from '../moves/improve';
@@ -113,9 +113,6 @@ export async function maxEndParallel(plan: Plan, runner: ImproveRunner, opts: Ma
   return r.value;
 }
 
-/** The user turned conversions off ("None"). */
-const isOff = (plan: Plan): boolean => !optimizerOwnsConversions(plan.conversion) && plan.conversion.mode === 'off';
-
 /** The baseline's plan and options (step 2), without HiGHS and progress; the plan's pre-59½ lock
  *  included, so the speculative solve on a worker is the same request. */
 function baselineRequest(plan: Plan, o: MaxEndOptions & typeof MAX_END_DEFAULTS): { plan: Plan; opts: Omit<SolveOptions, 'highs' | 'onProgress'> } {
@@ -162,8 +159,8 @@ function* maxEndSteps(plan: Plan, opts: MaxEndOptions): Steps {
   // Conversions off by the user's choice: search exactly as "Optimizer decides" does, then ship the
   // baseline. The owned search reaches policies that convert and draw Roth back out, which
   // canonicalize folds into pre-tax draws; split moves alone miss them.
-  const off = isOff(plan);
-  const searchPlan: Plan = off ? optimizerInput({ ...plan, conversion: { ...plan.conversion, optimize: true } }) : plan;
+  const off = conversionsOff(plan.conversion);
+  const searchPlan: Plan = off ? ownedView(plan) : plan;
 
   // 1. Solve, canonicalized now: its form (round-trips folded) seeds the baseline's warm competitor.
   const s = yield { plan: searchPlan, opts: { secondReference: true, ...o.solve, ...highs, ...lock, onProgress: (f) => progress(0.75 * f, off ? 'Optimizing withdrawals…' : 'Optimizing withdrawals and conversions…') } };
