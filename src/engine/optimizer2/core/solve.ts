@@ -273,7 +273,9 @@ function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progre
   if (second) yield { kind: 'spawn', job: { windows: second.windows, opts: { ...passOpts, maxPasses: 1 } } };
   if (o.highs && !reference.ranOut) {
     progress(STAGES[0], 'Solving the tax model…');
-    const r = linearizationPasses(o.highs, plan, { windows: reference.windows, source: 'optimizer' }, passOpts);
+    const r = linearizationPasses(o.highs, plan, { windows: reference.windows, source: 'optimizer' }, {
+      ...passOpts, onProgress: (f) => progress(STAGES[0] + STAGES[1] * f, 'Solving the tax model…'),
+    });
     evaluations += 1 + r.passes.reduce((s, p) => s + p.realizeIters, 0);
     const boundPass = r.passes[r.best.pass > 0 ? r.best.pass - 1 : 0];
     Object.assign(lp, {

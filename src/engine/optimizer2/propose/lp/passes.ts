@@ -33,6 +33,8 @@ export interface PassesOptions {
   /** Earliest Retire (P4.2): the model's pre-tax lock, and every realized policy's pre-lock
    *  pre-tax share moved to Roth (`applyLock`) before the engine scores it. */
   lockAge?: number;
+  /** The fraction of `maxPasses` done, between passes and between each pass's solves (progress only). */
+  onProgress?: (frac: number) => void;
 }
 
 export interface PassRecord {
@@ -129,7 +131,9 @@ export function linearizationPasses(highs: Highs, plan: Plan, reference: BlendPo
   let stop: PassesStop = 'maxPasses';
 
   for (let p = 1; p <= o.maxPasses; p++) {
-    let r = proposeSolve(highs, c, { ...o.propose, model, ...(start ? { start } : {}) });
+    if (p > 1) o.onProgress?.((p - 1) / o.maxPasses);
+    const onSolve = o.onProgress && ((done: number, max: number) => o.onProgress!((p - 1 + done / max) / o.maxPasses));
+    let r = proposeSolve(highs, c, { ...o.propose, model, ...(start ? { start } : {}), ...(onSolve ? { onSolve } : {}) });
     let restarted = false;
     // A warm start from the previous model can sit outside the refreshed one's trust region
     // feasibility; the reference centre (the realized policy, evaluated) is always feasible.

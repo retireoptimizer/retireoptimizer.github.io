@@ -39,6 +39,8 @@ export interface ProposeOptions {
   minGain?: number;
   /** Model options for the free solves (`fixDecisions` is ignored). */
   model?: Omit<ModelOptions, 'fixDecisions'>;
+  /** Called as solve `done + 1` starts, `done` of `maxPasses` finished (progress only). */
+  onSolve?: (done: number, maxPasses: number) => void;
 }
 
 export interface ProposePass { score: number; seconds: number; status: LpStatus; edge: number; free: number }
@@ -61,7 +63,7 @@ export interface ProposeResult {
   frozenKinds: FrozenKind[];
 }
 
-export const PROPOSE_DEFAULTS: Required<Omit<ProposeOptions, 'start' | 'model' | 'maxStallNodes'>> = { width: 2, widths: [1, 2], maxPasses: 3, timeLimitSec: 30, maxNodes: 200, mipRelGap: 1e-4, minGain: 1 };
+export const PROPOSE_DEFAULTS: Required<Omit<ProposeOptions, 'start' | 'model' | 'maxStallNodes' | 'onSolve'>> = { width: 2, widths: [1, 2], maxPasses: 3, timeLimitSec: 30, maxNodes: 200, mipRelGap: 1e-4, minGain: 1 };
 
 /** The centre of pass 1 by default: the reference rows' decisions, fixed and evaluated. */
 export function referenceStart(highs: Highs, c: PlanConstants): { values: Map<string, number>; score: number; seconds: number } {
@@ -95,6 +97,7 @@ export function proposeSolve(highs: Highs, c: PlanConstants, opts: ProposeOption
   const widths = opts.widths?.length ? opts.widths : opts.width !== undefined ? [opts.width] : PROPOSE_DEFAULTS.widths;
   const widthAt = (p: number) => widths[Math.min(p, widths.length - 1)];
   for (let p = 0; p < o.maxPasses; p++) {
+    if (p > 0) opts.onSolve?.(p, o.maxPasses);
     const width = widthAt(p);
     const built = buildModel(c, opts.model);
     frozenKinds = built.frozenKinds;

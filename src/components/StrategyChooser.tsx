@@ -16,7 +16,7 @@ import { GOAL_LABELS as GOAL_SHORT_LABELS } from '../engine/goalLabels';
 import { engineOverride } from '../engine/engineOverride';
 import { nothingToScale } from '../engine/fixedExpenses';
 import { MaxSpendLockNote } from './AmountLock';
-import OptimizingLabel from './OptimizingLabel';
+import OptimizingLabel, { OptimizerStep } from './OptimizingLabel';
 
 const inlineLabelStyle: React.CSSProperties = {
   fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1,
@@ -38,6 +38,7 @@ export default function StrategyChooser() {
 
   const [sheetMode, setSheetMode] = useState<null | 'blend' | 'conversion' | 'chart'>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  const [step, setStep] = useState<string | null>(null);
   const optimizing = progress !== null;
 
   // A pending result (Max Spending / Earliest Retire awaiting Apply) is what the charts show.
@@ -69,8 +70,9 @@ export default function StrategyChooser() {
 
   const runReOptimize = async () => {
     setProgress(0);
+    setStep(null);
     try {
-      await runOptimizer({ plan, onProgress: (frac) => setProgress(frac) });
+      await runOptimizer({ plan, onProgress: (frac, message) => { setProgress(frac); if (message) setStep(message); } });
     } catch (err) {
       console.error('[StrategyChooser] Re-optimize failed:', err);
     } finally {
@@ -203,6 +205,7 @@ export default function StrategyChooser() {
                   {stale && <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--warning)', display: 'inline-block' }} />}
                   {optimizing ? <OptimizingLabel progress={progress} /> : '↗ Re-optimize'}
                 </button>
+                {optimizing && <OptimizerStep message={step} />}
                 {stale && (
                   <div style={{ fontSize: 11, color: 'var(--warning)', fontWeight: 600 }}>Your plan changed. Re-optimize to update the strategy.</div>
                 )}

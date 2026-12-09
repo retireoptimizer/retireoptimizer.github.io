@@ -59,6 +59,7 @@ import { expandPerYear } from '../core/years';
 import { canonicalize, hasRoundTrip, type CanonicalizeOptions } from '../canonicalize';
 import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { better, lockHolds, solve, solveParallel, type ImproveRunner, type SolveCandidate, type SolveOptions, type SolveResult } from '../core/solve';
+import { progressRounds } from '../core/progress';
 
 export interface EarliestRetireOptions {
   /** LP proposer for the final solve; absent: seeds and moves only. */
@@ -143,11 +144,13 @@ const closer = (a: ProjectionResult, b: ProjectionResult) => (a.ranOut !== b.ran
 /** Conversions off: the owned search first, shipped when it converts nothing (`conversionsOff.ts`). */
 function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
   if (!conversionsOff(plan.conversion)) return yield* walkSteps(plan, opts);
-  const owned = yield* walkSteps(ownedView(plan), opts);
+  const progress = progressRounds(opts.onProgress);
+  const owned = yield* walkSteps(ownedView(plan), { ...opts, onProgress: progress.round(0.5) });
   const lockAge = earlyLockAge(plan);
   const free = owned.feasible ? conversionFree(owned, plan, (p) => !p.ranOut && lockHolds(p, lockAge)) : null;
-  if (free) return { ...free, evaluations: free.evaluations + 1 };
-  const r = yield* walkSteps(plan, opts);
+  if (free) { progress.done(); return { ...free, evaluations: free.evaluations + 1 }; }
+  const r = yield* walkSteps(plan, { ...opts, onProgress: progress.round(1) });
+  progress.done();
   return { ...r, evaluations: r.evaluations + owned.evaluations };
 }
 
@@ -156,9 +159,10 @@ function* walkSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
   const t0 = performance.now();
   const startAge = plan.personA.retirementAge;
   const minAge = Math.max(calendarYearAge(plan.personA.dob), MIN_AGE_FLOOR);
-  const total = Math.max(1, startAge - minAge + 1);
   const moves = o.solve?.moves ?? {};
-  const progress = (frac: number, message: string) => o.onProgress?.(frac, message);
+  // Walks and solves alternate an unknown number of times: a walk fills 30% of what is left (by the
+  // ages it covers), a solve 75%.
+  const progress = progressRounds(o.onProgress);
   // Ages are Person A's and the dates of birth fixed, so the lock is the same at every retirement age.
   const lockAge = earlyLockAge(plan);
   const meets = (p: ProjectionResult) => !p.ranOut && lockHolds(p, lockAge);
@@ -213,8 +217,10 @@ function* walkSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
    *  null at the floor. */
   const walk = (from: number, warm: BlendWindow[] | null): number | null => {
     const tw = performance.now();
+    const at = progress.round(0.3);
+    const span = Math.max(1, from - minAge + 1);
     for (let age = from; age >= minAge; age--) {
-      progress(0.6 * ((startAge - age) / total), `Testing retirement at age ${age}…`);
+      at?.((from - age) / span, `Testing retirement at age ${age}…`);
       const p = shiftRetirementAge(plan, age);
       const locked = settle(p, candidates(p, warm, true), prove(p), true);
       if (locked.proof) {
@@ -245,11 +251,12 @@ function* walkSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
   const resettle = (outcome: AgeOutcome) => { ages[ages.length - 1] = { ...ages[ages.length - 1], outcome }; };
 
   const solveAt = function* (age: number): Generator<SolveRequest, SolveResult, SolveResult> {
-    progress(0.6, `Optimizing retirement at age ${age}…`);
+    const at = progress.round(0.75);
+    at?.(0, `Optimizing retirement at age ${age}…`);
     const ts = performance.now();
     const result = yield {
       plan: shiftRetirementAge(plan, age),
-      opts: { ...RETIRE_SOLVE, ...o.solve, ...(o.highs ? { highs: o.highs } : {}), ...(lockAge != null ? { lockAge } : {}), onProgress: (f) => progress(0.6 + 0.4 * f, `Optimizing retirement at age ${age}…`) },
+      opts: { ...RETIRE_SOLVE, ...o.solve, ...(o.highs ? { highs: o.highs } : {}), ...(lockAge != null ? { lockAge } : {}), ...(at ? { onProgress: (f: number) => at(f, `Optimizing retirement at age ${age}…`) } : {}) },
     };
     st.solveSeconds += (performance.now() - ts) / 1000;
     evaluations += result.evaluations;
@@ -292,7 +299,7 @@ function* walkSteps(plan: Plan, opts: EarliestRetireOptions): Steps {
     const k = canonicalize(r.evalPlan, r.windows, lock, o.canonicalize);
     const cert = certify({ plan: r.evalPlan, windows: k.windows, proj: k.proj, ...lock, candidates: solved.candidates, lp }, o.certify);
     evaluations += k.evaluations + cert.evaluations;
-    progress(1, 'Done');
+    progress.done();
     return {
       ...r, windows: k.windows, proj: k.proj, certificate: cert.certificate, minAge, ages, evaluations, lp,
       seconds: { walk: st.walkSeconds, solve: st.solveSeconds, canonicalize: (performance.now() - tc) / 1000, total: (performance.now() - t0) / 1000 },

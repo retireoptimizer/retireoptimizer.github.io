@@ -35,6 +35,8 @@ export interface SpendPassesOptions {
   /** Pre-59½ lock (`SolveOptions.lockAge`): pre-tax held at 0 in the model's fully locked years and
    *  each realized policy's pre-lock pre-tax share moved to Roth (`applyLock`). */
   lockAge?: number;
+  /** The fraction of `maxPasses` done, between passes (progress only). */
+  onProgress?: (frac: number) => void;
 }
 
 export interface SpendCandidate {
@@ -95,6 +97,7 @@ export function spendPasses(
   let policy = reference.policy;
 
   for (let p = 1; p <= o.maxPasses; p++) {
+    if (p > 1) o.onProgress?.((p - 1) / o.maxPasses);
     const plan = scaleTo(s);
     const owns = optimizerOwnsConversions(plan.conversion);
     const proj = runProjection(plan, { policy });

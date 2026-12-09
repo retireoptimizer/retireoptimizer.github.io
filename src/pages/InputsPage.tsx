@@ -29,7 +29,7 @@ import EngineComparePanel from '../components/strategy/EngineComparePanel';
 import { engineSwitchEnabled } from '../engine/engineOverride';
 import { hasLockedExpense, nothingToScale } from '../engine/fixedExpenses';
 import { AmountLock, MaxSpendLockNote } from '../components/AmountLock';
-import OptimizingLabel from '../components/OptimizingLabel';
+import OptimizingLabel, { OptimizerStep } from '../components/OptimizingLabel';
 
 const headerStyle: React.CSSProperties = { fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', whiteSpace: 'nowrap' };
 
@@ -237,6 +237,7 @@ export default function InputsPage() {
   const [convSheetOpen, setConvSheetOpen] = useState(false);
   const [building, setBuilding] = useState(false);
   const [buildProgress, setBuildProgress] = useState(0);
+  const [buildStep, setBuildStep] = useState<string | null>(null);
   const [buildError, setBuildError] = useState<string | null>(null);
 
   const [dobA, setDobA] = useState(plan.personA.dob);
@@ -352,9 +353,10 @@ export default function InputsPage() {
   const onBuildPlan = async () => {
     setBuilding(true);
     setBuildProgress(0);
+    setBuildStep(null);
     setBuildError(null);
     try {
-      await runOptimizer({ plan, onProgress: (frac) => setBuildProgress(frac) });
+      await runOptimizer({ plan, onProgress: (frac, step) => { setBuildProgress(frac); if (step) setBuildStep(step); } });
       window.scrollTo(0, 0);
       navigate('/dashboard');
     } catch (err) {
@@ -1102,6 +1104,7 @@ export default function InputsPage() {
               <div style={{ width: `${Math.round(buildProgress * 100)}%`, height: '100%', background: 'var(--gold)', transition: 'width 200ms ease' }} />
             </div>
           )}
+          {building && <OptimizerStep message={buildStep} />}
           <button
             className="btn btn-gold"
             onClick={onBuildPlan}

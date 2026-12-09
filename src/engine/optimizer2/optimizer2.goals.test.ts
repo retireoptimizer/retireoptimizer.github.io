@@ -362,3 +362,25 @@ describe('Max End (goals/maxEnd: baseline, canonicalize, adoption guard)', { tim
     expect(again.loss).toBe(0);
   });
 });
+
+describe('progress over repeated searches (conversions "None": the owned search, then the plan as is)', { timeout: 900_000 }, () => {
+  const SMALL = { seedBudget: 1000, gridBudget: 500, lpBudget: 500 };
+  /** Every tick in [0, 1], never lower than the one before, the last 1. */
+  const steady = (ticks: number[]) => {
+    expect(ticks.length).toBeGreaterThan(10);
+    expect(ticks.every((f, i) => f >= 0 && f <= 1 && (i === 0 || f >= ticks[i - 1]))).toBe(true);
+    expect(ticks[ticks.length - 1]).toBe(1);
+  };
+
+  it('Earliest Retire: walks and solves never read lower', () => {
+    const ticks: number[] = [];
+    earliestRetire(optimizerInput(live('L')), { highs, solve: SMALL, probeBudget: 500, onProgress: (f) => ticks.push(f) });
+    steady(ticks);
+  });
+
+  it('Max Spending: searches never read lower', () => {
+    const ticks: number[] = [];
+    maxSpend(optimizerInput(live('D')), { highs, solve: SMALL, onProgress: (f) => ticks.push(f) });
+    steady(ticks);
+  });
+});

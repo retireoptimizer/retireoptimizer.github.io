@@ -50,6 +50,7 @@ import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { spendPasses, type SpendPassesOptions, type SpendPassesResult } from '../propose/lp/spendPasses';
 import { conversionsOff, optimizerOwnsConversions, ownedView } from '../../strategy/optimizerInput';
 import { conversionFree } from './conversionsOff';
+import { progressRounds } from '../core/progress';
 import { nothingToScale } from '../../fixedExpenses';
 import { amortizationEstimate, falsiPoint, meetsSpendGoal, policyBoundary, SEARCH_DOWN, SEARCH_UP, spendMargin, spendScale, spendTol } from './spend';
 
@@ -142,28 +143,35 @@ export async function maxSpendParallel(plan: Plan, runner: ImproveRunner, opts: 
 /** Conversions off: the owned search first, shipped when it converts nothing (`conversionsOff.ts`). */
 function* maxSpendSteps(plan: Plan, opts: MaxSpendOptions): Steps {
   if (!conversionsOff(plan.conversion)) return yield* lockedSteps(plan, opts);
-  const owned = yield* lockedSteps(ownedView(plan), opts);
+  const progress = progressRounds(opts.onProgress);
+  const owned = yield* lockedSteps(ownedView(plan), { ...opts, onProgress: progress.round(0.5) });
   const lockAge = earlyLockAge(plan);
   const free = owned.feasible
     ? conversionFree(owned, plan, (p) => meetsSpendGoal(p, owned.legacy) && (!lockHolds(owned.proj, lockAge) || lockHolds(p, lockAge)))
     : null;
   if (free) {
     const achieved = owned.legacy > 0 ? { achievedLegacyTaxAdjReal: free.proj.endTaxAdjustedReal } : {};
+    progress.done();
     return { ...free, ...achieved, evaluations: free.evaluations + 1 };
   }
-  const r = yield* lockedSteps(plan, opts);
+  const r = yield* lockedSteps(plan, { ...opts, onProgress: progress.round(1) });
+  progress.done();
   return { ...r, evaluations: r.evaluations + owned.evaluations };
 }
 
 /** The search under the plan's pre-59½ lock (P7.0); when no level meets the goal without an early
  *  draw, the search again without it, so the best policy ships with the penalty in its score. */
 function* lockedSteps(plan: Plan, opts: MaxSpendOptions): Steps {
+  // Usually one search: it fills 90% of the bar, and each repeat 90% of what is left.
+  const progress = progressRounds(opts.onProgress);
+  const search = (lockAge: number | undefined, clean: boolean) => spendSearch(plan, { ...opts, onProgress: progress.round(0.9) }, lockAge, clean);
   const lockAge = earlyLockAge(plan);
-  const locked = yield* spendSearch(plan, opts, lockAge, false);
+  const locked = yield* search(lockAge, false);
   const at = locked.feasible || lockAge == null ? lockAge : undefined;
-  const r = at === lockAge ? locked : yield* spendSearch(plan, opts, undefined, false);
-  if (!r.feasible || !optimizerOwnsConversions(plan.conversion) || !hasRoundTrip(r.proj)) return r;
-  const clean = yield* spendSearch(plan, opts, at, true);
+  const r = at === lockAge ? locked : yield* search(undefined, false);
+  if (!r.feasible || !optimizerOwnsConversions(plan.conversion) || !hasRoundTrip(r.proj)) { progress.done(); return r; }
+  const clean = yield* search(at, true);
+  progress.done();
   return clean.feasible && !hasRoundTrip(clean.proj) ? clean : r;
 }
 
@@ -180,7 +188,8 @@ function* spendSearch(plan: Plan, opts: MaxSpendOptions, lockAge: number | undef
   const moves = o.solve?.moves ?? {};
   let evaluations = 0;
   const probes: SpendProbe[] = [];
-  const progress = (frac: number, message: string) => o.onProgress?.(frac, message);
+  // Monotone: the boundary push re-runs the bracket after the final probe.
+  const progress = progressRounds(o.onProgress).report;
 
   // A level funded only with early draws fails the goal: its margin is negative, deeper the more it draws.
   const gOf = (p: ProjectionResult) => (lockHolds(p, lockAge) ? spendMargin(p, legacy) : Math.min(spendMargin(p, legacy), -earlyVolume(p)));
@@ -256,7 +265,9 @@ function* spendSearch(plan: Plan, opts: MaxSpendOptions, lockAge: number | undef
   const lp: MaxSpendResult['lp'] = { ran: false, seconds: 0 };
   if (o.highs) {
     progress(0.3, 'Solving the tax model…');
-    const r = spendPasses(o.highs, scaleTo, { spend: (sb.lo ?? sb.hi)?.spend ?? s0, policy: { windows: seed.windows, source: 'optimizer' } }, legacy, { ...o.passes, ...lock });
+    const r = spendPasses(o.highs, scaleTo, { spend: (sb.lo ?? sb.hi)?.spend ?? s0, policy: { windows: seed.windows, source: 'optimizer' } }, legacy, {
+      ...o.passes, ...lock, onProgress: (f) => progress(0.3 + 0.3 * f, 'Solving the tax model…'),
+    });
     evaluations += r.evaluations;
     Object.assign(lp, { ran: true, stop: r.stop, passes: r.passes.length, seconds: r.seconds });
     for (const c of r.candidates) record(probeOf(c.spend, c.policy.windows, c.proj, 'lp'));

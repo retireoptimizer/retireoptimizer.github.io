@@ -8,3 +8,10 @@ interface Props {
 export default function OptimizingLabel({ progress, text = 'Optimizing…' }: Props) {
   return <>{text} {Math.round(progress * 100)}%</>;
 }
+
+/** The optimizer's current step (`onProgress`'s message), shown under its button or bar, so a
+ *  percentage that holds still reads as work in progress. */
+export function OptimizerStep({ message, style }: { message: string | null; style?: React.CSSProperties }) {
+  if (!message || message === 'Done') return null;
+  return <div aria-live="polite" style={{ fontSize: 11, color: 'var(--text-muted)', ...style }}>{message}</div>;
+}
