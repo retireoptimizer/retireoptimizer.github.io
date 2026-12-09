@@ -59,6 +59,10 @@ export default defineConfig({
           name: 'fast',
           include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts'],
           exclude: [...configDefaults.exclude, ...OPT_FILES, 'src/engine/__study__/**'],
+          // The 5 s default is wall clock: a 2 s solver test (moves.test.ts audit
+          // reproduction, crude.test.ts) runs 6-10 s with one file per core plus
+          // desktop load, and timed out. Speed is kept by OPT_FILES and budgets, not here.
+          testTimeout: 30_000,
         },
       },
       {
