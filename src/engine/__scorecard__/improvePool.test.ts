@@ -54,9 +54,10 @@ describe('solveParallel', () => {
 });
 
 describe('maxEndParallel', () => {
-  // A baseline run (lifetime conversion > $1,000) and one where the speculative baseline is discarded.
+  // The baseline always runs: a plan whose baseline outputs ship (lifetime conversion > $1,000) and one
+  // where they do not.
   it.each([['M-couple-tight-r50-ss62-flat-IL-qcd-L25pct-modeOwned', true], ['L', false]] as const)(
-    '%s: the speculative baseline solve gives the in-process result (P5.10 D3)', async (id, hasBaseline) => {
+    '%s: the speculative baseline solve gives the in-process result (P5.10 D3)', async (id, measured) => {
       setHighsLoader(nodeHighsLoader);
       const highs = await loadHighs();
       const plan = optimizerInput(fullScenarios().find((s) => s.id === id)!.plan());
@@ -67,7 +68,8 @@ describe('maxEndParallel', () => {
       });
       const b = await maxEndParallel(plan, runner, { highs });
       expect(started).toBe(1);
-      expect(a.baseline != null).toBe(hasBaseline);
+      expect(a.baseline != null).toBe(true);
+      expect(a.conversionBaselineMetric != null).toBe(measured);
       expect(b.baseline?.solve.candidates).toEqual(a.baseline?.solve.candidates);
       expect(b.baseline?.warm).toBe(a.baseline?.warm);
       expect(b.conversionBaselineMetric).toBe(a.conversionBaselineMetric);

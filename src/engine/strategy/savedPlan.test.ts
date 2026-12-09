@@ -123,9 +123,12 @@ describe('Phase 2 slots: optimizer settings and the result', () => {
     }
   });
 
-  it('conversionsDisabled turns the optimizer slot to None and keeps the result fresh', () => {
-    const saved = applyResult(sampleSaved(), fakeResult('max-end-balance', [{ ...OPT_WINDOW, convAmt: undefined }], { conversionsDisabled: true }));
-    expect(saved.strategy.optimizer).toMatchObject({ optimizerDecidesConversions: false, conversion: { mode: 'off' } });
+  it('conversionsDisabled keeps "Optimizer decides", projects no conversions and keeps the result fresh', () => {
+    const before = sampleSaved();
+    const saved = applyResult(before, fakeResult('max-end-balance', [{ ...OPT_WINDOW, convAmt: undefined }], { conversionsDisabled: true }));
+    expect(saved.strategy.optimizer.optimizerDecidesConversions).toBe(before.strategy.optimizer.optimizerDecidesConversions);
+    expect(saved.strategy.optimizer.conversion).toEqual(before.strategy.optimizer.conversion);
+    expect(enginePlan(saved).conversion).toMatchObject({ mode: 'off', optimize: false });
     expect(resultStatus(saved)).toBe('fresh');
   });
 });

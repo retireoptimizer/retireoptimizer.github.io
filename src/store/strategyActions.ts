@@ -115,7 +115,7 @@ export async function runOptimizer(args: RunOptimizerArgs, optimize: OptimizeFn 
   const outcome = await runOptimizerCore(optimize, args);
   if (outcome.kind === 'preview') return outcome;
   if (outcome.result.conversionsDisabled) {
-    useToastStore.getState().show('info', 'Conversions turned off. The optimizer found a higher balance without Roth conversions. Re-run any time to check again.');
+    useToastStore.getState().show('info', 'No Roth conversions this time: the optimizer found a higher balance without them.');
   }
   opt.setResult(outcome.result);
   if (outcome.kind === 'applied') {

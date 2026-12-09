@@ -129,9 +129,9 @@ export function applyResult(saved: SavedPlan, result: OptimizeResult): SavedPlan
   const flat = applyResultToPlan(optimizerView(saved), result);
   const s = saved.strategy;
   const cp = flat.customPolicy!;
-  const optimizer = result.conversionsDisabled
-    ? { ...s.optimizer, goal: result.goal, optimizerDecidesConversions: false, conversion: { ...s.optimizer.conversion, mode: 'off' as const } }
-    : { ...s.optimizer, goal: result.goal };
+  // A no-conversion result (conversionsDisabled) keeps "Optimizer decides": the choice is still the
+  // optimizer's, and the result's frozen settings already turn conversions off.
+  const optimizer = { ...s.optimizer, goal: result.goal };
   const next: SavedPlan = {
     ...factsFromFlat(flat),
     strategy: {
