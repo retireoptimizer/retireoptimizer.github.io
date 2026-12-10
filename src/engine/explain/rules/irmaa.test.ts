@@ -9,8 +9,18 @@ describe('irmaaRule', () => {
     const proj = runProjection(plan);
     const insight = irmaaRule({ plan, proj });
     expect(insight).not.toBeNull();
-    expect(insight!.title).toMatch(/IRMAA tier/);
+    expect(insight!.title).toMatch(/^Reaches IRMAA tier [1-5] of 5 at age \d+$/);
     expect(insight!.surfaces).toContain('taxes');
+  });
+
+  it('names the premium age and the lookback income age', () => {
+    const plan = planF_allTradCouple();
+    const proj = runProjection(plan);
+    const insight = irmaaRule({ plan, proj })!;
+    const [, tier, age] = insight.title.match(/tier (\d) of 5 at age (\d+)/)!.map(Number);
+    const k = proj.rows.findIndex((r) => r.ageA === age);
+    expect(proj.rows[k].irmaa).toBeGreaterThan(0);
+    expect(insight.body).toContain(`reach tier ${tier} at age ${age}, set by income at age ${(proj.rows[k - 2] ?? proj.rows[k]).ageA}`);
   });
 
   it('does not fire when MAGI stays below first IRMAA tier', () => {

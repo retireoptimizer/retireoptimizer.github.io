@@ -3,6 +3,7 @@ import { useProjection, usePlanStore, useYearNotes } from '../store/usePlanStore
 import StalePlanBanner from '../components/StalePlanBanner';
 import type { DisplayMode } from '../store/usePlanStore';
 import { fmtUSD, fmtFull } from '../lib/format';
+import { notesInDisplayDollars } from '../engine/explain/displayDollars';
 import CashFlowsBalanced from '../components/charts/CashFlowsBalanced';
 import WhatIfBar from '../components/WhatIfBar';
 import ChartFrame from '../components/charts/ChartFrame';
@@ -25,6 +26,13 @@ const stickyTd = (left: number, bg = '#fff', minWidth = 60): React.CSSProperties
 
 type Row = ReturnType<typeof useProjection>['rows'][number];
 type Money = (n: number) => string;
+interface TooltipCtx { rowAt: (year: number) => Row | undefined; $in: (n: number, row: Row) => string }
+
+// The engine uses year i-2's MAGI, or the current year's for the plan's first two years.
+const irmaaMagiTooltip = (r: Row, _$: Money, { rowAt, $in }: TooltipCtx): string => {
+  const src = rowAt(r.year - 2) ?? r;
+  return `IRMAA MAGI (AGI, 2-yr lookback): ${$in(r.irmaaMagi, src)}, the income of age ${src.ageA}`;
+};
 type GroupKey = 'income' | 'withdrawals' | 'spending' | 'taxes' | 'qcd' | 'hsa' | 'tips' | 'balances' | 'decisions';
 
 interface Column {
@@ -34,8 +42,9 @@ interface Column {
   essential: boolean;
   fmt?: 'money' | 'pct' | 'raw';
   get: (r: Row) => number | string;
-  /** `$` formats money the way the cells show it (today's or nominal dollars). */
-  tooltip?: (r: Row, $: Money) => string;
+  /** `$` formats money the way the cells show it (today's or nominal dollars). `ctx.$in` formats
+   *  money earned in another row's year (today's $ uses that row's deflator). */
+  tooltip?: (r: Row, $: Money, ctx: TooltipCtx) => string;
   bg: string;
 }
 
@@ -150,7 +159,7 @@ const COLUMNS: Column[] = [
   { key: 'taxableIncome',label: 'Taxable Inc', group: 'taxes', essential: false, fmt: 'money', get: (r) => Math.max(0, r.magi - r.stdDeduction),     bg: BG.taxes },
   { key: 'fedTax',       label: 'Fed Tax',     group: 'taxes', essential: true,  fmt: 'money', get: (r) => r.fedTax,                                 bg: BG.taxes },
   { key: 'stateTaxAmt',  label: 'State Tax',   group: 'taxes', essential: false, fmt: 'money', get: (r) => r.stateTaxAmt,                            bg: BG.taxes },
-  { key: 'irmaa',        label: 'IRMAA',       group: 'taxes', essential: false, fmt: 'money', get: (r) => r.irmaa,        tooltip: (r, $) => `IRMAA MAGI (AGI, 2-yr lookback): ${$(r.irmaaMagi)}`, bg: BG.taxes },
+  { key: 'irmaa',        label: 'IRMAA',       group: 'taxes', essential: false, fmt: 'money', get: (r) => r.irmaa,        tooltip: irmaaMagiTooltip, bg: BG.taxes },
   { key: 'niit',         label: 'NIIT',        group: 'taxes', essential: false, fmt: 'money', get: (r) => r.niit,                                   bg: BG.taxes },
   // Shown by default only when the plan pays it (see `earlyAuto`); always in the chooser and CSV.
   { key: 'earlyWdPenalty', label: 'Early WD Penalty', group: 'taxes', essential: false, fmt: 'money', get: (r) => r.earlyWdPenalty, tooltip: (r, $) => r.earlyWdPenalty > 0 ? `10% penalty on retirement money withdrawn before 59½: ${[r.earlyWdPreTax > 0 ? `${$(r.earlyWdPreTax)} pre-tax` : '', r.earlyWdRoth > 0 ? `${$(r.earlyWdRoth)} Roth growth` : ''].filter(Boolean).join(' and ')}. Paid on top of income tax.` : '', bg: BG.taxes },
@@ -279,7 +288,12 @@ export default function Projections() {
   const pickerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  const decisionNotes = useYearNotes(proj);
+  const rowByYear = useMemo(() => new Map(proj.rows.map((r) => [r.year, r])), [proj.rows]);
+  const $in = (n: number, row: Row) => fmtFull(mode === 'real' ? n / row.inflationFactor : n);
+  const tooltipCtx: TooltipCtx = { rowAt: (y) => rowByYear.get(y), $in };
+
+  const rawNotes = useYearNotes(proj);
+  const decisionNotes = useMemo(() => notesInDisplayDollars(rawNotes, proj.rows, mode === 'real'), [rawNotes, proj.rows, mode]);
   const notesMap = useMemo(() => {
     const m = new Map<number, YearDecision[]>();
     for (const n of decisionNotes) {
@@ -548,7 +562,7 @@ export default function Projections() {
                           else if (c.fmt === 'money') display = fmt(v, mode, r.inflationFactor);
                           else if (c.fmt === 'pct') display = `${v.toFixed(1)}%`;
                           else display = v;
-                          const tipText = c.tooltip?.(r, (n) => fmtFull(mode === 'real' ? n / r.inflationFactor : n));
+                          const tipText = c.tooltip?.(r, (n) => $in(n, r), tooltipCtx);
                           const isWhy = c.key === 'why';
                           const hasNotes = isWhy && rowNotes.length > 0;
                           const style: React.CSSProperties = sticky

@@ -26,6 +26,7 @@ import { GOAL_LABELS } from '../engine/goalLabels';
 import { useOptimizerApplied } from '../hooks/useOptimizerApplied';
 import { runOptimizer, commitOptimizerPlan, discardPending, optimizerPatchFromFlat } from '../store/strategyActions';
 import { enginePlan } from '../engine/strategy/savedPlan';
+import { notesInDisplayDollars } from '../engine/explain/displayDollars';
 import { lockedSpendHeadline } from '../engine/fixedExpenses';
 
 export default function Dashboard() {
@@ -47,7 +48,8 @@ export default function Dashboard() {
   const pendingGoal = useOptimizerStore((s) => s.pendingGoal);
   const proj = useProjection(pendingPlan ?? undefined);
   // Measured conversion notes for the rationale modal only (~35 ms), gated like the trace below.
-  const decisionNotes = useYearNotes(proj, pendingPlan ?? undefined, rationaleOpen);
+  const rawNotes = useYearNotes(proj, pendingPlan ?? undefined, rationaleOpen);
+  const decisionNotes = useMemo(() => notesInDisplayDollars(rawNotes, proj.rows, real), [rawNotes, proj.rows, real]);
 
   // The engine view of what the charts show (a pending result first).
   const effectivePlan = useMemo(() => enginePlan(pendingPlan ?? plan), [pendingPlan, plan]);

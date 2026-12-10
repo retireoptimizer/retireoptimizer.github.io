@@ -43,6 +43,32 @@ describe('irmaaHeadroomNote', () => {
     expect(irmaaHeadroomNote(rows, 0)).toBeNull();
   });
 
+  it('names the tier it is in and the next one', () => {
+    const magi = IRMAA_TIERS_MFJ[2].magiTop - 28; // top of MFJ tier 2
+    const rows = [makeRow({ ageA: 73, magi }), makeRow({ ageA: 74 }), makeRow({ ageA: 75 })];
+    expect(irmaaHeadroomNote(rows, 0)!.text).toMatch(/in IRMAA tier 2 of 5 .* \$28 below the tier 3 threshold at age 75/);
+  });
+
+  it('inflates surcharges to the premium year; real mode deflates income by this year and premiums by the premium year', () => {
+    const magi = IRMAA_TIERS_MFJ[2].magiTop * 1.21 - 28;
+    const rows = [
+      makeRow({ ageA: 73, magi, inflationFactor: 1.1 }),
+      makeRow({ ageA: 74, inflationFactor: 1.15 }),
+      makeRow({ ageA: 75, inflationFactor: 1.21 }),
+    ];
+    const perPerson = (IRMAA_TIERS_MFJ[2].partB + IRMAA_TIERS_MFJ[2].partD) * 12;
+    const fmt = (n: number) => '$' + Math.round(n).toLocaleString();
+    expect(irmaaHeadroomNote(rows, 0)!.text).toContain(`tier 2 of 5 (${fmt(perPerson * 1.21)}/person/year)`);
+    const real = irmaaHeadroomNote(rows, 0, { real: true })!.text;
+    expect(real).toContain(`income of ${fmt(magi / 1.1)}`);
+    expect(real).toContain(`tier 2 of 5 (${fmt(perPerson)}/person/year) and $25 below`);
+  });
+
+  it('names the top tier', () => {
+    const rows = [makeRow({ ageA: 73, magi: 1_000_000 }), makeRow({ ageA: 74 }), makeRow({ ageA: 75 })];
+    expect(irmaaHeadroomNote(rows, 0)!.text).toContain('maximum Medicare surcharge (IRMAA tier 5 of 5)');
+  });
+
   it('returns null when surchargeMAGI is 0', () => {
     const rows = [makeRow({ ageA: 63, magi: 0, exemptInterest: 0 })];
     expect(irmaaHeadroomNote(rows, 0)).toBeNull();
@@ -113,18 +139,17 @@ describe('irmaaHeadroomNote', () => {
     expect(note!.text).toContain('maximum');
   });
 
-  describe('rows[i+2] filing-status lookup', () => {
-    it('uses filing status from rows[i+2] when available', () => {
+  describe('filing-status lookup', () => {
+    it("uses the income year's filing status, not rows[i+2]'s (engine: filingStatusHistory[i-2])", () => {
       const rows = [
         makeRow({ ageA: 63, magi: MFJ_T0_TOP - 500, exemptInterest: 0 }),
         makeRow({ ageA: 64 }),
         makeRow({ ageA: 65, filingStatus: 'Single', inflationFactor: 1 }),
       ];
       const note = irmaaHeadroomNote(rows, 0);
-      // Single threshold is $109,000 — $218,000 is well above tier 0 for Single
-      // so surcharge should be non-zero.
+      // MFJ year's income: under the MFJ tier-1 threshold, though far over the single one.
       expect(note).not.toBeNull();
-      expect(note!.amounts!.annualSurcharge).toBeGreaterThan(0);
+      expect(note!.amounts!.annualSurcharge).toBe(0);
     });
 
     it('falls back to current row filing status when rows[i+2] does not exist (last-year edge case)', () => {

@@ -177,10 +177,10 @@ export default function TaxPlanning() {
             <div className="panel" style={{ marginBottom: 20 }}>
               <div className="panel-header">
                 <div className="panel-title"><div className="panel-title-dot"></div>Projected MAGI vs IRMAA Thresholds</div>
-                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>2026 tier ceilings in {dollarLabel}</span>
+                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Tier ceilings for the premium year, in {dollarLabel}</span>
               </div>
               <div className="panel-body">
-                <ChartFrame caption={`Dashed lines are 2026 IRMAA tier ceilings in ${dollarLabel}. Where your MAGI line crosses one, Medicare premiums step up two years later.`}>
+                <ChartFrame caption={`Each year's MAGI sets Medicare premiums two years later, so each dashed line is the IRMAA tier ceiling for that later year (2026 ceilings grown with inflation), in ${dollarLabel}. Where your MAGI line crosses one, premiums step up two years later.`}>
                   <IrmaaMagiLine proj={proj} real={real} height={320} />
                 </ChartFrame>
               </div>

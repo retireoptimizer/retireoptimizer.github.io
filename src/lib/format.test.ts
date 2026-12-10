@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fmtM, fmtK, fmtFull, fmtCompactWithSign, fmtPct, fmtUSD, formatWithCommas } from './format';
+import { fmtM, fmtK, fmtFull, fmtCompactWithSign, fmtPct, fmtUSD, formatWithCommas, deflateDollarsInText } from './format';
 
 /** Locks the format contract so a refactor doesn't reintroduce inconsistent
  *  number rendering. Each surface's expected pattern is enforced here. */
@@ -84,5 +84,17 @@ describe('Number-format discipline', () => {
         expect(val).toMatch(/^[+-]?\$/);
       });
     }
+  });
+});
+
+describe('deflateDollarsInText', () => {
+  it('rescales whole-dollar amounts and leaves per-dollar rates alone', () => {
+    const text = 'income of $481,605 is $22,390 below; next dollar costs $3.71, last 28¢; premium $0; loss -$1,000';
+    expect(deflateDollarsInText(text, 2)).toBe(
+      'income of $240,803 is $11,195 below; next dollar costs $3.71, last 28¢; premium $0; loss -$500',
+    );
+  });
+  it('is the identity at divisor 1', () => {
+    expect(deflateDollarsInText('$1,234', 1)).toBe('$1,234');
   });
 });

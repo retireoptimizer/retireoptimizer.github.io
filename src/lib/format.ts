@@ -56,6 +56,14 @@ export const toReal = (nominal: number, inflationFactor: number): number => {
   return nominal / inflationFactor;
 };
 
+/** Rescale every whole-dollar amount (fmtUSD output) in engine prose by 1/divisor. Per-dollar
+ *  rates from fmtPerDollar ('$2.58', '29¢') are left alone: they carry cents or no '$'. */
+export const deflateDollarsInText = (text: string, divisor: number): string => {
+  if (divisor === 1 || !isFinite(divisor) || divisor <= 0) return text;
+  return text.replace(/(-?)\$(\d{1,3}(?:,\d{3})*)(?![\d.,]*\d)/g, (_m, sign: string, digits: string) =>
+    sign + fmtUSD(Number(digits.replace(/,/g, '')) / divisor));
+};
+
 /** Signed percentage-points delta: '+3 pts' / '-1.5 pts' / '0 pts'. */
 export const fmtPtsWithSign = (d: number, digits = 0): string => {
   if (!isFinite(d)) return '—';

@@ -289,9 +289,10 @@ function acaTimingItems(plan: Plan, rows: ProjectionRow[], convBenefit: number):
   const conv = years.filter((x) => x.r.rothConv > 1);
   const cost = conv.reduce((s, x) => s + acaCostOfConversion(plan, x.y, x.r) / x.r.inflationFactor, 0);
   if (conv.length > 0 && cost >= 100) {
-    const edges = conv.map((x) => ({ age: x.r.ageA, e: acaEdge(x.y) })).filter((x) => x.e != null);
+    const edges = conv.map((x) => ({ age: x.r.ageA, f: x.r.inflationFactor, e: acaEdge(x.y) })).filter((x) => x.e != null);
+    // The edge is in that year's dollars; the rest of this paragraph is today's $.
     const edgeText = edges.length > 0
-      ? ` At ${edges[0].age} the conversion stops ${fmtUSD(edges[0].e!.gap)} below ${acaEdgeLabel(edges[0].e!.kind, edges[0].e!.limit)}.`
+      ? ` At ${edges[0].age} the conversion stops ${fmtUSD(edges[0].e!.gap / edges[0].f)} below ${acaEdgeLabel(edges[0].e!.kind, edges[0].e!.limit / edges[0].f)} (today's $).`
       : '';
     const worth = convBenefit > 1_000 ? ` because the conversions add ${fmtUSD(convBenefit)} overall` : '';
     items.push(`ACA premiums: converting ${ageRuns(conv.map((x) => x.r.ageA))} raises ACA premiums by about ${fmtUSD(cost)} (today's $) — ` +

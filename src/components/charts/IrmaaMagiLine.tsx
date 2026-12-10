@@ -16,16 +16,25 @@ const TIER_COLORS = [palette.warning, palette.danger, '#7a1d12', '#4b0082'];
 
 export default function IrmaaMagiLine({ proj, height = 280, real = true }: Props) {
   const age = useAgeAxis();
-  const rows = proj.rows.filter((r) => r.ageA >= 60);
+  const all = proj.rows;
+  const rows = all.filter((r) => r.ageA >= 60);
   const labels = rows.map((r) => r.ageA);
   const scale = (n: number, inf: number) => (real ? n / inf : n);
+  // Year t's MAGI sets the premium in t+2, against tiers indexed to t+2 (engine: annualIRMAACost).
+  // Past the plan's end, extend with the last year's inflation step.
+  const lastStep = all.length > 1 ? all[all.length - 1].inflationFactor / all[all.length - 2].inflationFactor : 1;
+  const skipped = all.length - rows.length;
+  const premiumYearFactor = (k: number) => {
+    const j = skipped + k + 2;
+    if (j < all.length) return all[j].inflationFactor;
+    return all[all.length - 1].inflationFactor * lastStep ** (j - (all.length - 1));
+  };
 
   const tierDatasets = [0, 1, 2, 3].map((i) => ({
     label: `IRMAA Tier ${i + 1}`,
-    data: rows.map((r) => {
+    data: rows.map((r, k) => {
       const tiers = r.filingStatus === 'MFJ' ? IRMAA_TIERS_MFJ : IRMAA_TIERS_SINGLE;
-      const threshold = tiers[i].magiTop;
-      return real ? threshold : threshold * r.inflationFactor;
+      return scale(tiers[i].magiTop * premiumYearFactor(k), r.inflationFactor);
     }),
     borderColor: TIER_COLORS[i],
     backgroundColor: 'transparent',
@@ -40,7 +49,7 @@ export default function IrmaaMagiLine({ proj, height = 280, real = true }: Props
     datasets: [
       {
         label: 'MAGI',
-        data: rows.map((r) => scale(r.ordIncome + r.ltcg, r.inflationFactor)),
+        data: rows.map((r) => scale(r.magi + r.exemptInterest, r.inflationFactor)),
         borderColor: palette.navy,
         backgroundColor: palette.navy + '22',
         fill: true,
