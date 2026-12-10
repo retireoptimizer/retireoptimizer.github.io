@@ -87,6 +87,11 @@ export const RELEASES: Release[] = [
           'The rationale now opens with the solved answer, such as "Earliest retirement: Alex at 56", and the table says every alternative was tested at that age or spending level.',
         ],
       },
+      {
+        kind: 'fix',
+        title: 'Custom blend conversions',
+        text: 'In "Set it myself", a custom blend’s conversion amounts are now the only Roth conversions. Before, a Manual conversion schedule entered earlier could still add conversions in years the blend left blank.',
+      },
     ],
   },
   {
