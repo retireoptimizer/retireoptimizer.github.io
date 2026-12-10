@@ -13,6 +13,7 @@ import {
 import { richPlan, MANUAL_WINDOW, OPT_WINDOW } from '../__testutil__/strategyPlans';
 import { sampleSaved, optimizedSaved, staleSaved, fakeResult } from '../__testutil__/savedPlans';
 import { FED_BRACKETS_MFJ } from '../taxConstants';
+import { planF_allTradCouple } from '../__golden/plans';
 
 const end = (p: SavedPlan) => runProjection(enginePlan(p)).endTotalReal;
 const withManual = (p: SavedPlan, patch: Partial<SavedPlan['strategy']['manual']>): SavedPlan =>
@@ -158,5 +159,28 @@ describe('v35 fromFlat keeps every projection and status', () => {
   it('a stale flat result stays stale', () => {
     const flat: Plan = { ...samplePlan(), customPolicy: { windows: [OPT_WINDOW], source: 'optimizer', inputKey: 'old' }, optimizedForGoal: 'max-end-balance' };
     expect(planStatus(fromFlat(flat, false))).toBe('stale');
+  });
+});
+
+describe('custom blend owns conversions in "Set it myself"', () => {
+  it('a hidden manual schedule never fills blend years left blank', () => {
+    const s = fromFlat(planF_allTradCouple(), false);
+    s.strategy.active = 'manual';
+    const r = enginePlan(s).personA.retirementAge;
+    const sched: Record<string, number> = {};
+    for (let k = -2; k < 4; k++) sched[String(r + k)] = 50000;
+    s.strategy.manual.conversion = { ...s.strategy.manual.conversion, mode: 'manual', manualSchedule: sched };
+    // 3 blend years with conversions; the 4th window's cell was cleared (convAmt absent).
+    s.strategy.manual.customWindows = [
+      ...[0, 1, 2].map((k) => ({ fromAge: r + k, toAge: r + k, pctTaxable: 1, pctTraditional: 0, pctRoth: 0, convAmt: 30000 })),
+      { fromAge: r + 3, toAge: 120, pctTaxable: 1, pctTraditional: 0, pctRoth: 0 },
+    ];
+    const conv = (age: number) => runProjection(enginePlan(s)).rows.find((x) => x.ageA === age)!.rothConv;
+    expect(conv(r)).toBeGreaterThan(0);
+    expect(conv(r + 3)).toBe(0);
+    expect(conv(r - 1)).toBe(0);
+    // Without the blend, the schedule applies again.
+    s.strategy.manual.customWindows = undefined;
+    expect(conv(r + 3)).toBeGreaterThan(0);
   });
 });

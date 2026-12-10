@@ -56,11 +56,13 @@ export function enginePlan(saved: SavedPlan): Plan {
   const s = saved.strategy;
   if (s.active === 'manual') {
     const m = s.manual;
+    // A custom blend owns conversions: its per-year amounts are the whole schedule. The mode is
+    // hidden while a blend exists, so it must not fill blend years left blank (or pre-retirement years).
     return {
       ...flatFacts(saved),
       withdrawalStrategy: m.preset,
       withdrawalBracketCeiling: m.withdrawalBracketCeiling,
-      conversion: { ...m.conversion, optimize: false },
+      conversion: { ...m.conversion, ...(m.customWindows ? { mode: 'off' as const } : {}), optimize: false },
       payTaxFromBrokerage: m.payTaxFromBrokerage,
       customPolicy: m.customWindows ? { windows: m.customWindows, source: 'manual' } : undefined,
     };
