@@ -33,8 +33,8 @@ export interface ModelOptions {
   fixConversions?: boolean;
   /** Mode-owned bracket-fill (P3.5): per year, the plan's sizing linearized at the reference
    *  (`bracketFillSizing`). A year with a sizing gets cv = clamp(H(draws, balances)) in place of the
-   *  frozen conversion; `'fixed'` and null years stay frozen under `fixConversions`. */
-  convSizing?: Array<ConvSizing | 'fixed' | null>;
+   *  frozen conversion; null years stay frozen under `fixConversions`. */
+  convSizing?: Array<ConvSizing | null>;
   /** Max Spending (P4.1, spec §5.5): every year's spending times a free multiplier m ∈ [mLb, mUb]
    *  of the reference's (column `S` = m·SPEND_REF), maximized subject to the end value ≥ `legacy`
    *  ($ real, the engine's `endTaxAdjustedReal`). Absent: spending is the reference's constant and
@@ -281,7 +281,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
       lp.fix(wT, y.ref.wT); lp.fix(wTr, y.ref.wTr); lp.fix(wR, y.ref.wR); lp.fix(cv, y.ref.cv);
     } else if (opts.fixConversions) {
       const sz = opts.convSizing?.[t];
-      if (sz && sz !== 'fixed') addConvSizing(lp, t, y, sz, ub[t]);
+      if (sz) addConvSizing(lp, t, y, sz, ub[t]);
       else lp.fix(cv, y.ref.cv);
     }
     if (decide && opts.lockAge != null && y.ageA < opts.lockAge) lp.fix(wTr, 0);
@@ -686,18 +686,14 @@ function addAca(lp: LpBuilder, t: number, y: YearConstants, M: Terms, mConst: nu
 }
 
 /** Mode-owned bracket-fill conversion (P3.5): cv = max(0, H), or min(cap, H) where the reference
- *  sat on the pre-tax cap, H linear in the year's draws and start balances around the reference.
- *  The window split is p_k = w_k / D over the blend draws (`realize`), linearized at the
- *  reference: Δp_k = (Δw_k − p_k·ΔD) / D with the tax-from-brokerage pull held at the reference.
- *  Big-Ms from H's range over the variables' bounds. */
+ *  sat on the pre-tax cap, H linear in the year's draws and start balances around the reference
+ *  (`bracketFillSizing`). The cap is the pre-tax money the year's draws leave, less the Roth draw
+ *  (the engine converts what spending leaves, net of the round trip). Big-Ms from H's range over
+ *  the variables' bounds. */
 function addConvSizing(lp: LpBuilder, t: number, y: YearConstants, s: ConvSizing, b: YearBounds): void {
   const cv = V.cv(t);
-  const D = s.D >= 1 ? s.D : Infinity; // no draws at the reference: the split carries no slope
-  const cTr = (s.hTr * (1 - s.pTr) - s.hR * s.pR) / D;
-  const cR = (s.hR * (1 - s.pR) - s.hTr * s.pTr) / D;
-  const cT = (-s.hTr * s.pTr - s.hR * s.pR) / D;
-  const terms: Array<readonly [number, string]> = [[cT, V.wT(t)], [cTr, V.wTr(t)], [cR, V.wR(t)], [s.aT, V.T(t)], [s.aTr, V.Tr(t)]];
-  const k = s.H - cT * y.ref.wT - cTr * y.ref.wTr - cR * y.ref.wR - s.aT * s.T - s.aTr * s.Tr;
+  const terms: Array<readonly [number, string]> = [[s.cT, V.wT(t)], [s.cTr, V.wTr(t)], [s.cR, V.wR(t)], [s.aT, V.T(t)], [s.aTr, V.Tr(t)]];
+  const k = s.H - s.cT * y.ref.wT - s.cTr * y.ref.wTr - s.cR * y.ref.wR - s.aT * s.T - s.aTr * s.Tr;
   // Range of H: each term at the end of its variable's range that lowers / raises it.
   const g = Math.max(y.gT, y.gTr, y.gR, 0);
   const hi = (v: string) => (v === V.Tr(t) ? b.preTax : v === V.T(t) ? b.wealth : b.wealth * (1 + g) + y.cTax + y.cTrad + y.cRoth);
@@ -706,8 +702,9 @@ function addConvSizing(lp: LpBuilder, t: number, y: YearConstants, s: ConvSizing
   const H = lp.addVar(V.cvH(t), hLb, hUb);
   lp.addRow(`cvh_${t}`, [[1, H], ...terms.map(([c, v]) => [-c, v] as const)], '=', k);
   if (s.capped) {
-    // cv = min(K, H), K = pre-tax after growth and contributions, less the RMD (P:796).
-    const K: Terms = [[1 + y.gTr - y.rmdK, V.Tr(t)]];
+    // cv = min(K, H), K = pre-tax after growth and contributions, less the RMD and the pre-tax draw
+    // (P: bracket-fill in the gross-up loop). The Roth draw's netting is in H (cR = −1).
+    const K: Terms = [[1 + y.gTr - y.rmdK, V.Tr(t)], [-1, V.wTr(t)]];
     const kUb = (1 + Math.max(y.gTr, 0)) * b.preTax + y.cTrad;
     const M = Math.max(kUb, Math.abs(hLb), hUb);
     const z = lp.addBinary(V.cvCap(t));

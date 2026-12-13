@@ -79,7 +79,7 @@ describe('bracket-fill conversion cap', () => {
   const s = sweep();
 
   // C0 record (2026-12-12): own-status over 554 yrs (worst $233k today's $), survivor over 119, under 16.
-  it.fails('C1: never ends above the bracket top in the plan\'s own filing status', () => {
+  it('C1: never ends above the bracket top in the plan\'s own filing status', () => {
     expect(s.own.length).toBe(0);
   });
 
@@ -87,16 +87,16 @@ describe('bracket-fill conversion cap', () => {
     expect(s.survivor.length).toBe(0);
   });
 
-  it.fails('C1: fills to the bracket top unless pre-tax money ran out or a Roth draw nets the room', () => {
+  it('C1: fills to the bracket top unless pre-tax money ran out or a Roth draw nets the room', () => {
     expect(s.under.length).toBe(0);
   });
 
-  it.fails('C1: brokerage running dry under a 100%-taxable schedule stays under the 12% top', () => {
+  it('C1: brokerage running dry under a 100%-taxable schedule stays under the 12% top', () => {
     const plan = brokerageRunsDry();
     expect(ages(capViolations(plan, runProjection(plan)).over)).toEqual([]);
   });
 
-  it.fails('C1: the conversion does not depend on the schedule naming a bucket that is empty', () => {
+  it('C1: the conversion does not depend on the schedule naming a bucket that is empty', () => {
     const plan = brokerageRunsDry();
     const literal = runProjection(plan);
     const windows: BlendWindow[] = literal.rows.filter((r) => r.ageA >= 60).map((r) => {

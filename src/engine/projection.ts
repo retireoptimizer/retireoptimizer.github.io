@@ -17,8 +17,8 @@ import { resolveTipsLadder, tipsLadderYear, type TipsYear } from './tipsLadder';
 import { EARLY_WD_PENALTY_RATE, ROTH_CONVERSION_SEASONING_YEARS, past59Half } from './earlyWithdrawal';
 import { householdSS, ssStartAge } from './socialSecurity';
 import { yearFederalTax, standardDeduction, taxableSocialSecurity, seniorBonusDeduction } from './tax';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, IRA_CONTRIB_LIMIT, IRA_CATCHUP, IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS, OBBBA_NONITEMIZER_CHARITY, OBBBA_NONITEMIZER_CHARITY_FIRST_YEAR } from './taxConstants';
-import { rothConversion } from './conversion';
+import { IRA_CONTRIB_LIMIT, IRA_CATCHUP, IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS, OBBBA_NONITEMIZER_CHARITY, OBBBA_NONITEMIZER_CHARITY_FIRST_YEAR } from './taxConstants';
+import { rothConversion, bracketFillYear, fillConversion } from './conversion';
 import { applyWithdrawalOrder, applyBlendPolicy, type SpillKind, type WithdrawalOutputs } from './withdrawal';
 import { resolveStrategy } from './strategy/resultSettings';
 import type { BlendPolicy } from './blendPolicy';
@@ -307,6 +307,11 @@ export interface ProjectionOptions {
   /** Test hook: when given, the number of gross-up iterations used each year is appended to
    *  `grossUpIters`. Never set in app code. */
   stats?: { grossUpIters: number[] };
+  /** Optimizer hook (v2 LP, docs/conversion-cap/design.md §7): in each bracket-fill year i,
+   *  `convFillProbe[i]` gets the conversion's headroom at the year's final draws before the pre-tax
+   *  cap and the 0 floor (negative when income already passes the ceiling), net of the Roth draw, and
+   *  its slope per dollar of taxable draw. Pre-tax and Roth draws move it by exactly −1 per dollar. */
+  convFillProbe?: Array<{ room: number; dT: number } | undefined>;
 }
 
 /** Map a stored MFJ bracket-fill ceiling to its Single equivalent by bracket index. */
@@ -316,16 +321,6 @@ export interface ProjectionOptions {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function effectiveBracketCeiling(storedCeiling: number, _fs: FilingStatus): number {
   return storedCeiling;
-}
-
-/** Marginal rate of the bracket whose top equals the user-selected fill ceiling. */
-function rateAtBracketCeiling(ceilingMFJ: number, fs: FilingStatus): number {
-  const brackets = fs === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
-  const effCeiling = effectiveBracketCeiling(ceilingMFJ, fs);
-  for (const [top, rate] of brackets) {
-    if (top >= effCeiling) return rate;
-  }
-  return brackets[brackets.length - 1][1];
 }
 
 /** Annual RMD owed on an inherited pre-tax IRA in years 1..9 (0 when the owner had not started RMDs). */
@@ -686,7 +681,6 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     const hsaAvailA = hasHSA && aliveA && ageA >= hsaPayFromAge ? Math.max(0, hsaA * (1 + gRateHsaYear) + hsaContribExtA + hsaContribRetA) : 0;
     const hsaAvailB = hasHSA && plan.personB && aliveB && ageB !== undefined && ageB >= hsaPayFromAge
       ? Math.max(0, hsaB * (1 + gRateHsaYear) + hsaContribExtB + hsaContribRetB) : 0;
-    const hsaAvail = hsaAvailA + hsaAvailB;
     // Medicare premiums (IRMAA) are qualified only from an owner 65 or over (Pub 969).
     const hsaOwnerA = { avail: hsaAvailA, medicare: ageA >= HSA_MEDICARE_AGE };
     const hsaOwnerB = { avail: hsaAvailB, medicare: ageB !== undefined && ageB >= HSA_MEDICARE_AGE };
@@ -711,68 +705,15 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // (the Pick-tab "mode") only when convAmt is undefined (e.g., a hand-edited custom blend
     // with a cleared cell). The optimizer always sets convAmt explicitly, so its trials never
     // hit the fallback — keeping the search independent of the Pick-tab settings.
-    // Two-pass estimate of the traditional withdrawal that conversion sizing must account for.
-    // Taxfirst/tradfirst pull from traditional when taxable is exhausted; when payTaxFromBrokerage
-    // is true, conversion taxes also draw from taxable — reducing spending capacity and forcing
-    // more traditional draws. Both effects tighten the headroom available for the conversion.
-    const taxAvailEst   = Math.max(0, taxable * (1 + plan.assumptions.taxableReturn) + contribToTax);
-    const tradAvailForEst = Math.max(0, trad * (1 + plan.assumptions.tradReturn) + contribToTrad - trdForced);
-    const rothAvailForEst = Math.max(0, roth * (1 + plan.assumptions.rothReturn) + contribToRoth);
+    // Fixed amounts are set here. Bracket-fill is sized inside the gross-up loop against the
+    // year's actual draws and taxes, and trimmed after the top-up (docs/conversion-cap/design.md §6).
     // Exempt interest estimate (gated on retirement like the actual value).
     // other.exemptInterest is gated by the stream's own age window (not retirement) by design —
     // a muni stream correctly hits ACA MAGI for a pre-retirement marketplace enrollee.
     const exemptIntEst = (retiredA || retiredB) ? taxable * taxableExemptYield : 0;
     const exemptIncomeEst = other.exemptInterest + exemptIntEst;
-    const annualDivEstForDist = (retiredA || retiredB) ? taxable * taxableDivYield : 0;
-    const exemptIntEstForDist = (retiredA || retiredB) ? taxable * taxableExemptYield : 0;
-    const distributedCashEst  = (annualDivEstForDist + exemptIntEstForDist) * distributePct;
-    // Estimate of what the HSA will pay (medical only; IRMAA is not known until the loop runs).
-    const hsaQualEst = hasHSA ? Math.min(hsaAvail, spend.medical) : 0;
-    const spendingGapEst = Math.max(0, netSpend - ss.total - other.gross - trdForced - distributedCashEst - hsaQualEst + hsaContribRet - tips.cash);
-    // Ordinary dividends from the taxable account are ordinary income (eat bracket space) but are
-    // reinvested — not a spending resource. Estimate them here so baseOrdIncForConv is complete.
     const annualDivEst = (retiredA || retiredB) ? taxable * taxableDivYield : 0;
-    const ordDivEst    = annualDivEst * (1 - taxableQualifiedPct);
-    // Active policy window is needed here to pick the right withdrawal blend for the wdTrd estimate.
     const policyWindow = activePolicy ? findWindow(activePolicy, ageA) : undefined;
-    // Strategy-aware wdTrd estimate: how much traditional the actual withdrawal will draw.
-    // Uses the policy's pctTraditional when convAmt is absent (blend set, but not conv amount).
-    // Otherwise mirrors the plan's withdrawal strategy. taxAvail parameter varies by pass.
-    const _wdTrdEst = (gap: number, avTax: number): number => {
-      if (policyWindow != null && policyWindow.convAmt == null)
-        return policyWindow.pctTraditional * gap;
-      const total = avTax + tradAvailForEst + rothAvailForEst;
-      if (plan.withdrawalStrategy === 'tradfirst') return Math.min(tradAvailForEst, gap);
-      if (plan.withdrawalStrategy === 'proportional') return total > 0 ? (tradAvailForEst / total) * gap : 0;
-      // rothfirst and bracketfill (withdrawal) exhaust taxable + roth before touching traditional
-      if (plan.withdrawalStrategy === 'rothfirst' || plan.withdrawalStrategy === 'bracketfill')
-        return Math.max(0, gap - avTax - rothAvailForEst);
-      return Math.max(0, gap - avTax); // taxfirst
-    };
-    // Strategy-aware wdRth estimate: mirrors _wdTrdEst for the Roth bucket.
-    // Used to net anticipated same-year Roth draws from the conversion headroom — converting $X
-    // then immediately withdrawing $X from Roth repositions nothing (same taxable income,
-    // same ending balances as just drawing $X from pre-tax).
-    const _wdRthEst = (gap: number, avTax: number): number => {
-      if (policyWindow != null && policyWindow.convAmt == null)
-        return policyWindow.pctRoth * gap;
-      const total = avTax + tradAvailForEst + rothAvailForEst;
-      if (plan.withdrawalStrategy === 'proportional') return total > 0 ? (rothAvailForEst / total) * gap : 0;
-      if (plan.withdrawalStrategy === 'rothfirst' || plan.withdrawalStrategy === 'bracketfill')
-        return Math.min(rothAvailForEst, Math.max(0, gap - avTax));
-      // taxfirst and tradfirst both exhaust Roth last
-      return Math.max(0, gap - avTax - tradAvailForEst);
-    };
-    // Realized gains are in AGI, so they count toward §86 provisional income: estimate the taxable
-    // draw as the part of the gap the pre-tax and Roth estimates leave.
-    const gainFractionEst = taxAvailEst > 0 ? Math.max(0, Math.min(1, 1 - taxableBasis / taxAvailEst)) : 0;
-    const gainsEstFor = (gap: number, avTax: number, wdT: number, wdR: number): number =>
-      Math.min(avTax, Math.max(0, gap - wdT - wdR)) * gainFractionEst + tipsGain;
-    // Pass 1 — wdTrd estimate ignoring conversion taxes on taxable
-    const wdTrdEst1  = _wdTrdEst(spendingGapEst, taxAvailEst);
-    const wdRthEst1  = _wdRthEst(spendingGapEst, taxAvailEst);
-    const piEst1     = other.taxableAmt + exemptIncomeEst + rmdIncome + wdTrdEst1 + annualDivEst + gainsEstFor(spendingGapEst, taxAvailEst, wdTrdEst1, wdRthEst1) + 0.5 * ss.total - hsaContribRet + tipsTaxed;
-    const baseOrdEst1 = hsaDed(taxableSocialSecurity(piEst1, ss.total, filingStatus) + rmdIncome + other.taxableAmt + wdTrdEst1 + wdRthEst1 + ordDivEst + tipsTaxed);
     const ceilForConv = effectiveBracketCeiling(plan.conversion.bracketCeiling, filingStatus) * inflationFactor;
     // Inherited pre-tax IRAs cannot be converted to Roth — exclude their tracked balance.
     const inheritedTradBal = inheritedState
@@ -781,36 +722,6 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
         const alive = s.ev.whose === 'A' ? aliveA : s.ev.whose === 'B' ? aliveB : (aliveA || aliveB);
         return alive ? sum + s.remainingBal : sum;
       }, 0);
-    const maxConvEst  = Math.max(0, (trad - inheritedTradBal) * (1 + plan.assumptions.tradReturn) + contribToTrad - trdForced);
-    // Senior bonus MAGI must include the conversion and LTCG from taxable withdrawals to correctly
-    // model the OBBBA phase-out. Using pre-conversion ordinary income alone massively underestimates
-    // MAGI (e.g. $38k vs $260k in taxfirst), causing the conversion to be oversized by ~the full
-    // senior bonus. Two-pass: size conversion with no bonus to estimate post-conv MAGI, then resolve.
-    const convEstNoSB = Math.min(maxConvEst, Math.max(0, ceilForConv - (baseOrdEst1 - stdDEff)));
-    const qualDivEst = annualDivEst * taxableQualifiedPct;
-    const ltcgEst = spendingGapEst * gainFractionEst + qualDivEst;
-    const magiEstPostConv = baseOrdEst1 + convEstNoSB + ltcgEst;
-    const seniorBonusEst = seniorBonusDeduction(filingStatus, filerAge, ageB, magiEstPostConv, calYear);
-    const convEst    = Math.min(maxConvEst, Math.max(0, ceilForConv - (baseOrdEst1 - stdDEff - seniorBonusEst)));
-    // Pass 2 — taxes on convEst also draw from taxable (payTaxFromBrokerage), leaving less for spending
-    const convBracketRate = rateAtBracketCeiling(plan.conversion.bracketCeiling, filingStatus);
-    const convTaxFromBrok = (plan.payTaxFromBrokerage ?? false)
-      ? Math.min(convBracketRate * convEst, taxAvailEst) : 0;
-    const taxAvailForSpendingEst = Math.max(0, taxAvailEst - convTaxFromBrok);
-    const wdTrdEstForConv = _wdTrdEst(spendingGapEst, taxAvailForSpendingEst);
-    const wdRthEstForConv = _wdRthEst(spendingGapEst, taxAvailForSpendingEst);
-    const gainsEstForConv = gainsEstFor(spendingGapEst, taxAvailForSpendingEst, wdTrdEstForConv, wdRthEstForConv);
-    const piForConv = other.taxableAmt + exemptIncomeEst + rmdIncome + wdTrdEstForConv + annualDivEst + gainsEstForConv + 0.5 * ss.total - hsaContribRet + tipsTaxed;
-    const taxableSSForConv = taxableSocialSecurity(piForConv, ss.total, filingStatus);
-    const baseOrdIncForConv0 = hsaDed(taxableSSForConv + rmdIncome + other.taxableAmt + wdTrdEstForConv + wdRthEstForConv + ordDivEst + tipsTaxed);
-    // Pass 3 — SS taxability feedback: if the conversion itself pushes PI above the 85% tier,
-    // SS becomes more taxable, adding to ordIncome. Compute SS gain at full headroom and absorb
-    // it into the base so rothConversion sizes conv to stay within the ceiling after the flip.
-    const headroomNominal = Math.max(0, ceilForConv - (baseOrdIncForConv0 - stdDEff - seniorBonusEst));
-    const piWithFullConv = other.taxableAmt + exemptIncomeEst + rmdIncome + wdTrdEstForConv + headroomNominal + annualDivEst + gainsEstForConv + 0.5 * ss.total - hsaContribRet + tipsTaxed;
-    const taxableSSWithFullConv = taxableSocialSecurity(piWithFullConv, ss.total, filingStatus);
-    const ssGain = Math.max(0, taxableSSWithFullConv - taxableSSForConv);
-    const baseOrdIncForConv = baseOrdIncForConv0 + ssGain;
     const policyConv = policyWindow?.convAmt;
     // True conversion cap: what's actually available in Trad AFTER growth + contrib
     // and AFTER RMD has been satisfied. Capping at the bare begin-of-year balance
@@ -818,6 +729,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // post-growth available — surfacing as a Trad OVERDRAW invariant violation.
     const maxConv = Math.max(0, (trad - inheritedTradBal) * (1 + gRateTradYear) + contribToTrad - trdForced);
     let conv: number;
+    let convFill = false;
     const eitherRetired = retiredA || retiredB;
     // Portfolio tax-exempt yield (munis held in brokerage). Gated on retirement like dividends.
     // Basis grows unconditionally (reinvested during accumulation too, same as annualDivForBasis).
@@ -839,18 +751,15 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       // A deliberately chosen mode always carries optimize:false (see StrategyChooser.selectMode).
       conv = 0;
     } else {
-      conv = rothConversion({
-        params: { ...plan.conversion, bracketCeiling: effectiveBracketCeiling(plan.conversion.bracketCeiling, filingStatus) },
+      convFill = bracketFillYear(plan.conversion, ageA, eitherRetired);
+      conv = convFill ? 0 : rothConversion({
+        params: plan.conversion,
         ageA,
         retired: eitherRetired,
         inflationFactor,
         traditionalBalance: maxConv,
-        baseOrdinaryIncome: baseOrdIncForConv,
-        stdDeduction: stdDEff + seniorBonusEst,
       });
     }
-    lifetimeConversion += conv;
-    lifetimeConversionReal += conv / inflationFactor;
 
     // Pre-estimate inherited account income for gross-up loop sizing.
     // HSA: deterministic (event amount, no circularity). InheritedPreTaxIRA/Roth: the required
@@ -890,12 +799,15 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     }
     const lumpSumOrdIncomeEst = lumpSumHSAIncomeEst + lumpSumForcedTradDistEst;
 
-    // Base ordinary income for withdrawal bracket-fill sizing (conv now known; wdTrd unknown).
-    const piForWd = other.taxableAmt + exemptIncomeEst + rmdIncome + conv + lumpSumOrdIncomeEst + annualDivEst + tipsGain + 0.5 * ss.total - hsaContribRet + tipsTaxed;
-    const taxableSSForWd = taxableSocialSecurity(piForWd, ss.total, filingStatus);
+    // Base ordinary income for withdrawal bracket-fill sizing at conversion c (wdTrd unknown).
     // Include ordinary dividends so bracketfill withdrawal sees the correct pre-wdTrd taxable income.
-    const baseOrdIncForWd = hsaDed(taxableSSForWd + rmdIncome + conv + other.taxableAmt + lumpSumOrdIncomeEst
-      + (eitherRetired ? taxable * taxableDivYield * (1 - taxableQualifiedPct) : 0) + tipsTaxed);
+    const baseOrdForWd = (c: number): number => {
+      const piForWd = other.taxableAmt + exemptIncomeEst + rmdIncome + c + lumpSumOrdIncomeEst + annualDivEst + tipsGain + 0.5 * ss.total - hsaContribRet + tipsTaxed;
+      const taxableSSForWd = taxableSocialSecurity(piForWd, ss.total, filingStatus);
+      return hsaDed(taxableSSForWd + rmdIncome + c + other.taxableAmt + lumpSumOrdIncomeEst
+        + (eitherRetired ? taxable * taxableDivYield * (1 - taxableQualifiedPct) : 0) + tipsTaxed);
+    };
+    let baseOrdIncForWd = baseOrdForWd(conv);
 
     // Per-bucket "available to withdraw" caps. All three buckets are debited by the
     // end-of-year update `bucket = max(0, bucket*(1+g) + contrib +/- credits - withdrawal)`,
@@ -921,8 +833,34 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // Only the reinvested portion adds to basis; distributed cash does not compound.
     const preBasisThisYear = taxableBasis + contribToTax + (annualDiv - divDistributed) + (exemptInt - exemptDistributed);
     const gainFraction = taxAvail > 0 ? Math.max(0, Math.min(1, 1 - preBasisThisYear / taxAvail)) : 0;
+    // In a bracket-fill year conv is still 0 here: draws see the accounts without this year's
+    // conversion, which then fills what pre-tax room the draws leave (design §6.1).
     const tradAvail = Math.max(0, trad * (1 + gRateTradYear) + contribToTrad - trdForced - conv - heldForcedTradEst);
     const rothAvail = Math.max(0, roth * (1 + gRateRothYear) + contribToRoth + conv - heldForcedRothEst);
+
+    /** The year's income at conversion c and draws (dTax, dTrd), with ordinary income `lumpOrd` from
+     *  inherited accounts and HSA (the estimate in the gross-up loop, the actual amount after it) and
+     *  `hsaNQ` from non-qualified last-resort HSA draws. One definition for the loop, the bracket-fill
+     *  sizing and resolveYearTaxes, so the three never disagree. */
+    const incomeAt = (c: number, dTax: number, dTrd: number, lumpOrd: number, hsaNQ: number) => {
+      const gains = dTax * gainFraction + qualifiedDiv + tipsGain;
+      // SS taxability via IRC §86 provisional-income tiers (replaces flat 0.85).
+      // Provisional income starts from AGI, so dividends, realized gains (qualified dividends are in
+      // annualDiv, not gains) and §103 exempt interest all count per IRC §86.
+      const provisionalIncome = other.taxableAmt + exemptIncome + dTrd + rmdIncome + c + lumpOrd + annualDiv + dTax * gainFraction + tipsGain + 0.5 * ss.total + hsaNQ - hsaContribRet + tipsTaxed;
+      const taxableSS = taxableSocialSecurity(provisionalIncome, ss.total, filingStatus);
+      // ordinaryDiv is ordinary income; qualifiedDiv is captured in ltcg (LTCG stack path).
+      const ordPreDed = taxableSS + other.taxableAmt + dTrd + rmdIncome + c + lumpOrd + ordinaryDiv + hsaNQ + tipsTaxed;
+      const ordIncome = hsaDed(ordPreDed);
+      const ltcg = hsaDedLtcg(ordPreDed, gains);  // taxable gains after any HSA deduction left over
+      const magi = ordIncome + ltcg;  // NIIT + OBBBA senior bonus: exempt interest excluded
+      return { gains, taxableSS, ordIncome, ltcg, magi, seniorBonus: seniorBonusDeduction(filingStatus, filerAge, ageB, magi, calYear) };
+    };
+    /** Taxable ordinary income at conversion c (what the bracket-fill ceiling bounds). */
+    const taxableOrdAt = (c: number, dTax: number, dTrd: number, lumpOrd: number, hsaNQ: number): number => {
+      const y = incomeAt(c, dTax, dTrd, lumpOrd, hsaNQ);
+      return y.ordIncome - stdDEff - y.seniorBonus;
+    };
 
     // Pre-59½ lock this year. Each owner of pre-tax money is checked on their own age (after a death the
     // survivor holds the rolled-over IRA). Pre-tax drawn from an under-59½ owner's own IRA pays the 10% penalty;
@@ -972,10 +910,18 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     const earlyPenaltyOf = (fromA: number, fromB: number, wr: number): number =>
       EARLY_WD_PENALTY_RATE * (earlyPreTaxOf(fromA, fromB) + earlyRothOf(wr));
 
+    // Bracket-fill seed: the fill with no draws yet. Bracket-fill withdrawals size around the
+    // conversion (baseOrdIncForWd), so the conversion keeps the bracket room it had when it was
+    // sized before the draws; for every other order the seed only shortens the loop.
+    if (convFill) {
+      conv = fillConversion((c) => taxableOrdAt(c, 0, 0, lumpSumOrdIncomeEst, 0), ceilForConv, Math.min(maxConv, tradAvail));
+      baseOrdIncForWd = baseOrdForWd(conv);
+    }
+
     // Gross-up loop: solve withdrawals to fund netSpend + fedTax + state + irmaa.
     // SS, other income, RMD, and conversions (which come from Trad → Roth, no cash to user)
     // are accounted for as resources. Conversion CREATES tax; loop sizes withdrawals to cover it.
-    let prevTax = 0, prevIRMAA = 0, prevNIIT = 0, prevStateAmt = 0, prevACA = 0, prevEarlyPen = 0, earlyPenIter = 0;
+    let prevTax = 0, prevIRMAA = 0, prevNIIT = 0, prevStateAmt = 0, prevACA = 0, prevEarlyPen = 0, earlyPenIter = 0, prevConv = 0;
     let wdTax = 0, wdTrd = 0, wdRth = 0, fedTax = 0, ordIncomeFinal = 0, ltcgFinal = 0, effRate = 0, marginalRate = 0;
     let irmaa = 0, niit = 0, acaPremiumYear = 0, taxableSSFinal = 0, irmaaMAGIFinal = 0;
     let gap = 0;
@@ -1038,21 +984,18 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       wdTax = w.wdTax + taxFromBrok; wdTrd = w.wdTrd; wdRth = w.wdRth;
       lastSpill = w.spill;
       if (w.bracketOverridden) overrideFiredThisYear = true;
+      if (convFill) {
+        // Bracket-fill: fill to the ceiling on top of this pass's draws. Pre-tax money funds spending
+        // first; a same-year Roth draw nets the room (converting X while drawing X from Roth is the
+        // same year as drawing X from pre-tax).
+        conv = Math.max(0, fillConversion((c) => taxableOrdAt(c, wdTax, wdTrd, lumpSumOrdIncomeEst, 0), ceilForConv, Math.min(maxConv, Math.max(0, tradAvail - wdTrd))) - wdRth);
+        baseOrdIncForWd = baseOrdForWd(conv);
+      }
       if (earlyYear) { const a = trdShareA(wdTrd); earlyPenIter = earlyPenaltyOf(a, wdTrd - a, wdRth); }
 
-      const gains = wdTax * gainFraction + qualifiedDiv + tipsGain;
-      // SS taxability via IRC §86 provisional-income tiers (replaces flat 0.85).
-      // Provisional income starts from AGI, so dividends, realized gains (qualified dividends are in
-      // annualDiv, not gains) and §103 exempt interest all count per IRC §86.
-      const provisionalIncome = other.taxableAmt + exemptIncome + wdTrd + rmdIncome + conv + lumpSumOrdIncomeEst + annualDiv + wdTax * gainFraction + tipsGain + 0.5 * ss.total - hsaContribRet + tipsTaxed;
-      const taxableSS = taxableSocialSecurity(provisionalIncome, ss.total, filingStatus);
-      // ordinaryDiv is ordinary income; qualifiedDiv is captured in ltcg (LTCG stack path).
-      const ordPreDed = taxableSS + other.taxableAmt + wdTrd + rmdIncome + conv + lumpSumOrdIncomeEst + ordinaryDiv + tipsTaxed;
-      const ordIncome = hsaDed(ordPreDed);
-      const ltcg = hsaDedLtcg(ordPreDed, gains);  // taxable gains after any HSA deduction left over
-      const magi = ordIncome + ltcg;  // NIIT + OBBBA senior bonus: exempt interest excluded
+      const { gains, taxableSS, ordIncome, ltcg, magi, seniorBonus: sb } = incomeAt(conv, wdTax, wdTrd, lumpSumOrdIncomeEst, 0);
       const surchargeMAGI = magi + exemptIncome;  // IRMAA (§1395r(i)(4)) + ACA (§36B(d)(2)(B))
-      seniorBonus = seniorBonusDeduction(filingStatus, filerAge, ageB, magi, calYear);
+      seniorBonus = sb;
       const t = yearFederalTax({
         filingStatus,
         inflationFactor,
@@ -1087,8 +1030,10 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
         Math.abs(niit - prevNIIT) < 1 &&
         Math.abs(stateAmt - prevStateAmt) < 1 &&
         Math.abs(acaPremiumYear - prevACA) < 1 &&
-        (!earlyYear || Math.abs(earlyPenIter - prevEarlyPen) < 1)
+        (!earlyYear || Math.abs(earlyPenIter - prevEarlyPen) < 1) &&
+        (!convFill || Math.abs(conv - prevConv) < 1)
       ) break;
+      prevConv = conv;
       prevTax = fedTax;
       prevIRMAA = irmaa;
       prevNIIT = niit;
@@ -1138,8 +1083,6 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
         ? { pctTaxable: activeWindow.pctTaxable, pctTraditional: activeWindow.pctTraditional, pctRoth: activeWindow.pctRoth }
         : undefined;
       // Use final resolved seniorBonus and ordIncomeFinal for accurate WHY-note display.
-      // headroomNominal was estimated before convergence (uses seniorBonusEst); the final
-      // seniorBonus can differ materially when OBBBA phase-out depends on actual conv size.
       const baseOrdIncDisplay = ordIncomeFinal - conv;
       const headroomNominalDisplay = Math.max(0, ceilForConv - (baseOrdIncDisplay - stdDEff - seniorBonus));
       const notes = buildYearDecisions({
@@ -1272,15 +1215,9 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // Re-solve every tax term from the year's actual withdrawals and inherited amounts.
     // Mirrors one pass of the gross-up loop body.
     const resolveYearTaxes = () => {
-      const gains = wdTax * gainFraction + qualifiedDiv + tipsGain;
-      const provisionalIncome = other.taxableAmt + exemptIncome + wdTrd + rmdIncome + conv + lumpSumOrdIncome + annualDiv + wdTax * gainFraction + tipsGain + 0.5 * ss.total + hsaNonQual - hsaContribRet + tipsTaxed;
-      const taxableSS = taxableSocialSecurity(provisionalIncome, ss.total, filingStatus);
-      const ordPreDed = taxableSS + other.taxableAmt + wdTrd + rmdIncome + conv + lumpSumOrdIncome + ordinaryDiv + hsaNonQual + tipsTaxed;
-      const ordIncome = hsaDed(ordPreDed);
-      const ltcg = hsaDedLtcg(ordPreDed, gains);
-      const magi = ordIncome + ltcg;
+      const { gains, taxableSS, ordIncome, ltcg, magi, seniorBonus: sb } = incomeAt(conv, wdTax, wdTrd, lumpSumOrdIncome, hsaNonQual);
       const surchargeMAGI = magi + exemptIncome;
-      seniorBonus = seniorBonusDeduction(filingStatus, filerAge, ageB, magi, calYear);
+      seniorBonus = sb;
       const t = yearFederalTax({ filingStatus, inflationFactor, ordinaryIncome: ordIncome, ltcgIncome: ltcg, standardDeduction: stdDEff + seniorBonus });
       fedTax = t.fedTax; effRate = t.effRate; marginalRate = t.marginalRate;
       ordIncomeFinal = ordIncome; ltcgFinal = ltcg; taxableSSFinal = taxableSS;
@@ -1405,6 +1342,32 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       resolveYearTaxes();
       residual = residualOf();
     }
+
+    // Bracket-fill cap after the top-up (design §6.2): draws added above (top-up, HSA non-qualified)
+    // can lift income past the ceiling. Convert less: the excess stays in pre-tax, the lower tax turns
+    // into a surplus swept below, so the trim can never cause a shortfall. Never take back more than
+    // the Roth still holds (a top-up Roth draw already spent part of the conversion).
+    if (convFill && conv > 0) {
+      const fit = Math.max(conv - roth, fillConversion((c) => taxableOrdAt(c, wdTax, wdTrd, lumpSumOrdIncome, hsaNonQual), ceilForConv, conv));
+      if (fit < conv) {
+        const back = conv - fit;
+        tradA += back * convRatioA; tradB += back * (1 - convRatioA); roth -= back;
+        conv = fit;
+        resolveYearTaxes();
+        residual = residualOf();
+      }
+    }
+    if (convFill && opts?.convFillProbe) {
+      const roomAt = (dTax: number): number => {
+        const at = (c: number) => taxableOrdAt(c, dTax, wdTrd, lumpSumOrdIncome, hsaNonQual);
+        const t0 = at(0);
+        return (t0 >= ceilForConv ? ceilForConv - t0 : fillConversion(at, ceilForConv, Number.MAX_SAFE_INTEGER)) - wdRth;
+      };
+      const room = roomAt(wdTax);
+      opts.convFillProbe[i] = { room, dT: (roomAt(wdTax + 100) - room) / 100 };
+    }
+    lifetimeConversion += conv;
+    lifetimeConversionReal += conv / inflationFactor;
 
     // The year's early-draw amounts, from the same draws the cash reconciliation funded.
     const earlyWdPreTax = earlyYear ? earlyPreTaxOf(wdTrdFromA, wdTrdFromB) : 0;

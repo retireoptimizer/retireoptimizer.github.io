@@ -1,7 +1,7 @@
 # Bracket-fill conversion cap — design
 
-Status: **C0 done** (2026-12-12): the inventory (§8.1) and the `.fails` tests that record today's breaches
-(`src/engine/__invariants__/conversionCap{,.test}.ts`). D1 and D2 decided (§11). Next: C1.
+Status: **C0, C1 and C3 done** (2026-12-12). C3 was folded into C1. Fast tier green; opt tier green on v1 and v2.
+D1 and D2 decided (§11). Next: C2.
 
 ## 1. Problem
 
@@ -246,10 +246,23 @@ comparison), not in `optimizerKey`. To decide at C4.
 | Phase | Scope | Exit |
 |---|---|---|
 | C0 ✅ | List the affected goldens and fixtures (§8.1); add the invariant and sweep tests marked `.fails` to record today's breaches (§5) | Done 2026-12-12: 5 `.fails` cases, 4 guards; fast tier green |
-| C1 | In-loop sizing (§6.1) + post-top-up enforcement (§6.2) + round-trip rule (§6.5); delete the step-1 estimate | Invariant passes; non-bracket-fill goldens bit-identical |
+| C1 ✅ | In-loop sizing (§6.1) + post-top-up enforcement (§6.2) + round-trip rule (§6.5); delete the step-1 estimate | Done 2026-12-12, C3 folded in. Bit-exact regenerated (D1). See §10.1 |
 | C2 | Survivor bracket mapping (§6.3) for conversions and withdrawals; `convCapExceeded` flag and note (§6.4) | Survivor rows pass the invariant |
-| C3 | v2 LP P3.5 rewrite (§7); re-baseline the scorecard and optimizer snapshots | opt tier green on v1 and v2; v2 ≥ v1 on the scorecard |
+| C3 ✅ | v2 LP P3.5 rewrite (§7); re-baseline the scorecard and optimizer snapshots | Folded into C1: LP sizing in dollar space from the engine's `convFillProbe`. See §10.1 |
 | C4 | Saved-result staleness (D2); release notes; Explain/Why text that claims "fills to the top of the bracket" | — |
+
+### 10.1 C1 + C3 outcomes (2026-12-12)
+
+Opt tier on both engines; every move was traced to the cap:
+
+| Test | Move | Cause |
+|---|---|---|
+| optimizerSnapshot planF (v1 + v2) | Score −$157k; 0 conversions | All pre-tax: required draws alone are $38–51k over the 12% top, so the mode converts 0 (§6.4 territory). C0's conversions were the overshoot, $180–290k past the top. v1 and v2 now give bit-identical scores. |
+| optimizerSnapshot planG | v2 +$689; v2 $6.138M ≥ v1 $6.121M | Mode-owned bracket-fill golden (§8.1); compacted policy has fewer windows (§7 canonicalize). |
+| optimizerSnapshot planP (v2) | Evaluation count only | Owned plan: the `convfill-*` seeds run the engine under bracket-fill. |
+| coreRatchet.mix B-owned | Metric −$144; gap 732 → 671 | Same `convfill-*` seed effect. Re-recorded. |
+| conversionGate "follow the mode" | `lifetimeConversion > 0` no longer holds | samplePlan's optimum draws more from Roth than the bracket holds (SS 1.85 slope: fill $100.9k vs Roth draw $106.6k at 70), so §6.5 nets every conversion to 0. Not a timeout: the v2 limit is 2.5 × 150 s. The test now asserts `capViolations` is empty, plus conversions on the no-policy baseline. |
+| goals "floor restart" (P4.6) | The restart's next guard fails | The mode-owned CA scenario's search path moved. A sweep of all 89 full-set scenarios found 5 with a productive restart; the test now uses `M-single-tradHeavy-rretired-…-pension-L25pct-owned` (G2: $115,677 vs v1 $115,852). |
 
 ## 11. Open decisions
 

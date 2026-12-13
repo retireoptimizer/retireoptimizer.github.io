@@ -6,6 +6,7 @@ import { applyResultToPlan } from './applyOptimizerResult';
 import { planF_allTradCouple } from './__golden/plans';
 import { samplePlan as defaultPlan } from '../schemas/plan';
 import { FED_BRACKETS_MFJ } from './taxConstants';
+import { capViolations } from './__invariants__/conversionCap';
 
 /** The conversion.optimize gate, split out of optimizer.test.ts so its three optimizer runs (samplePlan
  *  twice, planF) run in parallel with the coordination suite: on v2 the combined file took ~6 min alone
@@ -94,11 +95,17 @@ describe('conversion.optimize gate', () => {
       expect(w.convAmt, `window ${w.fromAge}-${w.toAge} convAmt must be undefined`).toBeUndefined();
     }
     expect(r.conversionsDisabled).toBeFalsy();
-    expect(r.projection.lifetimeConversion).toBeGreaterThan(0);
+    // The mode sizes every conversion year: filled to the ceiling, never past it. The optimum may
+    // convert nothing (samplePlan's same-year Roth draws net the room, design §6.5), so a positive
+    // lifetime total is asserted on the baseline, where the mode is live.
+    const { over, under } = capViolations(plan, r.projection, r.perYearPolicy);
+    expect(over.map((c) => c.row.ageA), 'years over the ceiling').toEqual([]);
+    expect(under.map((c) => c.row.ageA), 'years left short of the ceiling').toEqual([]);
     // Withdrawals still optimized: end balance beats the all-taxable, mode-driven baseline.
     const baseline = runProjection(plan); // no policy → all-taxable withdrawals + same mode conversions
+    expect(baseline.lifetimeConversion).toBeGreaterThan(0);
     expect(r.projection.endTotalReal).toBeGreaterThanOrEqual(baseline.endTotalReal - 1);
-  }, engineTimeout(150_000)); // v2 on samplePlan: 111–120 s alone, > 225 s under opt-tier load on 8 local cores (P7.3a)
+  }, engineTimeout(150_000)); // v2 on samplePlan: 75–105 s alone, 166 s under opt-tier load (conversion cap C1)
 
   it('optimizeConversions=true (default) → optimizer populates numeric convAmt', () => {
     // An all-pre-tax couple, where conversions clearly pay; on samplePlan they gain too little to pass the

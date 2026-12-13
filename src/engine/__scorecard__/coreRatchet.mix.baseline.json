@@ -1,18 +1,18 @@
 {
  "B-owned · min-retirement-age": {
   "headline": 55,
-  "metric": 2616506,
-  "gap": 732,
+  "metric": 2616362,
+  "gap": 671,
   "baseMatches": true,
   "boundaryFeasible": false,
-  "floorMargin": -200270,
-  "verifierInversions": 40,
+  "floorMargin": -200126,
+  "verifierInversions": 36,
   "cert": {
-   "gapBound": 25065,
-   "inversions": 40,
-   "floorMargin": -119325,
+   "gapBound": 33090,
+   "inversions": 36,
+   "floorMargin": -141154,
    "seedSpread": 4024,
-   "lpBound": 2652537
+   "lpBound": 2652536
   }
  },
  "D · max-sustainable-spending": {

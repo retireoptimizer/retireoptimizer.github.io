@@ -199,7 +199,9 @@ describe('Max Spending (goals/maxSpend)', { timeout: 900_000 }, () => {
   });
 
   it('floor restart: a seed-stage policy with more room at lo restarts the push and passes G2 (P4.6)', () => {
-    const id = 'M-couple-balanced-r50-ss67-flat-CA-hsa-L0-modeOwned';
+    // An optimizer-owned plan: the bracket-fill cap (conversion-cap C1) moved the mode-owned one this
+    // used (M-couple-balanced-…-CA-hsa-L0-modeOwned), whose restart no longer finds a feasible guard.
+    const id = 'M-single-tradHeavy-rretired-ss70-high-CUSTOM-pension-L25pct-owned';
     const v1 = (JSON.parse(readFileSync('docs/optimizer-confidence/scorecard/v1-full.json', 'utf8')) as typeof V1_CORE)
       .find((r) => r.scenarioId === id && r.goal === 'max-sustainable-spending')!.spend!;
     // Default budgets no longer reach the restart on the corpus (P7.0 engine, all 89 full-set runs
