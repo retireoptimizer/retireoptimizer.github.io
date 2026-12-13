@@ -1,6 +1,6 @@
 # Bracket-fill conversion cap — design
 
-Status: **C0–C3 done** (2026-12-12). C3 was folded into C1. Fast tier green; opt tier green on v1 and v2. Next: C4 (D3 open).
+Status: **C0–C4 done** (2026-12-13). C3 was folded into C1. All decisions settled (§11).
 D1 and D2 decided (§11). Next: C2.
 
 ## 1. Problem
@@ -249,7 +249,7 @@ comparison), not in `optimizerKey`. To decide at C4.
 | C1 ✅ | In-loop sizing (§6.1) + post-top-up enforcement (§6.2) + round-trip rule (§6.5); delete the step-1 estimate | Done 2026-12-12, C3 folded in. Bit-exact regenerated (D1). See §10.1 |
 | C2 ✅ | Survivor bracket mapping (§6.3) for conversions and withdrawals; `convCapExceeded` flag and note (§6.4) | Done 2026-12-12. See §10.2 |
 | C3 ✅ | v2 LP P3.5 rewrite (§7); re-baseline the scorecard and optimizer snapshots | Folded into C1: LP sizing in dollar space from the engine's `convFillProbe`. See §10.1 |
-| C4 | Saved-result staleness (D2); release notes; Explain/Why text that claims "fills to the top of the bracket" | — |
+| C4 ✅ | Saved-result staleness (D2); release notes; Explain/Why text that claims "fills to the top of the bracket" | Done 2026-12-13. See §10.3 |
 
 ### 10.1 C1 + C3 outcomes (2026-12-12)
 
@@ -277,13 +277,29 @@ Opt tier on both engines; every move was traced to the cap:
 - Not done, for C4/D3: no page-level banner (D3). Why notes are still built before the top-up/trim, so a
   year the trim lowers can show the pre-trim conversion in its sizing note.
 
+### 10.3 C4 outcomes (2026-12-13)
+
+- **D2.** Store v40, no-op migration. New results carry `strategy.result.capSized: true` (`applyResult`).
+  `resultStatus` marks a result without the marker stale when its settings are mode-owned bracket-fill
+  and a window overlapping `[startAge, endAge]` lacks `convAmt` (`preCapBracketFill`, savedPlan.ts). Keys
+  are untouched. A marker is needed because the §8.1 rule alone would also match every post-C1 result,
+  so those would read stale forever. planMigrationV40.test.ts: all v37/v38 baselines stay fresh, plus the
+  four rule cases. planMigrationV35's constructed inherited-IRA plan is such a result and now reads stale.
+- **Why/Explain copy.** "The conversion is sized first" (yearDecisions `conv-with-trad-wd`,
+  optimizerRationale) now describes the actual order: withdrawals first, then the conversion. settingsImpact
+  no longer cites the deleted payTaxFromBrokerage pre-estimate, and its ceiling text says what is filled.
+- **Post-trim notes.** When the §6.2 trim lowers a conversion by more than $1, the year's `conv-*` notes
+  are replaced by `convTrimmedNote` from the final numbers. The golden sweep's largest trim is $0.11, so
+  this is a safety net. Guard: every bracket-fill year's binding note cites the row's conversion (±$1).
+- UAT pack re-exported (planVersion 40 only). RELEASE_NOTES.md: Unreleased section. E2E 26/26.
+
 ## 11. Open decisions
 
 - **D1. Decided 2026-12-12: approved.** Regenerate the golden CSVs and bit-exact entries C1/C2 move: per §8.1, planC,
   planG, `caPayTaxFromBrokerage` and `mcTrialParametric`, plus planF and its MC hashes only if they actually move.
 - **D2. Decided 2026-12-12: option (a).** Mark affected saved results out of date; other plans' keys are untouched.
   Exact rule: see the §8.1 refinement (only results with a window lacking `convAmt`).
-- **D3.** When the cap can't be met (§6.4): only flag it, or also show a plan warning?
+- **D3. Decided 2026-12-13: flag and Why note only, no plan warning or banner.**
 - **D4.** Keep the round-trip netting (§6.5) or drop it and let the optimizer and canonicalize handle round-trips?
 - **D5.** Should the survivor mapping (§6.3) apply to withdrawal bracket-fill in the same change? Recommend yes:
   same root cause and the same function.

@@ -96,7 +96,18 @@ export function resultStatus(saved: SavedPlan): ResultStatus {
   const r = saved.strategy.result;
   if (!r) return 'none';
   if (r.inputKey !== savedOptimizerKey(saved)) return 'stale';
+  if (preCapBracketFill(r)) return 'stale';
   return r.goal === saved.strategy.optimizer.goal ? 'fresh' : 'stale';
+}
+
+/** A result saved before the bracket-fill cap (docs/conversion-cap/design.md D2, §8.1) whose projection
+ *  the cap changes: the mode owns conversions and some window in its age range carries no `convAmt`, so
+ *  the mode sizes that year. Results that pin `convAmt` on every such window project as before and stay
+ *  fresh. Read from the result, not the key, so no other plan's key moves. */
+function preCapBracketFill(r: OptimizerResult): boolean {
+  const c = r.settings.conversion;
+  if (r.capSized || c.mode !== 'bracket-fill' || (c.optimize ?? true)) return false;
+  return r.policy.windows.some((w) => w.convAmt == null && w.toAge >= c.startAge && w.fromAge <= c.endAge);
 }
 
 /** Status of what the charts show: the manual slot, or the optimizer result. */
@@ -148,6 +159,7 @@ export function applyResult(saved: SavedPlan, result: OptimizeResult): SavedPlan
         optimizedBy: 'optimizer',
         conversionBaseline: flat.conversionBaselinePolicy ? { windows: flat.conversionBaselinePolicy.windows } : undefined,
         solvedSpendingMultiplier: flat.solvedSpendingMultiplier,
+        capSized: true,
       },
     },
   };

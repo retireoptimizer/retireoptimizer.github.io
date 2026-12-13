@@ -27,7 +27,7 @@ import { annualIRMAACost } from './irmaa';
 import { annualNIIT } from './niit';
 import { stateTax, STATE_PROFILES, HSA_NONCONFORMING_STATES } from './stateTax';
 import { acaNetPremium } from './aca';
-import { buildYearDecisions, convCapExceededNote, type YearDecision } from './explain/yearDecisions';
+import { buildYearDecisions, convCapExceededNote, convTrimmedNote, type YearDecision } from './explain/yearDecisions';
 import { irmaaHeadroomNote, acaCliffNote } from './explain/headroom';
 
 export interface ProjectionRow {
@@ -708,7 +708,8 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     const stdDEff = charDed > 0 ? stdD + charDed : stdD;
     let seniorBonus = 0;
 
-    // Roth conversion (BEFORE withdrawals — increases ord income for the year).
+    // Roth conversion. Fixed amounts (schedule convAmt, manual, auto-window) are set here, before
+    // withdrawals; bracket-fill is sized inside the gross-up loop against the year's draws.
     // If the active blend policy's window has an explicit convAmt (including 0), that is
     // authoritative — it represents a fully-specified strategy. Fall back to plan.conversion
     // (the Pick-tab "mode") only when convAmt is undefined (e.g., a hand-edited custom blend
@@ -1364,6 +1365,14 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
         conv = fit;
         resolveYearTaxes();
         residual = residualOf();
+        if (opts?.explain && back > 1) {
+          // The year's conversion notes cite the pre-trim amount: replace them. With in-loop sizing a
+          // trim is a safety net (the golden sweep's largest is $0.11), so sub-dollar ones keep the notes.
+          for (let k = decisionNotes.length - 1; k >= 0 && decisionNotes[k].year === i + 1; k--) {
+            if (decisionNotes[k].code.startsWith('conv-')) decisionNotes.splice(k, 1);
+          }
+          if (conv > 1) decisionNotes.push(convTrimmedNote(i + 1, ageA, conv, conv + back, ceilForConv, ordIncomeFinal - conv));
+        }
       }
     }
     // Required income alone passes the ceiling (design §6.4): the conversion is 0 and the cap

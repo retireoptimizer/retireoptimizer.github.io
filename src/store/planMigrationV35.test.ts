@@ -8,7 +8,7 @@ import { runProjection } from '../engine/projection';
 import { policyStatus } from '../engine/policyStatus';
 import { optimizerKey } from '../engine/strategy/optimizerInput';
 import { optimizerSettings } from '../engine/strategy/resultSettings';
-import { enginePlan, planStatus } from '../engine/strategy/savedPlan';
+import { enginePlan, planStatus, savedOptimizerKey } from '../engine/strategy/savedPlan';
 import { importPlanFromJSON } from '../storage/exportImport';
 import { usePlanStore } from './usePlanStore';
 import { OPT_WINDOW } from '../engine/__testutil__/strategyPlans';
@@ -84,7 +84,10 @@ describe('P19 v34 → v35 on captured plans', () => {
     expect(policyStatus(before)).toBe('fresh');
     const after = migrateStore(JSON.parse(JSON.stringify(before)), 34);
     expect(runProjection(enginePlan(after))).toEqual(runProjection(before));
-    expect(planStatus(after)).toBe('fresh');
+    // The key still matches; the result reads out of date only because the mode sized its bracket-fill
+    // conversions before the v40 cap (docs/conversion-cap/design.md D2).
+    expect(after.strategy.result!.inputKey).toBe(savedOptimizerKey(after));
+    expect(planStatus(after)).toBe('stale');
     expect(after.strategy).toMatchObject({ active: 'optimizer', manual: { preset: 'proportional' }, optimizer: { optimizerDecidesConversions: false } });
   });
 });

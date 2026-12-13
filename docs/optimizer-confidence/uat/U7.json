@@ -2,7 +2,7 @@
   "app": "retirement-optimizer",
   "version": 1,
   "exportedAt": "2026-06-15T12:00:00Z",
-  "planVersion": 39,
+  "planVersion": 40,
   "plan": {
     "personA": {
       "name": "FIRE Solo",

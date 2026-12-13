@@ -28,7 +28,7 @@ afterAll(unpinDate);
 
 describe('v38 → v39 on captured plans', () => {
   it('is store version 39', () => {
-    expect(PLAN_STORE_VERSION).toBe(39);
+    expect(PLAN_STORE_VERSION).toBeGreaterThanOrEqual(39);
   });
 
   it('has fresh baselines', () => {

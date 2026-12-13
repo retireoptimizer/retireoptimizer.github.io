@@ -219,7 +219,7 @@ export function explainPolicy(livePlan: Plan, result: OptimizeResult, trace?: De
       `Conversions and pre-tax withdrawals in the same year (e.g. age ${age}): these are not in conflict. ` +
       (optimizerOwnsConversions(plan)
         ? 'The optimizer sets both together: the withdrawal funds spending, the conversion moves more pre-tax money to Roth. '
-        : 'The conversion is sized first against bracket headroom; the withdrawal happens after and funds spending from whatever gap remains. ') +
+        : 'The withdrawal funds spending; the conversion comes on top of it (bracket-fill converts the room the withdrawal leaves below the ceiling). ') +
       `Converting more would not reduce the withdrawal — it would increase it, because conversion tax is part of the same spending gap.`
     );
   }

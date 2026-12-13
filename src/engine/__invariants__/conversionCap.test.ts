@@ -129,6 +129,26 @@ describe('bracket-fill conversion cap', () => {
     expect(years.map((r) => r.ageA).filter((a) => !noted.has(a))).toEqual([]);
   });
 
+  it('C4: each bracket-fill year\'s binding conversion note cites the row\'s final conversion', () => {
+    const wrong: string[] = [];
+    for (const [, patch, policy] of SETUPS) {
+      for (const [name, mk] of goldens) {
+        const base = mk();
+        const plan: Plan = {
+          ...base, ...patch, customPolicy: undefined,
+          conversion: { ...base.conversion, mode: 'bracket-fill', bracketCeiling: base.personB ? 100_800 : 50_400, startAge: 55, endAge: 85, optimize: false },
+        };
+        const proj = runProjection(plan, { explain: true, ...(policy ? { policy } : {}) });
+        for (const r of bracketFillYears(plan, proj, policy)) {
+          if (r.rothConv <= 1) continue;
+          const n = proj.decisionNotes.find((d) => d.ageA === r.ageA && d.binding && d.code.startsWith('conv-'));
+          if (!n || Math.abs((n.amounts?.conv ?? NaN) - r.rothConv) > 1) wrong.push(`${name} age ${r.ageA}: note ${n?.amounts?.conv} row ${r.rothConv}`);
+        }
+      }
+    }
+    expect(wrong.slice(0, 10)).toEqual([]);
+  });
+
   it('golden bracket-fill plans C and G hold the cap as configured', () => {
     for (const plan of [G.planC_bracketFillConv(), G.planG_californiaCouple()]) {
       const proj = runProjection(plan);
