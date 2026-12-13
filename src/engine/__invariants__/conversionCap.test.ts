@@ -1,14 +1,14 @@
 import { afterAll, describe, it, expect } from 'vitest';
-import { runProjection } from '../projection';
+import { effectiveBracketCeiling, runProjection } from '../projection';
 import type { BlendPolicy, BlendWindow } from '../blendPolicy';
 import type { Plan } from '../../schemas/plan';
 import * as G from '../__golden/plans';
 import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
-import { capViolations, type CapCheck } from './conversionCap';
+import { bracketFillYears, bracketTopFor, capViolations, type CapCheck } from './conversionCap';
+import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../taxConstants';
 
-/** Bracket-fill conversion cap (docs/conversion-cap/design.md). Phase C0: the `.fails` cases record
- *  today's breaches (design §5) and flip to `it` when C1 (in-loop sizing) and C2 (survivor mapping)
- *  land. The plain `it` cases are guards that must keep passing through every phase. */
+/** Bracket-fill conversion cap (docs/conversion-cap/design.md). C0 recorded the breaches (design §5)
+ *  as `.fails` cases; C1 (in-loop sizing) and C2 (survivor mapping, §6.3) flipped them to `it`. */
 
 pinDate();
 afterAll(unpinDate);
@@ -56,8 +56,8 @@ const SETUPS: [string, Partial<Plan>, BlendPolicy | undefined][] = [
   ['schedule 0/0/100', {}, split(0, 0, 1)],
 ];
 
-function sweep(): { own: CapCheck[]; survivor: CapCheck[]; under: CapCheck[] } {
-  const own: CapCheck[] = [], survivor: CapCheck[] = [], under: CapCheck[] = [];
+function sweep(): { own: CapCheck[]; survivor: CapCheck[]; under: CapCheck[]; flagWrong: string[] } {
+  const own: CapCheck[] = [], survivor: CapCheck[] = [], under: CapCheck[] = [], flagWrong: string[] = [];
   for (const [, patch, policy] of SETUPS) {
     for (const [, mk] of goldens) {
       const base = mk();
@@ -65,12 +65,20 @@ function sweep(): { own: CapCheck[]; survivor: CapCheck[]; under: CapCheck[] } {
         ...base, ...patch, customPolicy: undefined,
         conversion: { ...base.conversion, mode: 'bracket-fill', bracketCeiling: base.personB ? 100_800 : 50_400, startAge: 55, endAge: 85, optimize: false },
       };
-      const v = capViolations(plan, runProjection(plan, policy ? { policy } : undefined), policy);
+      const proj = runProjection(plan, policy ? { policy } : undefined);
+      const v = capViolations(plan, proj, policy);
       for (const o of v.over) (base.personB && o.row.filingStatus === 'Single' ? survivor : own).push(o);
       under.push(...v.under);
+      // §6.4: flagged exactly when the year ends above the (mapped) top with nothing converted.
+      const basis = base.personB ? 'MFJ' : 'Single';
+      for (const r of bracketFillYears(plan, proj, policy)) {
+        const excess = r.ordIncome - r.stdDeduction - bracketTopFor(plan.conversion.bracketCeiling, basis, r.filingStatus) * r.inflationFactor;
+        const expected = excess > 1 && r.rothConv <= 1;
+        if (!!r.convCapExceeded !== expected && Math.abs(excess - 1) > 0.01) flagWrong.push(`${mk.name} age ${r.ageA}: flag ${r.convCapExceeded} excess ${excess.toFixed(2)}`);
+      }
     }
   }
-  return { own, survivor, under };
+  return { own, survivor, under, flagWrong };
 }
 
 const ages = (cs: CapCheck[]) => cs.map((c) => c.row.ageA);
@@ -83,8 +91,12 @@ describe('bracket-fill conversion cap', () => {
     expect(s.own.length).toBe(0);
   });
 
-  it.fails('C2: never ends above the mapped bracket top in survivor years', () => {
+  it('C2: never ends above the mapped bracket top in survivor years', () => {
     expect(s.survivor.length).toBe(0);
+  });
+
+  it('C2: convCapExceeded flags exactly the years required income alone passes the top', () => {
+    expect(s.flagWrong).toEqual([]);
   });
 
   it('C1: fills to the bracket top unless pre-tax money ran out or a Roth draw nets the room', () => {
@@ -107,12 +119,39 @@ describe('bracket-fill conversion cap', () => {
     expect(honest.rows.map((r) => Math.round(r.rothConv))).toEqual(literal.rows.map((r) => Math.round(r.rothConv)));
   });
 
+  it('C2: planF (all pre-tax) passes the top on required draws alone; every conversion year is flagged and noted', () => {
+    const plan = G.planF_allTradCouple();
+    const proj = runProjection(plan, { explain: true });
+    const years = bracketFillYears(plan, proj);
+    expect(years.length).toBeGreaterThan(0);
+    expect(years.filter((r) => !r.convCapExceeded || r.rothConv > 0).map((r) => r.ageA)).toEqual([]);
+    const noted = new Set(proj.decisionNotes.filter((n) => n.code === 'conv-cap-exceeded').map((n) => n.ageA));
+    expect(years.map((r) => r.ageA).filter((a) => !noted.has(a))).toEqual([]);
+  });
+
   it('golden bracket-fill plans C and G hold the cap as configured', () => {
     for (const plan of [G.planC_bracketFillConv(), G.planG_californiaCouple()]) {
       const proj = runProjection(plan);
       expect(proj.rows.some((r) => r.rothConv > 0)).toBe(true);
       expect(ages(capViolations(plan, proj).over)).toEqual([]);
     }
+  });
+});
+
+describe('effectiveBracketCeiling maps a stored ceiling by bracket index (design §6.3)', () => {
+  it('same status: the stored value, unchanged', () => {
+    expect(effectiveBracketCeiling(100_800, 'MFJ', 'MFJ')).toBe(100_800);
+    expect(effectiveBracketCeiling(123_456, 'Single', 'Single')).toBe(123_456);
+  });
+  it('MFJ tops map to the Single top of the same bracket, and back', () => {
+    FED_BRACKETS_MFJ.forEach(([top], k) => {
+      if (!Number.isFinite(top)) return;
+      expect(effectiveBracketCeiling(top, 'Single', 'MFJ')).toBe(FED_BRACKETS_SINGLE[k][0]);
+      expect(effectiveBracketCeiling(FED_BRACKETS_SINGLE[k][0], 'MFJ', 'Single')).toBe(top);
+    });
+  });
+  it('a value inside a bracket maps through the bracket that contains it', () => {
+    expect(effectiveBracketCeiling(150_000, 'Single', 'MFJ')).toBe(FED_BRACKETS_SINGLE[2][0]);
   });
 });
 

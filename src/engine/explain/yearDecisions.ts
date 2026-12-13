@@ -11,6 +11,7 @@ export type DecisionCode =
   | 'conv-optimizer-policy'
   | 'conv-mode-amount'
   | 'conv-policy-zero'
+  | 'conv-cap-exceeded'
   | 'conv-with-trad-wd'
   | 'conv-during-rmd'
   | 'qcd-rmd'
@@ -138,6 +139,20 @@ function convPolicyZero(ctx: YearDecisionContext): YearDecision {
     text: `Age ${ageA} — no Roth conversion was made. ` +
       `Your strategy sets the conversion amount to zero for this year.`,
     amounts: {},
+  };
+}
+
+/** Bracket-fill year whose required income alone passes the ceiling (docs/conversion-cap/design.md
+ *  §6.4). Built after the top-up and trim, from the row's final income (projection.ts). */
+export function convCapExceededNote(year: number, ageA: number, taxableOrd: number, ceilForConv: number): YearDecision {
+  return {
+    year, ageA,
+    code: 'conv-cap-exceeded',
+    severity: 'caution',
+    binding: true,
+    text: `Age ${ageA} — no Roth conversion was made. Spending, taxes and required income already put taxable income at ` +
+      `${fmtUSD(taxableOrd)}, ${fmtUSD(taxableOrd - ceilForConv)} above your ${fmtUSD(ceilForConv)} bracket ceiling, so there was no room to convert.`,
+    amounts: { taxableOrd, ceilForConv, excess: taxableOrd - ceilForConv },
   };
 }
 
@@ -351,7 +366,7 @@ export function attributeConversionNotes(
   });
 }
 
-const CONVERSION_CODES = new Set<DecisionCode>(['conv-bracket-headroom', 'conv-trad-cap', 'conv-optimizer-policy', 'conv-mode-amount', 'conv-policy-zero']);
+const CONVERSION_CODES = new Set<DecisionCode>(['conv-bracket-headroom', 'conv-trad-cap', 'conv-optimizer-policy', 'conv-mode-amount', 'conv-policy-zero', 'conv-cap-exceeded']);
 
 // ---------------------------------------------------------------------------
 // Public builder

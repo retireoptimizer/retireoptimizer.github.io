@@ -1,6 +1,6 @@
 # Bracket-fill conversion cap — design
 
-Status: **C0, C1 and C3 done** (2026-12-12). C3 was folded into C1. Fast tier green; opt tier green on v1 and v2.
+Status: **C0–C3 done** (2026-12-12). C3 was folded into C1. Fast tier green; opt tier green on v1 and v2. Next: C4 (D3 open).
 D1 and D2 decided (§11). Next: C2.
 
 ## 1. Problem
@@ -247,7 +247,7 @@ comparison), not in `optimizerKey`. To decide at C4.
 |---|---|---|
 | C0 ✅ | List the affected goldens and fixtures (§8.1); add the invariant and sweep tests marked `.fails` to record today's breaches (§5) | Done 2026-12-12: 5 `.fails` cases, 4 guards; fast tier green |
 | C1 ✅ | In-loop sizing (§6.1) + post-top-up enforcement (§6.2) + round-trip rule (§6.5); delete the step-1 estimate | Done 2026-12-12, C3 folded in. Bit-exact regenerated (D1). See §10.1 |
-| C2 | Survivor bracket mapping (§6.3) for conversions and withdrawals; `convCapExceeded` flag and note (§6.4) | Survivor rows pass the invariant |
+| C2 ✅ | Survivor bracket mapping (§6.3) for conversions and withdrawals; `convCapExceeded` flag and note (§6.4) | Done 2026-12-12. See §10.2 |
 | C3 ✅ | v2 LP P3.5 rewrite (§7); re-baseline the scorecard and optimizer snapshots | Folded into C1: LP sizing in dollar space from the engine's `convFillProbe`. See §10.1 |
 | C4 | Saved-result staleness (D2); release notes; Explain/Why text that claims "fills to the top of the bracket" | — |
 
@@ -263,6 +263,19 @@ Opt tier on both engines; every move was traced to the cap:
 | coreRatchet.mix B-owned | Metric −$144; gap 732 → 671 | Same `convfill-*` seed effect. Re-recorded. |
 | conversionGate "follow the mode" | `lifetimeConversion > 0` no longer holds | samplePlan's optimum draws more from Roth than the bracket holds (SS 1.85 slope: fill $100.9k vs Roth draw $106.6k at 70), so §6.5 nets every conversion to 0. Not a timeout: the v2 limit is 2.5 × 150 s. The test now asserts `capViolations` is empty, plus conversions on the no-policy baseline. |
 | goals "floor restart" (P4.6) | The restart's next guard fails | The mode-owned CA scenario's search path moved. A sweep of all 89 full-set scenarios found 5 with a productive restart; the test now uses `M-single-tradHeavy-rretired-…-pension-L25pct-owned` (G2: $115,677 vs v1 $115,852). |
+
+### 10.2 C2 outcomes (2026-12-12)
+
+- `effectiveBracketCeiling(stored, fs, basis)` maps by bracket index; `basis` is hoisted once per run
+  (`ceilBasis`). Same status returns the stored value, so every golden CSV and bit-exact hash is unchanged:
+  no fixture has a bracket-fill conversion or withdrawal in a survivor year (§8.1).
+- `convCapExceeded` row flag (optional field; not in the bit-exact row whitelist) and a binding
+  `conv-cap-exceeded` Why note (caution), pushed after the top-up and trim so it cites final income.
+  planF flags all 10 conversion years.
+- Opt tier: v1 green unchanged. v2: only planG's evaluation count moved (82,646 → 92,412); score and
+  policy are identical. The `bracketfill-*` seeds run through planG's Single survivor years.
+- Not done, for C4/D3: no page-level banner (D3). Why notes are still built before the top-up/trim, so a
+  year the trim lowers can show the pre-trim conversion in its sizing note.
 
 ## 11. Open decisions
 

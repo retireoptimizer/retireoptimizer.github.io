@@ -17,7 +17,7 @@ import { resolveTipsLadder, tipsLadderYear, type TipsYear } from './tipsLadder';
 import { EARLY_WD_PENALTY_RATE, ROTH_CONVERSION_SEASONING_YEARS, past59Half } from './earlyWithdrawal';
 import { householdSS, ssStartAge } from './socialSecurity';
 import { yearFederalTax, standardDeduction, taxableSocialSecurity, seniorBonusDeduction } from './tax';
-import { IRA_CONTRIB_LIMIT, IRA_CATCHUP, IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS, OBBBA_NONITEMIZER_CHARITY, OBBBA_NONITEMIZER_CHARITY_FIRST_YEAR } from './taxConstants';
+import { IRA_CONTRIB_LIMIT, IRA_CATCHUP, IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS, OBBBA_NONITEMIZER_CHARITY, OBBBA_NONITEMIZER_CHARITY_FIRST_YEAR, FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from './taxConstants';
 import { rothConversion, bracketFillYear, fillConversion } from './conversion';
 import { applyWithdrawalOrder, applyBlendPolicy, type SpillKind, type WithdrawalOutputs } from './withdrawal';
 import { resolveStrategy } from './strategy/resultSettings';
@@ -27,7 +27,7 @@ import { annualIRMAACost } from './irmaa';
 import { annualNIIT } from './niit';
 import { stateTax, STATE_PROFILES, HSA_NONCONFORMING_STATES } from './stateTax';
 import { acaNetPremium } from './aca';
-import { buildYearDecisions, type YearDecision } from './explain/yearDecisions';
+import { buildYearDecisions, convCapExceededNote, type YearDecision } from './explain/yearDecisions';
 import { irmaaHeadroomNote, acaCliffNote } from './explain/headroom';
 
 export interface ProjectionRow {
@@ -61,6 +61,9 @@ export interface ProjectionRow {
   wdRth: number;
   totalWD: number;
   bracketOverridden: boolean;
+  /** A bracket-fill conversion year whose required income (spending, taxes, RMDs) alone ends
+   *  above the ceiling, so nothing was converted (design §6.4). */
+  convCapExceeded?: boolean;
   // Tax / conversions
   rmd: number;
   rothConv: number;
@@ -314,13 +317,17 @@ export interface ProjectionOptions {
   convFillProbe?: Array<{ room: number; dT: number } | undefined>;
 }
 
-/** Map a stored MFJ bracket-fill ceiling to its Single equivalent by bracket index. */
-// The stored bracketCeiling is always the filing-status-appropriate bracket top, because
-// the UI dropdowns use FED_BRACKETS_MFJ for MFJ plans and FED_BRACKETS_SINGLE for Single plans.
-// No remapping needed — return the stored value directly.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function effectiveBracketCeiling(storedCeiling: number, _fs: FilingStatus): number {
-  return storedCeiling;
+/** A stored bracket ceiling (conversion or withdrawal bracket-fill) in the year's filing status
+ *  (docs/conversion-cap/design.md §6.3). The UI's pickers offer the tops for the status the plan
+ *  files under (`basis`: MFJ when it has person B), so a couple's "12% top" is the MFJ top; in a
+ *  survivor's Single years it maps by bracket index to the Single 12% top. A value that is not a
+ *  bracket top maps through the bracket that contains it. */
+export function effectiveBracketCeiling(storedCeiling: number, fs: FilingStatus, basis: FilingStatus): number {
+  if (fs === basis) return storedCeiling;
+  const from = basis === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  const to = fs === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  const idx = from.findIndex(([top]) => top >= storedCeiling);
+  return to[idx < 0 ? to.length - 1 : idx][0];
 }
 
 /** Annual RMD owed on an inherited pre-tax IRA in years 1..9 (0 when the owner had not started RMDs). */
@@ -461,6 +468,8 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
   // otherwise from the plan's fixed inflation rate. Year 0 is always 1 (base year).
   let runningInflationFactor = 1;
   const overrideEvents: { age: number; reason: string }[] = [];
+  /** The status the plan's stored bracket ceilings were picked under (design §6.3). */
+  const ceilBasis: FilingStatus = plan.personB ? 'MFJ' : 'Single';
 
   for (let i = 0; i < maxYears; i++) {
     const ageA = startAgeA + i;
@@ -714,7 +723,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     const exemptIncomeEst = other.exemptInterest + exemptIntEst;
     const annualDivEst = (retiredA || retiredB) ? taxable * taxableDivYield : 0;
     const policyWindow = activePolicy ? findWindow(activePolicy, ageA) : undefined;
-    const ceilForConv = effectiveBracketCeiling(plan.conversion.bracketCeiling, filingStatus) * inflationFactor;
+    const ceilForConv = effectiveBracketCeiling(plan.conversion.bracketCeiling, filingStatus, ceilBasis) * inflationFactor;
     // Inherited pre-tax IRAs cannot be converted to Roth — exclude their tracked balance.
     const inheritedTradBal = inheritedState
       .filter(s => s.injected && s.remainingBal > 0 && s.ev.bucket === 'inheritedPreTaxIRA')
@@ -978,7 +987,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
             strategy: plan.withdrawalStrategy,
             gap, taxable: taxAvail - taxFromBrok, traditional: tradAvail, roth: rothAvail,
             rmd: rmdAmt, baseOrdinaryIncome: baseOrdIncForWd,
-            bracketCeiling: effectiveBracketCeiling(plan.withdrawalBracketCeiling, filingStatus),
+            bracketCeiling: effectiveBracketCeiling(plan.withdrawalBracketCeiling, filingStatus, ceilBasis),
             stdD: stdDEff + seniorBonus, inflationFactor,
           });
       wdTax = w.wdTax + taxFromBrok; wdTrd = w.wdTrd; wdRth = w.wdRth;
@@ -1047,7 +1056,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // Collect bracket-fill ceiling override events (once per age, retirement phase only).
     if (overrideFiredThisYear && !activePolicy && retired &&
         !overrideEvents.some(e => e.age === ageA)) {
-      const ceiling = effectiveBracketCeiling(plan.withdrawalBracketCeiling, filingStatus);
+      const ceiling = effectiveBracketCeiling(plan.withdrawalBracketCeiling, filingStatus, ceilBasis);
       const ceilingFmt = `$${Math.round(ceiling).toLocaleString()}`;
       overrideEvents.push({
         age: ageA,
@@ -1073,7 +1082,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // Build after the de-minimis clamp so notes cite the same values that appear in the row.
     if (opts?.explain) {
       const isActiveBracketfill = !activePolicy && plan.withdrawalStrategy === 'bracketfill';
-      const wdBracketCeilNominal = effectiveBracketCeiling(plan.withdrawalBracketCeiling, filingStatus) * inflationFactor;
+      const wdBracketCeilNominal = effectiveBracketCeiling(plan.withdrawalBracketCeiling, filingStatus, ceilBasis) * inflationFactor;
       // Mirror roomInBracket from withdrawal.ts:58 — uses the withdrawal ceiling, not ceilForConv.
       const bracketfillRoom = isActiveBracketfill
         ? Math.max(0, wdBracketCeilNominal + (stdDEff + seniorBonus) - baseOrdIncForWd - wdTrd)
@@ -1278,7 +1287,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
           strategy: plan.withdrawalStrategy,
           gap: need, taxable, traditional: tradTotal, roth,
           rmd: rmdAmt, baseOrdinaryIncome: baseOrdIncForWd + wdTrd,
-          bracketCeiling: effectiveBracketCeiling(plan.withdrawalBracketCeiling, filingStatus),
+          bracketCeiling: effectiveBracketCeiling(plan.withdrawalBracketCeiling, filingStatus, ceilBasis),
           stdD: stdDEff + seniorBonus, inflationFactor,
         });
       }
@@ -1357,6 +1366,11 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
         residual = residualOf();
       }
     }
+    // Required income alone passes the ceiling (design §6.4): the conversion is 0 and the cap
+    // can't be met. Flagged so the row and its Why note say so rather than read as a fill.
+    const taxableOrdFinal = convFill ? taxableOrdAt(conv, wdTax, wdTrd, lumpSumOrdIncome, hsaNonQual) : 0;
+    const convCapExceeded = convFill && taxableOrdFinal > ceilForConv + 1;
+    if (convCapExceeded && opts?.explain) decisionNotes.push(convCapExceededNote(i + 1, ageA, taxableOrdFinal, ceilForConv));
     if (convFill && opts?.convFillProbe) {
       const roomAt = (dTax: number): number => {
         const at = (c: number) => taxableOrdAt(c, dTax, wdTrd, lumpSumOrdIncome, hsaNonQual);
@@ -1472,6 +1486,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       wdTax, wdTrd, wdRth,
       totalWD: wdTax + wdTrd + wdRth,
       bracketOverridden: overrideFiredThisYear,
+      convCapExceeded,
       rmd: rmdAmt,
       rothConv: conv,
       ordIncome: ordIncomeFinal,
