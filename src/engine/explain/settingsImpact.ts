@@ -127,9 +127,8 @@ export function buildSettingsImpact(
 
   // ── Conversion bracket ceiling ───────────────────────────────────────────────
   // DISTINCT from the withdrawal bracket ceiling above — this controls conversion sizing only.
-  // Inert when the optimizer is directly setting per-year convAmt values (projection.ts:483
-  // short-circuits rothConversion() when policyConv != null). Its only residual effect then
-  // is the payTaxFromBrokerage estimate at projection.ts:448–450.
+  // Inert when the optimizer is directly setting per-year convAmt values (a window's convAmt
+  // replaces the mode's sizing in projection.ts). Nothing else reads it then.
   const ceilInert = convCeilingIsInert(plan, result);
   const ceilIds = ['conv-ceil-12', 'conv-ceil-22', 'conv-ceil-24'];
   items.push({
@@ -137,8 +136,8 @@ export function buildSettingsImpact(
     label: 'Conversion bracket ceiling',
     value: fmtUSD(conv.bracketCeiling),
     effect: ceilInert
-      ? `Bypassed — the optimizer sets per-year conversion amounts directly (projection.ts:483), so the ceiling does not limit sizing. Its only residual effect is the ${fmtUSD(Math.round(conv.bracketCeiling * 0.22))}-range pre-estimate used for payTaxFromBrokerage.`
-      : `Caps conversions at income below ${fmtK(conv.bracketCeiling)}/yr (today's $); headroom above other ordinary income determines the annual conversion amount.`,
+      ? 'Bypassed — the optimizer sets per-year conversion amounts directly, so the ceiling does not limit sizing.'
+      : `Converts until taxable income reaches ${fmtK(conv.bracketCeiling)}/yr (today's $), after the year's withdrawals; a same-year Roth withdrawal uses up the same room.`,
     cfIds: ceilIds,
     bestAlternative: bestAlt(ceilIds, counterfactuals),
     inert: ceilInert,

@@ -252,8 +252,8 @@ export function computePlanWarnings(livePlan: Plan): PlanWarning[] {
   }
 
   // Warn when conversions are active alongside a Roth-first withdrawal ordering. Bracket-fill
-  // conversions sized against anticipated Roth draws will net to zero (converting into Roth then
-  // drawing immediately cancels out). Manual/auto-window amounts are explicit user instructions
+  // nets the year's Roth draws out of the conversion, so it converts little or nothing
+  // (converting into Roth then drawing immediately cancels out). Manual/auto-window amounts are explicit user instructions
   // and are not capped, but the round-trip still makes them economically pointless.
   const convMode = plan.conversion.mode;
   const convActive = convMode !== 'off' && !(plan.conversion.optimize ?? true);

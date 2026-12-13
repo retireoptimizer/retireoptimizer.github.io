@@ -1,5 +1,5 @@
-/** Mode-owned bracket-fill sizing (P3.5): the measured headroom reproduces the engine's conversion
- *  at the reference split and predicts it, to first order, at a moved split. */
+/** Mode-owned bracket-fill sizing (P3.5): the probed headroom reproduces the engine's conversion at
+ *  the reference and predicts it, to first order, from the year's moved draws. */
 import { describe, expect, it } from 'vitest';
 import type { BlendWindow } from '../../../blendPolicy';
 import { pinDate } from '../../../__regression__/snapshotUtil';
@@ -25,27 +25,27 @@ describe('bracketFillSizing', () => {
     }
   });
 
-  it('G: H = the engine conversion at the realized split, and predicts a moved split', () => {
+  it('G: H = the engine conversion at the reference, and predicts it from moved draws', () => {
     const plan = optimizerInput(byId.G.plan());
     expect(plan.conversion.mode).toBe('bracket-fill');
     // A per-year 50/50 taxable / pre-tax reference, so every window year has room in both directions.
     const policy = { windows: expandPerYear(plan, crudeReference(plan)).map((w) => ({ ...w, pctTaxable: 0.5, pctTraditional: 0.5, pctRoth: 0 })), source: 'optimizer' as const };
     const proj = runProjection(plan, { policy });
     const sz = bracketFillSizing(plan, policy, proj, extractConstants(plan, proj));
-    const open = sz.map((s, t) => [s, t] as const).filter((x): x is [ConvSizing, number] => !!x[0] && x[0] !== 'fixed' && proj.rows[x[1]].rothConv > 1);
+    const open = sz.map((s, t) => [s, t] as const).filter((x): x is [ConvSizing, number] => !!x[0] && !x[0].capped && proj.rows[x[1]].rothConv > 1);
     expect(open.length).toBeGreaterThanOrEqual(5);
     let checked = 0;
     for (const [s, t] of open) {
-      const at = (pT: number, pTr: number, pR: number) => {
-        const ws: BlendWindow[] = policy.windows.map((w) => (w.fromAge === proj.rows[t].ageA ? { ...w, pctTaxable: pT, pctTraditional: pTr, pctRoth: pR } : w));
-        return runProjection(plan, { policy: { windows: ws, source: 'optimizer' } }).rows[t].rothConv;
-      };
-      expect(s.H).toBeCloseTo(at(s.pT, s.pTr, s.pR), 2);
-      if (s.pT < 0.1) continue;
-      // Move 5% of the split from taxable to pre-tax: first order within the piece.
-      const pred = Math.max(0, s.H + 0.05 * s.hTr);
-      const got = at(s.pT - 0.05, s.pTr + 0.05, s.pR);
-      expect(Math.abs(got - pred)).toBeLessThanOrEqual(Math.max(50, 0.01 * got));
+      const r = proj.rows[t];
+      expect(s.H).toBeCloseTo(r.rothConv, 1);
+      expect([s.cTr, s.cR]).toEqual([-1, -1]);
+      // Move 5% of the year's split from taxable to pre-tax: the conversion follows the draws, to
+      // first order within the piece (balances at the year's start are unchanged).
+      const ws: BlendWindow[] = policy.windows.map((w) => (w.fromAge === r.ageA ? { ...w, pctTaxable: 0.45, pctTraditional: 0.55 } : w));
+      const m = runProjection(plan, { policy: { windows: ws, source: 'optimizer' } }).rows[t];
+      if (m.rothConv <= 1) continue;
+      const pred = s.H + s.cT * (m.wdTax - r.wdTax) + s.cTr * (m.wdTrd - r.wdTrd) + s.cR * (m.wdRth - r.wdRth);
+      expect(Math.abs(m.rothConv - pred)).toBeLessThanOrEqual(Math.max(50, 0.01 * m.rothConv));
       checked++;
     }
     expect(checked).toBeGreaterThanOrEqual(3);

@@ -68,6 +68,9 @@ export const OptimizerResultSchema = z.object({
   conversionBaseline: PolicyWindowsSchema.optional(),
   /** Spending multiplier solved by a Max Spending run (drives the what-if slider default). */
   solvedSpendingMultiplier: z.number().optional(),
+  /** Made by an engine that sizes bracket-fill conversions inside the gross-up loop (v40,
+   *  docs/conversion-cap/design.md C1). Absent on older results; `resultStatus` reads it (D2). */
+  capSized: z.literal(true).optional(),
 });
 export type OptimizerResult = z.infer<typeof OptimizerResultSchema>;
 

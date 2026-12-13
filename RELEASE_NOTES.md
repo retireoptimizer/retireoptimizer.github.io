@@ -1,5 +1,23 @@
 # Release Notes
 
+## Unreleased
+
+### Fixes
+
+**Bracket-fill Roth conversions now stay inside the bracket you picked**
+Bracket-fill conversions were sized from an estimate made before the year's withdrawals. In roughly a quarter of conversion years, the withdrawals then pushed income past the ceiling, for example converting into the 22% bracket with a 12% ceiling. Conversions are now sized after the year's withdrawals and taxes, against the year's actual income, so taxable income ends at the ceiling and never above it. A Roth withdrawal in the same year uses up the same room, because converting and then withdrawing the same dollars is equivalent to withdrawing from pre-tax.
+
+**Survivor years use the single-filer bracket**
+After one spouse dies and the survivor files as Single, a couple's ceiling such as "top of 12%" now means the Single 12% top. Previously, the married-filing-jointly dollar amount was applied to a single filer. This applies to bracket-fill conversions and to bracket-fill withdrawals.
+
+**When the ceiling can't be met, the plan says so**
+If spending, taxes and required distributions alone put income above your ceiling, no conversion is made that year. The year's Why note now explains this and shows by how much income is over the ceiling.
+
+**Some saved results show as out of date**
+A saved optimizer result reads as out of date if it was built before this fix and bracket-fill sized its conversions in at least one year (conversion mode set to bracket-fill, with the optimizer not deciding conversions). Re-optimize to refresh it. Other saved plans and results are unaffected.
+
+---
+
 ## 2.0.2 — September 9, 2026
 
 ### Fixes

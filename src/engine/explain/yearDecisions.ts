@@ -11,6 +11,7 @@ export type DecisionCode =
   | 'conv-optimizer-policy'
   | 'conv-mode-amount'
   | 'conv-policy-zero'
+  | 'conv-cap-exceeded'
   | 'conv-with-trad-wd'
   | 'conv-during-rmd'
   | 'qcd-rmd'
@@ -86,6 +87,21 @@ function convBracketHeadroom(ctx: YearDecisionContext): YearDecision {
   };
 }
 
+/** Bracket-fill year whose conversion the post-top-up trim lowered (docs/conversion-cap/design.md §6.2):
+ *  replaces the year's conversion notes, which were built from the pre-trim amount. */
+export function convTrimmedNote(year: number, ageA: number, conv: number, preTrim: number, ceilForConv: number, baseOrdIncome: number): YearDecision {
+  return {
+    year, ageA,
+    code: 'conv-bracket-headroom',
+    severity: 'info',
+    binding: true,
+    text: `Age ${ageA} — the bracket ceiling was the binding limit on this conversion. ` +
+      `Withdrawals added to cover the year's final taxes used part of the room, so ${fmtUSD(conv)} was converted: ` +
+      `with ${fmtUSD(baseOrdIncome)} of other ordinary income, that keeps taxable income at the ${fmtUSD(ceilForConv)} ceiling.`,
+    amounts: { ceilForConv, baseOrdIncome, conv, preTrim },
+  };
+}
+
 function convTradCap(ctx: YearDecisionContext): YearDecision {
   const { ageA, year, headroomNominal, maxConv, conv } = ctx;
   return {
@@ -141,6 +157,20 @@ function convPolicyZero(ctx: YearDecisionContext): YearDecision {
   };
 }
 
+/** Bracket-fill year whose required income alone passes the ceiling (docs/conversion-cap/design.md
+ *  §6.4). Built after the top-up and trim, from the row's final income (projection.ts). */
+export function convCapExceededNote(year: number, ageA: number, taxableOrd: number, ceilForConv: number): YearDecision {
+  return {
+    year, ageA,
+    code: 'conv-cap-exceeded',
+    severity: 'caution',
+    binding: true,
+    text: `Age ${ageA} — no Roth conversion was made. Spending, taxes and required income already put taxable income at ` +
+      `${fmtUSD(taxableOrd)}, ${fmtUSD(taxableOrd - ceilForConv)} above your ${fmtUSD(ceilForConv)} bracket ceiling, so there was no room to convert.`,
+    amounts: { taxableOrd, ceilForConv, excess: taxableOrd - ceilForConv },
+  };
+}
+
 function convWithTradWd(ctx: YearDecisionContext): YearDecision {
   const { ageA, year, conv, headroomNominal, ceilForConv, baseOrdIncome, gap, wdTax, wdRth, wdTrd } = ctx;
   return {
@@ -149,12 +179,11 @@ function convWithTradWd(ctx: YearDecisionContext): YearDecision {
     severity: 'info',
     binding: false,
     text: `Age ${ageA} — a Roth conversion and a pre-tax withdrawal are not in conflict. ` +
-      `The conversion is sized first: ${fmtUSD(headroomNominal)} of bracket room remained ` +
-      `below the ${fmtUSD(ceilForConv)} ceiling after ${fmtUSD(baseOrdIncome)} of other ordinary income, ` +
-      `and ${fmtUSD(conv)} was converted. ` +
-      `The withdrawal happens after, and funds a different need: of the ${fmtUSD(gap)} spending gap, ` +
+      `The withdrawal funds spending: of the ${fmtUSD(gap)} spending gap, ` +
       `${fmtUSD(wdTax)} came from taxable and ${fmtUSD(wdRth)} from Roth, ` +
       `leaving ${fmtUSD(wdTrd)} to draw from pre-tax. ` +
+      `The ${fmtUSD(conv)} conversion moves more pre-tax money to Roth on top of that ` +
+      `(${fmtUSD(baseOrdIncome)} of other ordinary income, ${fmtUSD(ceilForConv)} ceiling). ` +
       `Converting more would not have reduced the withdrawal — it would have added to it, ` +
       `because conversion tax is part of the same gap.`,
     amounts: { conv, headroomNominal, ceilForConv, baseOrdIncome, gap, wdTax, wdRth, wdTrd },
@@ -351,7 +380,7 @@ export function attributeConversionNotes(
   });
 }
 
-const CONVERSION_CODES = new Set<DecisionCode>(['conv-bracket-headroom', 'conv-trad-cap', 'conv-optimizer-policy', 'conv-mode-amount', 'conv-policy-zero']);
+const CONVERSION_CODES = new Set<DecisionCode>(['conv-bracket-headroom', 'conv-trad-cap', 'conv-optimizer-policy', 'conv-mode-amount', 'conv-policy-zero', 'conv-cap-exceeded']);
 
 // ---------------------------------------------------------------------------
 // Public builder

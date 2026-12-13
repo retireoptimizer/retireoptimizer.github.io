@@ -131,7 +131,7 @@ function fidelityOf(proj: ProjectionResult, run: StoredRun): RunAudit['fidelity'
 
 // ─── Claims ──────────────────────────────────────────────────────────────────
 
-const CONV_CODES = new Set(['conv-bracket-headroom', 'conv-trad-cap', 'conv-optimizer-policy', 'conv-mode-amount', 'conv-policy-zero']);
+const CONV_CODES = new Set(['conv-bracket-headroom', 'conv-trad-cap', 'conv-optimizer-policy', 'conv-mode-amount', 'conv-policy-zero', 'conv-cap-exceeded']);
 /** Read order: the first phrase found names the claim (distinct phrases per driver, attribution.ts). */
 const PHRASE_ORDER: Driver[] = ['irmaa', 'aca', 'ss', 'ltcg', 'bonus', 'niit', 'state', 'bracket'];
 
