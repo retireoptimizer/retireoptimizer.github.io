@@ -318,3 +318,58 @@ describe('attributeConversionNotes (F10: who set the conversion)', () => {
     expect(attributeConversionNotes(other, 'optimizer')).toEqual(other);
   });
 });
+
+describe('attributeConversionNotes: withdrawal spill on an optimizer result', () => {
+  // The reported year: the window stores 71/29/0, taxable ran low, the draw came out 52/48/0.
+  const spillAt74: YearDecisionContext = {
+    ...base, ageA: 74, gap: 50_000, wdTax: 26_000, wdTrd: 24_000, wdRth: 0,
+    spill: { kind: 'pct-unhonorable', amount: 9_243 },
+    spillWindow: { pctTaxable: 0.71, pctTraditional: 0.29, pctRoth: 0 },
+  };
+  const spillOf = (notes: ReturnType<typeof buildYearDecisions>) => notes.find((x) => x.code === 'wd-policy-spill')!;
+
+  it('optimizer: says which account ran low and what was drawn, with no window shares', () => {
+    const n = spillOf(attributeConversionNotes(buildYearDecisions(spillAt74), 'optimizer'));
+    expect(n.text).toBe(`Age 74 — taxable ran low, so the ${fmtUSD(50_000)} needed came from taxable (${fmtUSD(26_000)}) and pre-tax (${fmtUSD(24_000)}).`);
+    expect(n.text).not.toMatch(/%|window|honored/);
+    expect(n.severity).toBe('info');
+  });
+
+  it('manual: the user\'s own split keeps the window explanation', () => {
+    const n = spillOf(attributeConversionNotes(buildYearDecisions(spillAt74), 'manual'));
+    expect(n.text).toContain('71% taxable / 29% pre-tax / 0% Roth');
+    expect(n.severity).toBe('caution');
+  });
+
+  it('optimizer: a pre-tax cap is stated as the plan\'s limit', () => {
+    const ctx: YearDecisionContext = { ...spillAt74, wdTax: 40_000, wdTrd: 10_000, spill: { kind: 'trad-cap', amount: 5_000, tradCap: 10_000 } };
+    const n = spillOf(attributeConversionNotes(buildYearDecisions(ctx), 'optimizer'));
+    expect(n.text).toContain(`limits pre-tax withdrawals to ${fmtUSD(10_000)}`);
+    expect(n.text).not.toMatch(/%|window|honored/);
+  });
+
+  it('optimizer: accounts running out stays a caution', () => {
+    const ctx: YearDecisionContext = { ...spillAt74, wdTax: 30_000, wdTrd: 12_000, spill: { kind: 'balance-exhausted', amount: 8_000 } };
+    const n = spillOf(attributeConversionNotes(buildYearDecisions(ctx), 'optimizer'));
+    expect(n.severity).toBe('caution');
+    expect(n.text).toContain(`${fmtUSD(8_000)} of the ${fmtUSD(50_000)} needed could not be withdrawn`);
+  });
+
+  it('optimizer: says empty when nothing came from the account', () => {
+    const ctx: YearDecisionContext = { ...spillAt74, wdTax: 0, wdTrd: 50_000 };
+    expect(spillOf(attributeConversionNotes(buildYearDecisions(ctx), 'optimizer')).text)
+      .toBe(`Age 74 — taxable was empty, so the ${fmtUSD(50_000)} needed came from pre-tax (${fmtUSD(50_000)}).`);
+  });
+
+  it('optimizer: a following year with the same accounts short adds no note; a change does', () => {
+    const at = (ageA: number, wdTax: number, wdTrd: number, wdRth: number) =>
+      buildYearDecisions({ ...spillAt74, ageA, wdTax, wdTrd, wdRth, spillWindow: { pctTaxable: 0.5, pctTraditional: 0.5, pctRoth: 0 } });
+    const notes = attributeConversionNotes([...at(77, 0, 40_000, 10_000), ...at(78, 0, 40_000, 10_000), ...at(79, 0, 0, 50_000)], 'optimizer');
+    expect(notes.filter((x) => x.code === 'wd-policy-spill').map((x) => x.ageA)).toEqual([77, 79]);
+  });
+
+  it('optimizer: a year before the first window gets no note', () => {
+    const ctx: YearDecisionContext = { ...spillAt74, spill: { kind: 'no-window', amount: 50_000 }, spillWindow: undefined };
+    expect(attributeConversionNotes(buildYearDecisions(ctx), 'optimizer').some((x) => x.code === 'wd-policy-spill')).toBe(false);
+  });
+});

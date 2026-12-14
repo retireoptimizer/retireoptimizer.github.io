@@ -30,6 +30,8 @@ export interface YearDecision {
   binding: boolean;
   text: string;
   amounts?: Record<string, number>;
+  /** `wd-policy-spill` only: why the window's split could not be drawn. */
+  spillKind?: SpillKind;
 }
 
 export interface YearDecisionContext {
@@ -273,7 +275,64 @@ function wdPolicySpill(ctx: YearDecisionContext): YearDecision {
       `${reason}. ` +
       `The shortfall was refilled taxable → pre-tax → Roth, ` +
       `which is why the actual split is ${pctTax}/${pctTrd}/${pctRth}.`,
-    amounts: { spillAmount: spill.amount, gap, wdTax, wdTrd, wdRth },
+    amounts: {
+      spillAmount: spill.amount, gap, wdTax, wdTrd, wdRth,
+      ...(spillWindow ? { reqTax: spillWindow.pctTaxable, reqTrd: spillWindow.pctTraditional, reqRth: spillWindow.pctRoth } : {}),
+      ...(spill.tradCap != null ? { tradCap: spill.tradCap } : {}),
+    },
+    spillKind: spill.kind,
+  };
+}
+
+const ACCOUNT_NAMES = { tax: 'taxable', trd: 'pre-tax', rth: 'Roth' } as const;
+
+/** "pre-tax ($129,494) and Roth ($32,373)". */
+function drawnList(wdTax: number, wdTrd: number, wdRth: number): string {
+  const parts = ([['tax', wdTax], ['trd', wdTrd], ['rth', wdRth]] as const)
+    .filter(([, v]) => v > 0.5)
+    .map(([k, v]) => `${ACCOUNT_NAMES[k]} (${fmtUSD(v)})`);
+  if (parts.length === 0) return 'no account';
+  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+/** `wd-policy-spill` on an optimizer result. The window's shares are how the optimizer stores its
+ *  schedule, not the user's instruction, and the optimizer scored the draws as they came out, so the
+ *  note says what was drawn and why, with no window percentages and no "could not be honored".
+ *  `key` names the accounts that came up short; a following year with the same key repeats nothing new. */
+function optimizerSpillNote(n: YearDecision): { note: YearDecision | null; key: string } {
+  const { gap = 0, wdTax = 0, wdTrd = 0, wdRth = 0, spillAmount = 0, reqTax, reqTrd, reqRth, tradCap } = n.amounts ?? {};
+  const drew = drawnList(wdTax, wdTrd, wdRth);
+  if (n.spillKind === 'balance-exhausted') {
+    return {
+      key: `exhausted:${n.ageA}`, // a real shortfall: noted every year
+      note: { ...n, text: `Age ${n.ageA} — the accounts that can fund spending ran out: ${fmtUSD(spillAmount)} of the ` +
+        `${fmtUSD(gap)} needed could not be withdrawn. Withdrawn: ${drew}.` },
+    };
+  }
+  if (n.spillKind === 'trad-cap') {
+    return {
+      key: `cap:${n.ageA}`,
+      note: { ...n, severity: 'info', text: `Age ${n.ageA} — the plan limits pre-tax withdrawals to ${fmtUSD(tradCap ?? wdTrd)} this year, ` +
+        `so the rest of the ${fmtUSD(gap)} needed came from the other accounts: ${drew}.` },
+    };
+  }
+  // A year before the optimizer's first window follows the default order: nothing to explain.
+  if (n.spillKind === 'no-window') return { key: 'no-window', note: null };
+  // An account the window leaned on that came up short ran low, or was empty when nothing came from it.
+  const total = wdTax + wdTrd + wdRth;
+  const short = reqTax == null ? [] : ([['tax', reqTax, wdTax], ['trd', reqTrd ?? 0, wdTrd], ['rth', reqRth ?? 0, wdRth]] as const)
+    .filter(([, pct, v]) => pct * total > v + 1)
+    .map(([k, , v]) => ({ name: ACCOUNT_NAMES[k], out: v < 1 }));
+  const out = short.filter((a) => a.out).map((a) => a.name);
+  const low = short.filter((a) => !a.out).map((a) => a.name);
+  const why = [
+    out.length ? `${out.join(' and ')} ${out.length > 1 ? 'were' : 'was'} empty` : '',
+    low.length ? `${low.join(' and ')} ran low` : '',
+  ].filter(Boolean).join(' and ');
+  return {
+    key: short.map((a) => `${a.name}:${a.out}`).join(','),
+    note: { ...n, severity: 'info', binding: true,
+      text: `Age ${n.ageA} — ${why ? `${why}, so ` : ''}the ${fmtUSD(gap)} needed came from ${drew}.` },
   };
 }
 
@@ -317,7 +376,10 @@ function wdBracketfillRoom(ctx: YearDecisionContext): YearDecision {
  *  When the optimizer set the conversions, the projection's notes (written for the conversion modes:
  *  bracket ceiling, pre-tax cap) do not say why. With `ctx.attribution` (`attributeYears`), each year's
  *  conversion note is replaced by what was measured to set it; without it, the note states the amount and
- *  claims no reason. */
+ *  claims no reason.
+ *
+ *  An optimizer result's `wd-policy-spill` notes are rewritten too (`optimizerSpillNote`): its window
+ *  shares are the optimizer's storage, not the user's split. */
 export function attributeConversionNotes(
   notes: YearDecision[],
   source: 'optimizer' | 'manual' | undefined,
@@ -325,7 +387,18 @@ export function attributeConversionNotes(
 ): YearDecision[] {
   if (!source) return notes;
   const owned = source === 'optimizer' && ctx != null && optimizerOwnsConversions(ctx.plan);
-  return notes.map((n) => {
+  let lastSpill: { ageA: number; key: string } | undefined;
+  return notes.flatMap((n) => {
+    if (source === 'optimizer' && n.code === 'wd-policy-spill') {
+      const { note, key } = optimizerSpillNote(n);
+      const repeat = lastSpill != null && lastSpill.key === key && n.ageA === lastSpill.ageA + 1;
+      lastSpill = { ageA: n.ageA, key };
+      return repeat || !note ? [] : [note];
+    }
+    return [attributeOne(n)];
+  });
+
+  function attributeOne(n: YearDecision): YearDecision {
     if (owned && CONVERSION_CODES.has(n.code)) {
       const i = ctx.rows.findIndex((r) => r.ageA === n.ageA);
       const a = ctx.attribution?.get(n.ageA);
@@ -377,7 +450,7 @@ export function attributeConversionNotes(
       };
     }
     return n;
-  });
+  }
 }
 
 const CONVERSION_CODES = new Set<DecisionCode>(['conv-bracket-headroom', 'conv-trad-cap', 'conv-optimizer-policy', 'conv-mode-amount', 'conv-policy-zero', 'conv-cap-exceeded']);
