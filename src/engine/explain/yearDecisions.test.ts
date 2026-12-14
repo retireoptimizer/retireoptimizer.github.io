@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { attributeConversionNotes, buildYearDecisions, type YearDecisionContext } from './yearDecisions';
+import { attributeConversionNotes, buildYearDecisions, tidyYearNotes, type YearDecision, type YearDecisionContext } from './yearDecisions';
 import { fmtUSD } from '../../lib/format';
 
 const base: YearDecisionContext = {
@@ -371,5 +371,32 @@ describe('attributeConversionNotes: withdrawal spill on an optimizer result', ()
   it('optimizer: a year before the first window gets no note', () => {
     const ctx: YearDecisionContext = { ...spillAt74, spill: { kind: 'no-window', amount: 50_000 }, spillWindow: undefined };
     expect(attributeConversionNotes(buildYearDecisions(ctx), 'optimizer').some((x) => x.code === 'wd-policy-spill')).toBe(false);
+  });
+});
+
+describe('tidyYearNotes (Why column)', () => {
+  const note = (ageA: number, code: YearDecision['code'], severity: YearDecision['severity'] = 'info', binding = false): YearDecision =>
+    ({ year: ageA - 59, ageA, code, severity, binding, text: `${code} at ${ageA}.` });
+
+  it('a pattern callout shows once per run of years and names where the run ends', () => {
+    const notes = [70, 71, 72, 75, 76, 80].map((a) => note(a, 'conv-with-trad-wd'));
+    expect(tidyYearNotes(notes).map((n) => n.text)).toEqual([
+      'conv-with-trad-wd at 70. The same applies through age 72.',
+      'conv-with-trad-wd at 75. The same applies through age 76.',
+      'conv-with-trad-wd at 80.',
+    ]);
+  });
+
+  it('runs are tracked per code; year-specific notes are never collapsed', () => {
+    const notes = [70, 71].flatMap((a) => [note(a, 'conv-optimizer-policy', 'info', true), note(a, 'conv-during-rmd'), note(a, 'conv-with-trad-wd')]);
+    const out = tidyYearNotes(notes);
+    expect(out.filter((n) => n.code === 'conv-optimizer-policy').map((n) => n.ageA)).toEqual([70, 71]);
+    expect(out.filter((n) => n.code === 'conv-during-rmd').map((n) => n.ageA)).toEqual([70]);
+    expect(out.filter((n) => n.code === 'conv-with-trad-wd').map((n) => n.ageA)).toEqual([70]);
+  });
+
+  it('within a year: warnings, then cautions, then binding notes first; years keep their order', () => {
+    const notes = [note(70, 'conv-with-trad-wd'), note(70, 'conv-bracket-headroom', 'info', true), note(70, 'wd-policy-spill', 'caution', true), note(71, 'irmaa-tier', 'warning')];
+    expect(tidyYearNotes(notes).map((n) => n.code)).toEqual(['wd-policy-spill', 'conv-bracket-headroom', 'conv-with-trad-wd', 'irmaa-tier']);
   });
 });
