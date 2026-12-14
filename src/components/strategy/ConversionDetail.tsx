@@ -2,7 +2,7 @@ import { usePlanStore, type StrategySlot } from '../../store/usePlanStore';
 import { optimizerView, enginePlan } from '../../engine/strategy/savedPlan';
 import { NumberInput } from '../inputs/NumberInput';
 import { fmtUSD } from '../../lib/format';
-import { law } from '../../engine/law';
+import { canonicalCeiling, ceilingOptions } from '../../engine/law/ceiling';
 import { firstRetirementAgeA, householdPlanThroughAgeA } from '../../engine/streamWindow';
 import { preRetirementConversionAges } from '../../engine/planWarnings';
 import { calendarYearAge } from '../../lib/ageUtils';
@@ -26,11 +26,12 @@ export default function ConversionDetail({ slot }: Props) {
   const conv = saved.strategy[slot].conversion;
   const updateConv = (patch: Parameters<typeof setConversion>[1]) => setConversion(slot, patch);
 
-  const brackets = plan.personB ? law().fedBracketsMFJ : law().fedBracketsSingle;
-  const convBracketOptions = brackets.slice(0, 5)
-    .filter(([top]) => slot === 'optimizer' || plan.withdrawalStrategy !== 'bracketfill' || top <= plan.withdrawalBracketCeiling)
-    .map(([top, rate]) => ({
-      value: top,
+  // Valued by canonical top (what is stored), labelled with the session law's top (D4).
+  const ceilBasis = plan.personB ? 'MFJ' : 'Single';
+  const convBracketOptions = ceilingOptions(ceilBasis)
+    .filter(({ value }) => slot === 'optimizer' || plan.withdrawalStrategy !== 'bracketfill' || value <= canonicalCeiling(plan.withdrawalBracketCeiling, ceilBasis))
+    .map(({ value, rate, top }) => ({
+      value,
       label: `Top of ${Math.round(rate * 100)}% bracket ($${top.toLocaleString()})`,
     }));
 
@@ -101,7 +102,7 @@ const manualTotal = manualAges.reduce((s, age) => s + toDisplay(conv.manualSched
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
               <div className="form-group">
                 <label>Target Bracket Ceiling</label>
-                <select value={conv.bracketCeiling} onChange={(e) => updateConv({ bracketCeiling: parseInt(e.target.value, 10) })}
+                <select value={canonicalCeiling(conv.bracketCeiling, ceilBasis)} onChange={(e) => updateConv({ bracketCeiling: parseInt(e.target.value, 10) })}
                   style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, background: '#fff' }}>
                   {convBracketOptions.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
                 </select>

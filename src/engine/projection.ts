@@ -18,6 +18,7 @@ import { EARLY_WD_PENALTY_RATE, ROTH_CONVERSION_SEASONING_YEARS, past59Half } fr
 import { householdSS, ssStartAge } from './socialSecurity';
 import { yearFederalTax, standardDeduction, taxableSocialSecurity, seniorBonusDeduction } from './tax';
 import { law } from './law';
+import { ceilingBracketIndex } from './law/ceiling';
 import { IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS, OBBBA_NONITEMIZER_CHARITY, OBBBA_NONITEMIZER_CHARITY_FIRST_YEAR } from './law/statutory';
 import { rothConversion, bracketFillYear, fillConversion } from './conversion';
 import { applyWithdrawalOrder, applyBlendPolicy, type SpillKind, type WithdrawalOutputs } from './withdrawal';
@@ -322,12 +323,16 @@ export interface ProjectionOptions {
 /** A stored bracket ceiling (conversion or withdrawal bracket-fill) in the year's filing status
  *  (docs/conversion-cap/design.md §6.3). The UI's pickers offer the tops for the status the plan
  *  files under (`basis`: MFJ when it has person B), so a couple's "12% top" is the MFJ top; in a
- *  survivor's Single years it maps by bracket index to the Single 12% top. A value that is not a
- *  bracket top maps through the bracket that contains it. */
+ *  survivor's Single years it maps by bracket index to the Single 12% top. A stored top is a bracket
+ *  ID resolved in the session's law (2027 law-year plan, D4: `law/ceiling.ts`). A custom value maps
+ *  through the bracket that contains it. */
 export function effectiveBracketCeiling(storedCeiling: number, fs: FilingStatus, basis: FilingStatus): number {
+  const L = law();
+  const to = fs === 'MFJ' ? L.fedBracketsMFJ : L.fedBracketsSingle;
+  const i = ceilingBracketIndex(storedCeiling, basis);
+  if (i !== undefined) return to[i][0];
   if (fs === basis) return storedCeiling;
-  const from = basis === 'MFJ' ? law().fedBracketsMFJ : law().fedBracketsSingle;
-  const to = fs === 'MFJ' ? law().fedBracketsMFJ : law().fedBracketsSingle;
+  const from = basis === 'MFJ' ? L.fedBracketsMFJ : L.fedBracketsSingle;
   const idx = from.findIndex(([top]) => top >= storedCeiling);
   return to[idx < 0 ? to.length - 1 : idx][0];
 }

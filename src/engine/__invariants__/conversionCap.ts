@@ -2,6 +2,7 @@ import type { Plan } from '../../schemas/plan';
 import type { ProjectionResult, ProjectionRow } from '../projection';
 import { findWindow, type BlendPolicy } from '../blendPolicy';
 import { law } from '../law';
+import { ceilingBracketIndex } from '../law/ceiling';
 import type { FilingStatus } from '../filingStatus';
 
 /**
@@ -16,6 +17,9 @@ const brackets = (fs: FilingStatus) => (fs === 'MFJ' ? law().fedBracketsMFJ : la
 /** The stored ceiling mapped by bracket index from the status it was entered under (MFJ when the
  *  plan has person B) to the year's status (design §6.3). */
 export function bracketTopFor(stored: number, basis: FilingStatus, fs: FilingStatus): number {
+  // A stored top is a bracket ID in the session's law (2027 law-year plan, D4).
+  const i = ceilingBracketIndex(stored, basis);
+  if (i !== undefined) return brackets(fs)[i][0];
   if (basis === fs) return stored;
   const from = brackets(basis);
   const idx = from.findIndex(([top]) => top >= stored);

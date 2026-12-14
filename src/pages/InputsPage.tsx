@@ -22,6 +22,7 @@ import { useIsMobile } from '../hooks/useIsMobile';
 import { INCOME_TEMPLATES, EXPENSE_TEMPLATES } from '../engine/streamTemplates';
 import { USER_GOALS, type UserGoal } from '../engine/recommender';
 import { law } from '../engine/law';
+import { ceilingOptions } from '../engine/law/ceiling';
 import { IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS } from '../engine/law/statutory';
 import StrategyCustomizeSheet from '../components/strategy/StrategyCustomizeSheet';
 import { HsaBlock, HsaPolicyRow } from '../components/inputs/HsaBlock';
@@ -269,9 +270,9 @@ export default function InputsPage() {
   const A = plan.personA;
   const B = plan.personB;
   const asm = plan.assumptions;
-  const brackets = B ? law().fedBracketsMFJ : law().fedBracketsSingle;
-  const convBracketOptions = brackets.slice(0, 5).map(([top, rate]: readonly [number, number]) => ({
-    value: top, label: `${Math.round(rate * 100)}% ($${top.toLocaleString()})`,
+  // Valued by canonical top (what is stored), labelled with the session law's top (D4).
+  const convBracketOptions = ceilingOptions(B ? 'MFJ' : 'Single').map(({ value, rate, top }) => ({
+    value, label: `${Math.round(rate * 100)}% ($${top.toLocaleString()})`,
   }));
   const pf = plan.portfolio;
   const hasHsa = (pf.personA.hsa ?? 0) > 0 || (pf.personA.hsaContribution ?? 0) > 0 || (pf.personB?.hsa ?? 0) > 0 || (pf.personB?.hsaContribution ?? 0) > 0;

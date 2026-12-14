@@ -69,7 +69,7 @@ describe('conversion.optimize gate', () => {
       if (r.phase !== 'Retire' && r.phase !== 'SemiRetire') continue;
       if (r.ageA >= ssStartAge) continue; // skip years with SS (feedback complicates the check)
       const baseStdD = r.stdDeduction - r.seniorBonus;
-      const ceilingNominal = effectiveBracketCeiling(plan.withdrawalBracketCeiling, r.filingStatus) * r.inflationFactor;
+      const ceilingNominal = effectiveBracketCeiling(plan.withdrawalBracketCeiling, r.filingStatus, plan.personB ? 'MFJ' : 'Single') * r.inflationFactor;
       expect(
         r.ordIncome - baseStdD,
         `year ${r.year} ageA=${r.ageA}: taxableOrd ${(r.ordIncome - baseStdD).toFixed(0)} exceeds ceiling ${ceilingNominal.toFixed(0)} + 500`
