@@ -16,6 +16,35 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.4.1',
+    date: '2026-12-13',
+    summary: 'Bracket-fill Roth conversions now stay inside the bracket you pick, and the Why column is easier to read.',
+    changes: [
+      {
+        kind: 'fix',
+        title: 'Bracket-fill conversions stay inside your bracket',
+        text: 'Bracket-fill Roth conversions sometimes went past the ceiling you picked, for example converting into the 22% bracket with a 12% ceiling. The conversion was sized from an estimate made before the year’s withdrawals, and the withdrawals then pushed income over. Conversions are now sized after the year’s withdrawals and taxes, so taxable income ends at the ceiling and never above it.',
+        bullets: [
+          'A Roth withdrawal in the same year uses up the same room: converting money and withdrawing it again is the same as withdrawing from pre-tax.',
+          'After one spouse dies and the survivor files as single, a couple’s ceiling (such as “top of 12%”) now means the single 12% top. This also applies to bracket-fill withdrawals.',
+          'When spending, taxes and required distributions alone put income above your ceiling, no conversion is made that year, and the Why note says how far over it is.',
+          'A saved optimizer result is marked out of date if the conversion mode was bracket-fill and sized at least one year’s conversion. Press Optimize again to refresh it. Other saved plans are unaffected.',
+        ],
+      },
+      {
+        kind: 'cosmetic',
+        title: 'A clearer Why column',
+        text: 'The year-by-year notes say less and say it more plainly:',
+        bullets: [
+          'On an optimized plan, withdrawal notes say what was drawn and why (“taxable was empty, so the $87,310 needed came from pre-tax and Roth”) instead of quoting the optimizer’s internal percentages. The note appears in the year an account runs low or empty, not every year after.',
+          'General explanations, such as why a conversion and a pre-tax withdrawal can happen in the same year, appear once with the ages they cover instead of in every year.',
+          'Each year lists its most important note first.',
+          'Medicare IRMAA: the chart, table, Why notes and optimizer rationale now agree on the income and surcharge tier for each year.',
+        ],
+      },
+    ],
+  },
+  {
     version: '2.4.0',
     date: '2026-12-03',
     summary: 'A new optimizer finds better plans, every goal now avoids early-withdrawal penalties before 59½, and you can lock an expense’s amount. Monte Carlo’s Optimize for Robustness step is gone.',
