@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { vi } from 'vitest';
 import type { ProjectionResult, ProjectionRow } from '../projection';
+import { restoreClock } from '../../test/clockOverride';
 
 /** Shared helpers for the bit-exact regression snapshots (see hsa-tips-qcd-plan.md, P0-4).
  *
@@ -42,8 +43,9 @@ export function pinDate(): void {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(PINNED_NOW));
 }
+/** Back to the suite's clock: `FIREOPT_FAKE_NOW` when set (`test:*:2027`), else real time. */
 export function unpinDate(): void {
-  vi.useRealTimers();
+  restoreClock();
 }
 
 /** Exact, deterministic text for any value built from numbers, strings, booleans, arrays and plain

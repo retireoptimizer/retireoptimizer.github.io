@@ -51,6 +51,8 @@ export default defineConfig({
     // opt back in with an `@vitest-environment jsdom` docblock.
     environment: 'node',
     globals: true,
+    // `FIREOPT_FAKE_NOW` (test:*:2027) fakes Date for every file; a no-op when unset.
+    setupFiles: ['src/test/clockOverride.ts'],
     pool: 'threads',
     projects: [
       {

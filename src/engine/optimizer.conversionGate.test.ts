@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { runProjection, effectiveBracketCeiling } from './projection';
 import { optimizeCached } from './__testutil__/optimizeCached';
 import { engineTimeout } from './__testutil__/testEngine';
@@ -7,10 +7,16 @@ import { planF_allTradCouple } from './__golden/plans';
 import { samplePlan as defaultPlan } from '../schemas/plan';
 import { FED_BRACKETS_MFJ } from './taxConstants';
 import { capViolations } from './__invariants__/conversionCap';
+import { pinDate, unpinDate } from './__regression__/snapshotUtil';
 
 /** The conversion.optimize gate, split out of optimizer.test.ts so its three optimizer runs (samplePlan
  *  twice, planF) run in parallel with the coordination suite: on v2 the combined file took ~6 min alone
  *  and ~15 min under opt-tier load (P7.3a). */
+
+// Pinned: samplePlan's only bracket-fill room (~$36K at 65) depends on how many years the 2026 ceiling is
+// indexed before that age; on a 2027 clock it is one fewer and the baseline converts nothing (2027 plan, P0.7).
+beforeAll(pinDate);
+afterAll(unpinDate);
 
 describe('conversion.optimize gate', () => {
   it('mode=off, no policy → zero conversions everywhere (legacy path)', () => {

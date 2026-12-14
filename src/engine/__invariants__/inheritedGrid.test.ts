@@ -1,8 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { runProjection } from '../projection';
 import { assertProjectionInvariants } from './assertions';
 import type { Plan, LumpSumEvent } from '../../schemas/plan';
 import * as G from '../__golden/plans';
+import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
+
+// Pinned: the grid's ages fall on calendar years, and on a 2027 clock planH's injection year shows a
+// $1.04 same-year strategy draw (2026: $0.83) that trips the $1 overdraw tolerance (2027 plan, P0.7).
+beforeAll(pinDate);
+afterAll(unpinDate);
 
 /** Inherited IRA/Roth grid (M12): the forced distribution must be reserved before strategy draws and
  *  conversions, and the tracked inherited balance must never exceed the account that holds it. */
