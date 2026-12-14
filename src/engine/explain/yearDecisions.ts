@@ -502,3 +502,37 @@ export function buildYearDecisions(ctx: YearDecisionContext): YearDecision[] {
 
   return notes;
 }
+
+// ---------------------------------------------------------------------------
+// Display tidy (Why column, rationale modal)
+// ---------------------------------------------------------------------------
+
+/** Callouts that explain a pattern rather than a year's number: shown once per run of years. */
+const ONCE_PER_RUN = new Set<DecisionCode>(['conv-with-trad-wd', 'conv-during-rmd']);
+const SEVERITY_RANK: Record<YearDecision['severity'], number> = { warning: 0, caution: 1, info: 2 };
+
+/** The notes as the Why column shows them. A pattern callout (ONCE_PER_RUN) appears in the first
+ *  year of each run of consecutive years and says where the run ends; within a year, warnings and
+ *  cautions come first, then binding notes, so a truncated cell shows the one that matters. */
+export function tidyYearNotes(notes: YearDecision[]): YearDecision[] {
+  const kept: YearDecision[] = [];
+  /** Per pattern code: index in `kept` of the current run's first note, and the run's last age. */
+  const run = new Map<DecisionCode, { at: number; end: number }>();
+  for (const n of notes) {
+    const r = ONCE_PER_RUN.has(n.code) ? run.get(n.code) : undefined;
+    if (r && n.ageA === r.end + 1) { r.end = n.ageA; continue; }
+    if (r) close(r);
+    if (ONCE_PER_RUN.has(n.code)) run.set(n.code, { at: kept.length, end: n.ageA });
+    kept.push(n);
+  }
+  for (const r of run.values()) close(r);
+  function close({ at, end }: { at: number; end: number }) {
+    if (end > kept[at].ageA) kept[at] = { ...kept[at], text: `${kept[at].text} The same applies through age ${end}.` };
+  }
+  // Stable within a year; years keep their order.
+  const order = new Map(kept.map((n, i) => [n, i]));
+  return [...kept].sort((a, b) => a.year - b.year
+    || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]
+    || Number(b.binding) - Number(a.binding)
+    || order.get(a)! - order.get(b)!);
+}

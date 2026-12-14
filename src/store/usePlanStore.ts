@@ -5,7 +5,7 @@ import type { Plan, Person, Assumptions, PersonPortfolio, Portfolio, IncomeStrea
 import type { SavedPlan, ManualStrategy, OptimizerStrategy, ConversionSettings, Strategy } from '../schemas/savedPlan';
 import { defaultSavedPlan, enginePlan } from '../engine/strategy/savedPlan';
 import { runProjection, type ProjectionResult } from '../engine/projection';
-import { attributeConversionNotes, type YearDecision } from '../engine/explain/yearDecisions';
+import { attributeConversionNotes, tidyYearNotes, type YearDecision } from '../engine/explain/yearDecisions';
 import { attributeYears } from '../engine/explain/attribution';
 import { optimizerOwnsConversions } from '../engine/explain/acaContext';
 import type { Scenario } from '../engine/scenario';
@@ -215,9 +215,9 @@ export function useYearNotes(proj: ProjectionResult, planOverride?: SavedPlan, e
     [key, enabled],
   );
   return useMemo(() => {
-    if (!attribution) return proj.decisionNotes;
+    if (!attribution) return tidyYearNotes(proj.decisionNotes);
     // Re-attributing is idempotent: conversion notes are rewritten from the codes and amounts.
-    return attributeConversionNotes(proj.decisionNotes, effective.customPolicy?.source, { plan: effective, rows: proj.rows, attribution });
+    return tidyYearNotes(attributeConversionNotes(proj.decisionNotes, effective.customPolicy?.source, { plan: effective, rows: proj.rows, attribution }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the plan's content
   }, [attribution, key, proj]);
 }
