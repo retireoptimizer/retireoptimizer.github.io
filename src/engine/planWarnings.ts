@@ -8,6 +8,7 @@ import { effectiveHsaCoverage, hsaBaseLimit, hsaCatchUp, hsaLimit, HSA_MEDICARE_
 import { tipsLadderIssues } from './tipsValidation';
 import { fmtFull } from '../lib/format';
 import { ssStartAge } from './socialSecurity';
+import { asOfYear } from './asOf';
 
 /**
  * Ages (Person A's frame) with a non-zero manual Roth conversion that will actually run before the
@@ -220,7 +221,7 @@ export function computePlanWarnings(livePlan: Plan): PlanWarning[] {
 
   // TIPS ladder: rungs bigger than their account are an error (the plan caps them at the balance, so the
   // numbers would be wrong); stale rungs are ignored; taxable rungs owe tax on money they haven't paid out.
-  const tipsYear = new Date().getFullYear();
+  const tipsYear = asOfYear();
   const tipsIssues = tipsLadderIssues(plan.portfolio, tipsYear, { a: plan.personA.name, b: plan.personB?.name });
   for (const i of tipsIssues) {
     if (i.code === 'overflow') {

@@ -4,11 +4,13 @@
  *  output is the same as `solve`'s for any pool size or scheduling; `passes` (step 4b's second LP
  *  chain) runs on worker 0 and `solve` (Max End's speculative baseline) on worker 1 (P5.10).
  *
- *  Every message carries the caller's `now`: the projection reads `new Date().getFullYear()`, and
- *  a solve must see one "today" whichever thread runs it. Workers pin their clock to it
- *  (`pinWorkerClock`) right before the synchronous work. */
+ *  Every message carries the caller's `asOfYear()` (the plan's start year and law year, D1 of the
+ *  2027 law-year plan), so a solve sees one year whichever thread runs it. In the browser the year is
+ *  fixed for the session, so a run that crosses midnight still sends one year; in Node it follows
+ *  the caller's (possibly faked) `Date`. Workers set it right before the synchronous work. */
 import type { Highs } from 'highs';
 import type { Plan } from '../../../schemas/plan';
+import { asOfYear, setAsOfYear } from '../../asOf';
 import { improve } from '../moves/improve';
 import { loadHighs } from '../propose/lp/solve';
 import {
@@ -18,9 +20,9 @@ import {
 
 /** `call` tags each runner call so a reply never reaches another call's handler. */
 export type PoolMessage =
-  | { kind: 'improve'; call: number; k: number; plan: Plan; job: ImproveJob; now: number }
-  | { kind: 'passes'; call: number; plan: Plan; job: PassJob; now: number }
-  | { kind: 'solve'; call: number; plan: Plan; opts: Parameters<SolveRunner>[1]; lp: boolean; now: number };
+  | { kind: 'improve'; call: number; k: number; plan: Plan; job: ImproveJob; asOfYear: number }
+  | { kind: 'passes'; call: number; plan: Plan; job: PassJob; asOfYear: number }
+  | { kind: 'solve'; call: number; plan: Plan; opts: Parameters<SolveRunner>[1]; lp: boolean; asOfYear: number };
 
 export type PoolReply =
   | ({ call: number; k: number } & ImproveOutcome)
@@ -43,11 +45,11 @@ export function poolRunner(workers: PoolEndpoint[]): ImproveRunner {
     const out: ImproveOutcome[] = new Array(jobs.length);
     let next = 0, finished = 0;
     if (!jobs.length) { resolveAll(out); return; }
-    const now = Date.now();
+    const year = asOfYear();
     const feed = (w: PoolEndpoint) => {
       if (next >= jobs.length) return;
       const k = next++;
-      w.post({ kind: 'improve', call, k, plan, job: jobs[k], now });
+      w.post({ kind: 'improve', call, k, plan, job: jobs[k], asOfYear: year });
     };
     const unsubs: Array<() => void> = [];
     const cleanup = () => unsubs.forEach((u) => u());
@@ -78,43 +80,27 @@ export function poolRunner(workers: PoolEndpoint[]): ImproveRunner {
     }, (e) => { unsub(); reject(e); });
     w.post(msg(call));
   });
-  const passes: PassRunner = (plan, job) => one<PassOutcome>(0, (call) => ({ kind: 'passes', call, plan, job, now: Date.now() }));
+  const passes: PassRunner = (plan, job) => one<PassOutcome>(0, (call) => ({ kind: 'passes', call, plan, job, asOfYear: asOfYear() }));
   const solveOn: SolveRunner = (plan, opts, lp) =>
-    one<SolveResult>(Math.min(1, workers.length - 1), (call) => ({ kind: 'solve', call, plan, opts, lp, now: Date.now() }));
+    one<SolveResult>(Math.min(1, workers.length - 1), (call) => ({ kind: 'solve', call, plan, opts, lp, asOfYear: asOfYear() }));
   return Object.assign(improveRunner, { passes, solve: solveOn });
 }
 
-/** Worker side: replaces the worker's `Date` with one pinned to the value set through the returned
- *  setter (`new Date()` and `Date.now()`; dates built from arguments are unchanged). */
-export function pinWorkerClock(): (now: number) => void {
-  const RealDate = Date;
-  let pinned = NaN;
-  class PinnedDate extends RealDate {
-    constructor(...args: unknown[]) {
-      if (args.length) super(...(args as [number]));
-      else super(pinned);
-    }
-    static now(): number { return pinned; }
-  }
-  globalThis.Date = PinnedDate as DateConstructor;
-  return (now) => { pinned = now; };
-}
-
 /** Worker side: runs one message. HiGHS comes from the registered loader (`setHighsLoader`) and is
- *  awaited before the clock is pinned, so the synchronous work always runs on its own `now`. */
-export async function runPoolMessage(m: PoolMessage, setNow: (now: number) => void): Promise<PoolReply> {
+ *  awaited before the year is set, so the synchronous work always runs on its own message's year. */
+export async function runPoolMessage(m: PoolMessage): Promise<PoolReply> {
   try {
     if (m.kind === 'passes') {
       const highs: Highs = await loadHighs();
-      setNow(m.now);
+      setAsOfYear(m.asOfYear);
       return { call: m.call, outcome: runPassJob(highs, m.plan, m.job) };
     }
     if (m.kind === 'solve') {
       const highs = m.lp ? { highs: await loadHighs() } : {};
-      setNow(m.now);
+      setAsOfYear(m.asOfYear);
       return { call: m.call, outcome: solve(m.plan, { ...m.opts, ...highs }) };
     }
-    setNow(m.now);
+    setAsOfYear(m.asOfYear);
     const t = performance.now();
     const result = improve(m.plan, { windows: m.job.windows, source: 'optimizer' }, m.job.opts);
     return { call: m.call, k: m.k, result, seconds: (performance.now() - t) / 1000 };

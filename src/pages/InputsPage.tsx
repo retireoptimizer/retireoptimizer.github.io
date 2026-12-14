@@ -30,6 +30,7 @@ import { engineSwitchEnabled } from '../engine/engineOverride';
 import { hasLockedExpense, nothingToScale } from '../engine/fixedExpenses';
 import { AmountLock, MaxSpendLockNote } from '../components/AmountLock';
 import OptimizingLabel, { OptimizerStep } from '../components/OptimizingLabel';
+import { asOfYear } from '../engine/asOf';
 
 const headerStyle: React.CSSProperties = { fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', whiteSpace: 'nowrap' };
 
@@ -702,7 +703,7 @@ export default function InputsPage() {
                     const yearsLeft = INHERITED_DEADLINE_YEARS + 1 - yearsAgo;
                     return (
                       <div style={{ gridColumn: '1 / -1', fontSize: 11.5, color: 'var(--text-secondary)', padding: '2px 0 4px' }}>
-                        <strong style={{ color: 'var(--text-primary)' }}>Enter the account balance on January 1, {new Date().getFullYear()}, the same date as your Portfolio balances.</strong>{' '}
+                        <strong style={{ color: 'var(--text-primary)' }}>Enter the account balance on January 1, {asOfYear()}, the same date as your Portfolio balances.</strong>{' '}
                         Inherited {yearsAgo} {yearsAgo === 1 ? 'year' : 'years'} ago. It must be emptied within {yearsLeft} {yearsLeft === 1 ? 'year' : 'years'}, counting this year. Don't include this account in your Portfolio balances.
                       </div>
                     );
@@ -798,7 +799,7 @@ export default function InputsPage() {
         {/* ── Section 3: Portfolio ─────────────────── */}
         <div className="panel" style={{ marginBottom: 20 }}>
           <div className="panel-header">
-            <div className="panel-title"><div className="panel-title-dot"></div>Portfolio<span style={{ fontWeight: 400, fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>· balances as of Jan 1, {new Date().getFullYear()}</span></div>
+            <div className="panel-title"><div className="panel-title-dot"></div>Portfolio<span style={{ fontWeight: 400, fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>· balances as of Jan 1, {asOfYear()}</span></div>
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Total: {fmtM(total)}</span>
           </div>
           <div className="panel-body">
@@ -970,8 +971,8 @@ export default function InputsPage() {
             </div>
             {hasHsa && <HsaPolicyRow value={pf.hsaPolicy?.payMedicalFromAge} onChange={(age) => setHsaPolicy(age === undefined ? undefined : { payMedicalFromAge: age })} />}
             <TipsLadderCard
-              portfolio={pf} nameA={nameA} nameB={pf.personB ? nameB : undefined} startYear={new Date().getFullYear()}
-              ageA={isValidDob(A.dob) ? new Date().getFullYear() - parseInt(A.dob.slice(0, 4), 10) : undefined}
+              portfolio={pf} nameA={nameA} nameB={pf.personB ? nameB : undefined} startYear={asOfYear()}
+              ageA={isValidDob(A.dob) ? asOfYear() - parseInt(A.dob.slice(0, 4), 10) : undefined}
               retireAgeA={A.retirementAge} ssClaimAgeA={ssStartAge(plan, 'A')} onChange={setTipsLadder}
             />
           </div>

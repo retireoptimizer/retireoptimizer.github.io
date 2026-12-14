@@ -19,6 +19,7 @@ import { MC_SIMULATE_HELP, type HelpTopic } from '../components/learnMoreTopics'
 import { planWithoutLadder, resolveTipsLadder } from '../engine/tipsLadder';
 import { loadEquityPct, saveEquityPct } from '../lib/mcPrefs';
 import StalePlanBanner from '../components/StalePlanBanner';
+import { asOfYear } from '../engine/asOf';
 
 interface RiskBand {
   label: string;
@@ -140,7 +141,7 @@ export default function MonteCarlo() {
   const [ladderCompare, setLadderCompare] = useState<{ for: NonNullable<typeof result>; without: NonNullable<typeof result> } | null>(null);
   const [comparingLadder, setComparingLadder] = useState(false);
   const [compareFailed, setCompareFailed] = useState(false);
-  const ladderFree = useMemo(() => planWithoutLadder(mcFlat, new Date().getFullYear()), [mcFlat]);
+  const ladderFree = useMemo(() => planWithoutLadder(mcFlat, asOfYear()), [mcFlat]);
   const compareLadder = async () => {
     if (!result || !ladderFree) return;
     setComparingLadder(true);
@@ -227,7 +228,7 @@ export default function MonteCarlo() {
                 </div>
               </div>
 
-              {resolveTipsLadder(mcFlat.portfolio, new Date().getFullYear()) !== null && (
+              {resolveTipsLadder(mcFlat.portfolio, asOfYear()) !== null && (
                 <div className="plan-warning info" style={{ marginBottom: 12 }}>
                   Your TIPS ladder pays the same real amounts in every market scenario, so the years it funds don't depend on returns. That is where its value shows up here. Because it stands in for bonds, consider raising Equity % for the rest of your portfolio.
                 </div>

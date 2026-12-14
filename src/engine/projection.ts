@@ -29,6 +29,7 @@ import { stateTax, STATE_PROFILES, HSA_NONCONFORMING_STATES } from './stateTax';
 import { acaNetPremium } from './aca';
 import { buildYearDecisions, convCapExceededNote, convTrimmedNote, type YearDecision } from './explain/yearDecisions';
 import { irmaaHeadroomNote, acaCliffNote } from './explain/headroom';
+import { asOfYear } from './asOf';
 
 export interface ProjectionRow {
   year: number;            // 1-indexed plan year
@@ -347,7 +348,7 @@ export function isPastInheritedEvent(ev: LumpSumEvent, ageNow: number): boolean 
 export function runProjection(livePlan: Plan, opts?: ProjectionOptions): ProjectionResult {
   const plan = resolveStrategy(livePlan);
   const activePolicy: BlendPolicy | undefined = opts?.policy ?? (plan.customPolicy as BlendPolicy | undefined);
-  const startYear = new Date().getFullYear();
+  const startYear = asOfYear();
   const startAgeA = ageAt(plan.personA.dob, startYear);
   const startAgeB = plan.personB ? ageAt(plan.personB.dob, startYear) : undefined;
   const passingA = plan.personA.planThroughAge;

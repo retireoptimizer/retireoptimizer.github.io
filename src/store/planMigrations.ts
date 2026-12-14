@@ -12,6 +12,7 @@ import { liveSettings } from '../engine/strategy/resultSettings';
 import { fromFlat } from '../engine/strategy/savedPlan';
 import { policyStatus } from '../engine/policyStatus';
 import { FED_BRACKETS_MFJ } from '../engine/taxConstants';
+import { asOfYear } from '../engine/asOf';
 
 /**
  * v23 → v24
@@ -149,7 +150,7 @@ export function migratePlanToV25(raw: Record<string, unknown>): void {
     const byA = parseInt(pA.dob.slice(0, 4), 10);
     const byB = parseInt(pB.dob.slice(0, 4), 10);
     if (!isNaN(byA) && !isNaN(byB)) {
-      const curYear = new Date().getFullYear();
+      const curYear = asOfYear();
       const deltaBA = (curYear - byB) - (curYear - byA); // startAgeB - startAgeA
       planThroughBInAFrame = planThroughAgeB - deltaBA;
     }

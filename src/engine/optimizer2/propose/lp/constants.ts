@@ -23,6 +23,7 @@ import { resolveStrategy } from '../../../strategy/resultSettings';
 import { stateTax } from '../../../stateTax';
 import { rmdDivisor, rmdStartAgeForDob } from '../../../rmd';
 import { federalPovertyLevel } from '../../../aca';
+import { asOfYear } from '../../../asOf';
 
 /** Quantities that enter as reference-row constants until the model covers them. */
 export type FrozenKind = 'taxableSS' | 'ltcgTax' | 'irmaa' | 'niit' | 'seniorBonus' | 'aca' | 'stateTax';
@@ -143,7 +144,7 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
   const retireAgeB = plan.personB?.retirementAge ?? retireAgeA;
 
   const rows = proj.rows;
-  const startYear = new Date().getFullYear();
+  const startYear = asOfYear();
   let basisBeg = B0;
   const checks = { cash: 0, ss: 0 };
   const years: YearConstants[] = rows.map((r: ProjectionRow, i) => {

@@ -3,6 +3,7 @@ import type { ProjectionRow } from './projection';
 import type { PlanWarning } from './planWarnings';
 import { past59Half } from './earlyWithdrawal';
 import { fmtFull } from '../lib/format';
+import { asOfYear } from './asOf';
 
 /** Pre-59½ warnings that need the projection rows (P7.0 step 4). */
 
@@ -19,7 +20,7 @@ export function ageRuns(ages: number[]): string {
 const span = ageRuns;
 
 /** True when someone is under 59½ in the first year: only then can any of these warnings fire. */
-export function earlyRuleApplies(plan: Plan, startYear = new Date().getFullYear()): boolean {
+export function earlyRuleApplies(plan: Plan, startYear = asOfYear()): boolean {
   const ageOf = (dob: string) => startYear - parseInt(dob.slice(0, 4), 10);
   return !past59Half(plan.personA.dob, ageOf(plan.personA.dob))
     || (!!plan.personB && !past59Half(plan.personB.dob, ageOf(plan.personB.dob)));

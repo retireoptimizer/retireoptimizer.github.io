@@ -14,6 +14,7 @@ import { HSA_HELP } from '../components/learnMoreTopics';
 import { Field, Money, Pct, Int, Text, Select, Seg, Check, Group, GrowthControl, EndControl } from './ui';
 import { INCOME_TYPE_LABEL, BUCKET_LABEL, type Selection, type Who, type PlanChecks } from './model';
 import { COVERAGE } from './coverage';
+import { asOfYear } from '../engine/asOf';
 
 const positive = (v: number): number | undefined => (v > 0 ? v : undefined);
 
@@ -189,7 +190,7 @@ function EventEditor({ plan, e, onDone }: { plan: SavedPlan; e: LumpSumEvent; on
         <Field label="Whose"><Select ariaLabel="Whose" value={e.whose} options={ownerOptions(plan)} onChange={(whose) => u({ whose, age: Math.max(e.age, minAge(whose, e.bucket)) })} /></Field>
         <Field label={inherited(e.bucket) ? 'Your age when the owner died' : 'At age'}><Int ariaLabel="Age" value={e.age} min={minAge(e.whose, e.bucket)} max={115} onCommit={(v) => u({ age: Math.max(v, minAge(e.whose, e.bucket)) })} /></Field>
       </div>
-      <Field label={past ? `Balance on Jan 1, ${new Date().getFullYear()}` : 'Amount'} hint={past ? undefined : "Nominal dollars, the amount you expect to receive"}>
+      <Field label={past ? `Balance on Jan 1, ${asOfYear()}` : 'Amount'} hint={past ? undefined : "Nominal dollars, the amount you expect to receive"}>
         <Money ariaLabel="Amount" value={e.amount} onCommit={(amount) => u({ amount })} />
       </Field>
       {e.bucket === 'inheritedPreTaxIRA' && (
@@ -337,7 +338,7 @@ function TipsEditor({ plan }: { plan: SavedPlan }) {
       <div className="lx-note">This reuses today's ladder editor (paste, rung table, builder) unchanged. It gets restyled with the rest of the system.</div>
       <div className="lx-legacy">
         <TipsLadderCard portfolio={plan.portfolio} nameA={A.name || 'Person A'} nameB={plan.portfolio.personB ? plan.personB?.name || 'Person B' : undefined}
-          startYear={new Date().getFullYear()} ageA={calendarYearAge(A.dob)} retireAgeA={A.retirementAge} ssClaimAgeA={A.ssClaimAge} onChange={setTipsLadder} />
+          startYear={asOfYear()} ageA={calendarYearAge(A.dob)} retireAgeA={A.retirementAge} ssClaimAgeA={A.ssClaimAge} onChange={setTipsLadder} />
       </div>
     </>
   );

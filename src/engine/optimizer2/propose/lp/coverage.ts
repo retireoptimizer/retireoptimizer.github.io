@@ -9,6 +9,7 @@ import type { BlendPolicy } from '../../../blendPolicy';
 import type { ProjectionRow } from '../../../projection';
 import { resolveTipsLadder } from '../../../tipsLadder';
 import type { FrozenKind, PlanConstants, YearResiduals } from './constants';
+import { asOfYear } from '../../../asOf';
 
 export type FrozenFeature = 'hsa' | 'tips' | 'qcd' | 'lumpSum' | 'inherited' | 'tradCap';
 /** Frozen features plus ACA, modeled exactly since P3.5 (kept for grouping runs by feature). */
@@ -35,7 +36,7 @@ export function planFeatures(plan: Plan, opts: { rows?: ProjectionRow[]; policy?
   const out: PlanFeature[] = [];
   const pfs = [plan.portfolio.personA, plan.portfolio.personB].filter((p) => p !== undefined);
   if (pfs.some((p) => (p.hsa ?? 0) > 0 || (p.hsaContribution ?? 0) > 0)) out.push('hsa');
-  if (resolveTipsLadder(plan.portfolio, new Date().getFullYear())) out.push('tips');
+  if (resolveTipsLadder(plan.portfolio, asOfYear())) out.push('tips');
   if (plan.expenseStreams.some((e) => e.category === 'charitable')) out.push('qcd');
   const events = plan.lumpSumEvents ?? [];
   if (events.some((e) => e.bucket === 'taxable')) out.push('lumpSum');

@@ -4,7 +4,7 @@
  *  HiGHS loads here on the first `passes` / LP `solve`, from the same glue / wasm assets as the
  *  engine worker; a blob-URL worker cannot resolve relative URLs, so the engine worker sends the
  *  page base first (`configure`). */
-import { pinWorkerClock, runPoolMessage, type PoolMessage } from './protocol';
+import { runPoolMessage, type PoolMessage } from './protocol';
 import { setHighsLoader } from '../propose/lp/solve';
 import { browserHighsLoader } from '../propose/lp/highsBrowser';
 import highsGlueUrl from 'highs?url';
@@ -14,10 +14,9 @@ export type PoolWorkerMessage = PoolMessage | { kind: 'configure'; assetBase: st
 
 let assetBase: string | null = null;
 setHighsLoader(browserHighsLoader(highsGlueUrl, highsWasmUrl, () => assetBase ?? self.location.href));
-const setNow = pinWorkerClock();
 
 self.onmessage = async (e: MessageEvent<PoolWorkerMessage>) => {
   const m = e.data;
   if (m.kind === 'configure') { assetBase = m.assetBase; return; }
-  self.postMessage(await runPoolMessage(m, setNow));
+  self.postMessage(await runPoolMessage(m));
 };

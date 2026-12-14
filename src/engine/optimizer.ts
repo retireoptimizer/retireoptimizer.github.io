@@ -14,6 +14,7 @@ import { taxAdjustedValue, taxAdjustedRates } from './taxAdjusted';
 import { resolveTipsLadder } from './tipsLadder';
 import { ladderInBalances } from './tipsValidation';
 import { hasLockedExpense, scaleToTotal } from './fixedExpenses';
+import { asOfYear } from './asOf';
 
 interface Posture { failYears: number; tailWeight: number; }
 
@@ -861,7 +862,7 @@ function amortizationSeed(plan: Plan, legacyTaxAdjReal = 0): { absoluteReal: num
   // TIPS ladder. When the entered balances already hold the bonds they are inside every total above and
   // only the opening sleeve value below needs adding back; when they sit on top, they are extra money that
   // earns CPI. `ladderOnTop` is the principal of those extra rungs, split by tax treatment for the haircut.
-  const ladder = resolveTipsLadder(p, new Date().getFullYear());
+  const ladder = resolveTipsLadder(p, asOfYear());
   let ladderOnTop = 0, ladderPreTax = 0, ladderClean = 0;
   if (ladder && !ladderInBalances(p)) {
     for (const r of ladder.rungs) {

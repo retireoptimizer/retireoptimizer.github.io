@@ -1,3 +1,4 @@
+import { asOfYear } from './asOf';
 /** 10% additional tax on early distributions (IRC §72(t)): pre-tax IRA money, and the part of a Roth
  *  draw that is earnings or conversions under five years old, taken before the owner is 59½. Exceptions
  *  (rule of 55, substantially equal payments, disability, ...) are not modeled. */
@@ -48,7 +49,7 @@ interface EarlyLockPortfolio {
  *  IRA. The start year is the projection's (calendar year now). */
 export function earlyLockAge(plan: EarlyLockPlan): number | undefined {
   if (plan.allowEarlyWithdrawals) return undefined;
-  const year = new Date().getFullYear();
+  const year = asOfYear();
   const startA = year - parseInt(plan.personA.dob.slice(0, 4), 10);
   const startB = plan.personB ? year - parseInt(plan.personB.dob.slice(0, 4), 10) : undefined;
   const owns = (pf?: EarlyLockPortfolio) => !!pf && (pf.traditional > 0
