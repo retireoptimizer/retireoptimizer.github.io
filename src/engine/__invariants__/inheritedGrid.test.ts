@@ -1,14 +1,9 @@
-import { afterAll, beforeAll, describe, it, expect } from 'vitest';
+import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
 import { runProjection } from '../projection';
 import { assertProjectionInvariants } from './assertions';
 import type { Plan, LumpSumEvent } from '../../schemas/plan';
 import * as G from '../__golden/plans';
-import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
-
-// Pinned: the grid's ages fall on calendar years, and on a 2027 clock planH's injection year shows a
-// $1.04 same-year strategy draw (2026: $0.83) that trips the $1 overdraw tolerance (2027 plan, P0.7).
-beforeAll(pinDate);
-afterAll(unpinDate);
+import { unpinDate } from '../__regression__/snapshotUtil';
 
 /** Inherited IRA/Roth grid (M12): the forced distribution must be reserved before strategy draws and
  *  conversions, and the tracked inherited balance must never exceed the account that holds it. */
@@ -72,4 +67,37 @@ describe('inherited account grid: couple, owner per spouse, B dies inside the 10
       expect(failures).toEqual([]);
     });
   }
+});
+
+/** Two bugs the grid showed only on a 2027 clock (on 2026 the first stays under the $1 tolerance), so
+ *  these run at 2027-01-02 with tight checks. Couple from the grid: A 400k/0 own pre-tax, B 50k/400k. */
+describe('inherited account: injection-year and forced-debit regressions (2027 clock)', () => {
+  beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2027-01-02T12:00:00Z')); });
+  afterAll(unpinDate);
+  const couple = (strat: Plan['withdrawalStrategy'], ownA: number, ownB: number): Plan => {
+    const p = G.planH_survivorMidPlan();
+    p.withdrawalStrategy = strat;
+    p.portfolio.personA = { ...p.portfolio.personA, traditional: ownA, taxable: 50_000, taxableBasis: 30_000 };
+    p.portfolio.personB = { ...p.portfolio.personB!, traditional: ownB, taxable: 0, taxableBasis: 0 };
+    p.conversion = { ...p.conversion, mode: 'bracket-fill', startAge: 65, endAge: 80, optimize: false };
+    p.lumpSumEvents = [{ id: 'inh', description: 'inh', whose: 'A', bucket: 'inheritedPreTaxIRA', age: 70, amount: 300_000, ownerStartedRmds: true }];
+    return p;
+  };
+
+  it('the cash top-up never draws money injected the same year', () => {
+    const r = runProjection(couple('tradfirst', 0, 400_000)).rows.find((x) => x.ageA === 70)!;
+    expect(r.begTraditional).toBe(0);
+    expect(r.lumpSumInjectTrad).toBe(300_000);
+    expect(r.wdTrd).toBe(0);  // was $1.04 (2026 clock: $0.83)
+  });
+
+  it("the forced distribution is fully debited when the holder's IRA runs short", () => {
+    const p = couple('bracketfill', 400_000, 50_000);
+    for (const r of runProjection(p).rows) {
+      const g = p.assumptions.tradReturn;
+      const pre = Math.max(0, r.begTraditional * (1 + g) - r.wdTrd - r.rmd - (r.qcdBeyondRmd ?? 0) - r.rothConv);
+      const expected = pre + (r.lumpSumInjectTrad ?? 0) - (r.lumpSumForcedTradDist ?? 0);
+      if (r.contribA + r.contribB === 0) expect(Math.abs(r.endTraditional - expected), `age ${r.ageA}`).toBeLessThan(0.01);  // was $566.25 at 77
+    }
+  });
 });

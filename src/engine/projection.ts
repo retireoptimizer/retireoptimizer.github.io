@@ -1187,6 +1187,9 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // inherited balance afterwards (inherited first, see below).
     let lumpSumForcedTradDist = 0, lumpSumForcedTradDistA = 0, lumpSumForcedTradDistB = 0;
     let lumpSumForcedRothDist = 0;
+    // What this year's injections still hold after their forced distribution. They arrive after the
+    // draws, so the cash top-up below can't draw them either (the injection year's dust-draw bug).
+    let newInhTrdA = 0, newInhTrdB = 0, newInhRoth = 0;
     for (const s of inheritedState) {
       if (!s.injected || s.remainingBal <= 0) continue;
       const personAge = s.ev.whose === 'A' ? ageA : s.ev.whose === 'B' ? (ageB ?? -1) : ageA;
@@ -1216,6 +1219,11 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
         if (s.ev.whose === 'B' || !aliveA) lumpSumForcedTradDistB += floor;
         else lumpSumForcedTradDistA += floor;
       } else lumpSumForcedRothDist += floor;
+      if (yearsElapsed === 0) {
+        if (s.ev.bucket !== 'inheritedPreTaxIRA') newInhRoth += s.remainingBal;
+        else if (s.ev.whose === 'B') newInhTrdB += s.remainingBal;
+        else newInhTrdA += s.remainingBal;
+      }
     }
 
     const lumpSumOrdIncome = lumpSumHSAIncome + lumpSumForcedTradDist;
@@ -1252,8 +1260,13 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     }
 
     // Debit forced dist cash from host account (the cash is counted in the reconciliation below).
+    // Draws split pro rata can leave the holder's IRA short of its forced distribution; the spouse's IRA
+    // pays the rest, so the household pool is debited the full cash amount (no phantom cash).
+    const forcedShortA = Math.max(0, lumpSumForcedTradDistA - tradA), forcedShortB = Math.max(0, lumpSumForcedTradDistB - tradB);
     if (lumpSumForcedTradDistA > 0) tradA = Math.max(0, tradA - lumpSumForcedTradDistA);
     if (lumpSumForcedTradDistB > 0) tradB = Math.max(0, tradB - lumpSumForcedTradDistB);
+    if (forcedShortA > 0) tradB = Math.max(0, tradB - forcedShortA);
+    if (forcedShortB > 0) tradA = Math.max(0, tradA - forcedShortB);
     if (lumpSumTaxFreeCash > 0) roth = Math.max(0, roth - lumpSumTaxFreeCash);
 
     // Year-end cash reconciliation (replaces the old surplus sweep), using actual amounts.
@@ -1275,7 +1288,11 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     let residual = residualOf();
     for (let k = 0; k < 40 && residual < -0.01; k++) {
       const need = -residual;
-      const tradTotal = tradA + tradB;
+      // Drawable balances: same-year injections excluded (identical to the balances when there are none).
+      const drawA = Math.max(0, tradA - newInhTrdA), drawB = Math.max(0, tradB - newInhTrdB);
+      const tradTotal = drawA + drawB;
+      const rothDrawable = Math.max(0, roth - newInhRoth);
+      const taxDrawable = Math.max(0, taxable - lumpSumInjectTaxable);
       let top: WithdrawalOutputs;
       if (activePolicy) {
         // The window's pre-tax cap covers the whole year, so only the unused part is left.
@@ -1283,18 +1300,18 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
         const policy = bw?.tradCap != null
           ? { ...activePolicy, windows: activePolicy.windows.map((x) => x === bw ? { ...x, tradCap: Math.max(0, bw.tradCap! - wdTrd) } : x) }
           : activePolicy;
-        top = applyBlendPolicy({ policy, ageA, gap: need, taxable, traditional: tradTotal, roth });
+        top = applyBlendPolicy({ policy, ageA, gap: need, taxable: taxDrawable, traditional: tradTotal, roth: rothDrawable });
       } else {
         top = applyWithdrawalOrder({
           strategy: plan.withdrawalStrategy,
-          gap: need, taxable, traditional: tradTotal, roth,
+          gap: need, taxable: taxDrawable, traditional: tradTotal, roth: rothDrawable,
           rmd: rmdAmt, baseOrdinaryIncome: baseOrdIncForWd + wdTrd,
           bracketCeiling: effectiveBracketCeiling(plan.withdrawalBracketCeiling, filingStatus, ceilBasis),
           stdD: stdDEff + seniorBonus, inflationFactor,
         });
       }
-      const fromTax = Math.min(taxable, top.wdTax);
-      const fromRoth = Math.min(roth, top.wdRth);
+      const fromTax = Math.min(taxDrawable, top.wdTax);
+      const fromRoth = Math.min(rothDrawable, top.wdRth);
       const fromTrad = Math.min(tradTotal, top.wdTrd);
       if (fromTax + fromRoth + fromTrad <= 0) {
         // Every other account is spent: the HSA is the last resort. Unpaid qualified spending first
@@ -1342,8 +1359,8 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       }
       if (fromTrad > 0) {
         // Under the pre-59½ reroute the unlocked owner's IRA pays first here too.
-        const shareA = !rerouteYear ? tradA / tradTotal
-          : (!lockA ? Math.min(tradA, fromTrad) : fromTrad - Math.min(tradB, fromTrad)) / fromTrad;
+        const shareA = !rerouteYear ? drawA / tradTotal
+          : (!lockA ? Math.min(drawA, fromTrad) : fromTrad - Math.min(drawB, fromTrad)) / fromTrad;
         tradA = Math.max(0, tradA - fromTrad * shareA);
         tradB = Math.max(0, tradB - fromTrad * (1 - shareA));
         wdTrd += fromTrad;
