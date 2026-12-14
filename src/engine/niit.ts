@@ -1,4 +1,4 @@
-import { NIIT_RATE, NIIT_THRESHOLD_MFJ, NIIT_THRESHOLD_SINGLE } from './taxConstants';
+import { NIIT_RATE, NIIT_THRESHOLD_MFJ, NIIT_THRESHOLD_SINGLE } from './law/statutory';
 import type { FilingStatus } from './filingStatus';
 
 /** Net Investment Income Tax (IRC §1411): 3.8% on lesser of NII or MAGI above threshold.

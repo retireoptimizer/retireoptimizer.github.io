@@ -1,26 +1,32 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import {
   allocateHsaContribution, effectiveHsaCoverage, hsaBaseLimit, hsaCatchUp, hsaContribEligible, hsaLimit, hsaPayAge,
   hsaQualifiedPayment, HSA_DEFAULT_PAY_AGE,
 } from './hsa';
-import { HSA_CATCHUP, HSA_LIMIT_FAMILY_2026, HSA_LIMIT_SELF_2026 } from './taxConstants';
+import { law } from './law';
+import { HSA_CATCHUP } from './law/statutory';
 import { samplePlan } from '../schemas/plan';
+import { pinDate, unpinDate } from './__regression__/snapshotUtil';
+
+// Pinned to 2026: the figures below are 2026 law (2027 law-year plan; later years come from law/).
+pinDate();
+afterAll(unpinDate);
 
 const elig = (over: Partial<Parameters<typeof hsaContribEligible>[0]> = {}) =>
   hsaContribEligible({ age: 50, retired: false, ssClaimAge: 67, contribInRetirement: false, ...over });
 
 describe('hsaLimit', () => {
   it('is the 2026 limit at inflation factor 1 and scales the base with inflation', () => {
-    expect(hsaBaseLimit('self', 1)).toBe(HSA_LIMIT_SELF_2026);
-    expect(hsaBaseLimit('family', 1)).toBe(HSA_LIMIT_FAMILY_2026);
-    expect(hsaBaseLimit(undefined, 2)).toBe(HSA_LIMIT_SELF_2026 * 2);
+    expect(hsaBaseLimit('self', 1)).toBe(law().hsaLimitSelf);
+    expect(hsaBaseLimit('family', 1)).toBe(law().hsaLimitFamily);
+    expect(hsaBaseLimit(undefined, 2)).toBe(law().hsaLimitSelf * 2);
   });
   it('rounds the indexed base down to a multiple of $50 (§223(g)(1))', () => {
-    expect(hsaBaseLimit('self', 1.03)).toBe(Math.floor((HSA_LIMIT_SELF_2026 * 1.03) / 50) * 50);
+    expect(hsaBaseLimit('self', 1.03)).toBe(Math.floor((law().hsaLimitSelf * 1.03) / 50) * 50);
     expect(hsaBaseLimit('family', 1.027) % 50).toBe(0);
-    expect(hsaBaseLimit('family', 1.027)).toBeLessThanOrEqual(HSA_LIMIT_FAMILY_2026 * 1.027);
+    expect(hsaBaseLimit('family', 1.027)).toBeLessThanOrEqual(law().hsaLimitFamily * 1.027);
     // an exact multiple is kept, not floored one step low by float error
-    expect(hsaBaseLimit('self', 1.125)).toBe(HSA_LIMIT_SELF_2026 * 1.125);
+    expect(hsaBaseLimit('self', 1.125)).toBe(law().hsaLimitSelf * 1.125);
   });
   it('adds the catch-up at 55 and later, unscaled', () => {
     expect(hsaCatchUp(54)).toBe(0);
@@ -28,7 +34,7 @@ describe('hsaLimit', () => {
     expect(hsaLimit('family', 54, 1)).toBe(8_750);
     expect(hsaLimit('family', 55, 1)).toBe(9_750);
     // the base doubles with inflation, the catch-up stays $1,000
-    expect(hsaLimit('self', 60, 2)).toBe(HSA_LIMIT_SELF_2026 * 2 + HSA_CATCHUP);
+    expect(hsaLimit('self', 60, 2)).toBe(law().hsaLimitSelf * 2 + HSA_CATCHUP);
   });
 });
 
@@ -77,7 +83,7 @@ describe('allocateHsaContribution', () => {
     for (const askA of [0, 1_000, 5_000, 9_000, 30_000]) for (const askB of [0, 2_000, 9_000, 30_000]) {
       const r = allocateHsaContribution(1.3, p(askA, 'family', 57), p(askB, 'family', 52));
       const baseUsed = Math.max(0, r.a - 1_000) + Math.max(0, r.b);
-      expect(baseUsed).toBeLessThanOrEqual(HSA_LIMIT_FAMILY_2026 * 1.3 + 1e-9);
+      expect(baseUsed).toBeLessThanOrEqual(law().hsaLimitFamily * 1.3 + 1e-9);
       expect(r.a).toBeLessThanOrEqual(askA + 1e-9);
       expect(r.b).toBeLessThanOrEqual(askB + 1e-9);
     }
@@ -157,10 +163,10 @@ describe('family coverage on either spouse (§223(b)(5), audit 2026-10-20)', () 
   });
   it('keeps each spouse own catch-up inside the shared pool', () => {
     const r = allocateHsaContribution(1, { ask: 20_000, coverage: 'family', age: 56 }, { ask: 20_000, coverage: 'self', age: 57 });
-    expect(r.a + r.b).toBe(HSA_LIMIT_FAMILY_2026 + 2 * HSA_CATCHUP);
+    expect(r.a + r.b).toBe(law().hsaLimitFamily + 2 * HSA_CATCHUP);
   });
   it('ignores a spouse whose coverage is passed as absent (died)', () => {
-    expect(allocateHsaContribution(1, { ask: 8_000, coverage: 'self', age: 50 }, { ask: 0, coverage: undefined, age: 50 }).a).toBe(HSA_LIMIT_SELF_2026);
+    expect(allocateHsaContribution(1, { ask: 8_000, coverage: 'self', age: 50 }, { ask: 0, coverage: undefined, age: 50 }).a).toBe(law().hsaLimitSelf);
   });
 });
 

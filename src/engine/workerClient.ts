@@ -84,7 +84,7 @@ export function disposeEngineWorker() {
 if (import.meta.hot) {
   import.meta.hot.dispose(() => disposeEngineWorker());
   // Also dispose if either the worker entry or the optimizer module reloads.
-  import.meta.hot.accept(['./worker.ts', './optimizer.ts', './projection.ts', './tax.ts', './taxConstants.ts', './asOf.ts'], () => {
+  import.meta.hot.accept(['./worker.ts', './optimizer.ts', './projection.ts', './tax.ts', './law/index.ts', './law/y2026.ts', './law/y2027.ts', './law/statutory.ts', './asOf.ts'], () => {
     disposeEngineWorker();
   });
 }

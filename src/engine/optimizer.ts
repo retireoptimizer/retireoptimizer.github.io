@@ -7,7 +7,7 @@ import { REC_GOALS, USER_GOALS, type RecGoal, type UserGoal } from './recommende
 import { calendarYearAge } from '../lib/ageUtils';
 import { nelderMead2D, nelderMead3D } from './nelderMead';
 import { mulberry32, historicalBootstrap, DEFAULT_EQUITY_PCT } from './returnModels';
-import { FED_BRACKETS_MFJ } from './taxConstants';
+import { law, y2026 } from './law';
 import { federalPovertyLevel } from './aca';
 import { shiftRetirementAge } from './retirementAgeShift';
 import { taxAdjustedValue, taxAdjustedRates } from './taxAdjusted';
@@ -51,18 +51,21 @@ const FINE_STEPS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0];
 const CONV_COARSE = [0, 0.25, 0.5, 0.75, 1.0];
 const CONV_FINE = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0];
 
-// 12% bracket top (today's $) — MFJ upper bound of the second bracket.
-const BRACKET_12_TOP = FED_BRACKETS_MFJ[1][0];
+/** Canonical 2026 MFJ bracket top `i`: a ceiling written into a plan or policy is a bracket ID the
+ *  projection maps to the session's law (2027 law-year plan, D4). */
+const CANONICAL_TOP = (i: number) => y2026.values.fedBracketsMFJ![i][0];
 /** Ceilings tried for the bracket-fill withdrawal preset (12% and 22% tops, MFJ terms; the
  *  projection scales them for single filers). The optimizer never reads the "Set it myself" ceiling. */
-const BF_WITHDRAWAL_CEILINGS = [BRACKET_12_TOP, FED_BRACKETS_MFJ[2][0]] as const;
-// 24% bracket top (today's $) — upper bound of 24% bracket (bottom of 32%).
+const BF_WITHDRAWAL_CEILINGS = [CANONICAL_TOP(1), CANONICAL_TOP(2)] as const;
+// Dollar thresholds (today's $) read from the session's law at call time, never at module load
+// (the engine worker learns its year after the module runs).
+// 12% bracket top — MFJ upper bound of the second bracket.
+const bracket12Top = () => law().fedBracketsMFJ[1][0];
+// 24% bracket top — upper bound of 24% bracket (bottom of 32%).
 // Used as the per-year conversion cap so the optimizer can explore up to the
-// fill-to-24% strategy. The prior 3× BRACKET_12_TOP cap ($302K) blocked this
+// fill-to-24% strategy. The prior 3× bracket12Top cap ($302K) blocked this
 // basin for plans with large low-income windows (e.g. pre-SS years with no RMDs).
-const BRACKET_24_TOP = FED_BRACKETS_MFJ[3][0];
-// Scale for normalising convAmt deltas to the same magnitude as split-fraction deltas (both ≈ [0,1]).
-const CONV_PENALTY_SCALE = BRACKET_24_TOP;
+const bracket24Top = () => law().fedBracketsMFJ[3][0];
 
 // ─── max-sustainable-spending search tuning ───────────────────────────────────
 // The bisection needs a yes/no feasibility answer per probe, not a polished policy, so
@@ -205,11 +208,13 @@ interface InnerEval {
  *  Never appears in the reported metric or projection, so end-balance is never
  *  sacrificed for smoothness. */
 const policyPenalty = (windows: BlendWindow[]): number => {
+  // Scale for normalising convAmt deltas to the same magnitude as split-fraction deltas (both ≈ [0,1]).
+  const convPenaltyScale = bracket24Top();
   let tv = 0;
   for (let i = 1; i < windows.length; i++) {
     tv += Math.abs(windows[i].pctTaxable - windows[i - 1].pctTaxable);
     tv += Math.abs(windows[i].pctTraditional - windows[i - 1].pctTraditional);
-    tv += Math.abs((windows[i].convAmt ?? 0) - (windows[i - 1].convAmt ?? 0)) / CONV_PENALTY_SCALE;
+    tv += Math.abs((windows[i].convAmt ?? 0) - (windows[i - 1].convAmt ?? 0)) / convPenaltyScale;
   }
   return tv;
 };
@@ -369,10 +374,10 @@ function innerOptimize(
   // indexed from the plan's start year (current age, not retirement). The offset between
   // them is found by locating the row whose ageA matches retireAge.
   const retireRowOffset = bestProj.rows.findIndex((r) => r.ageA === retireAge);
+  const ceiling = bracket24Top();
   const convCapAtYear = (proj: ProjectionResult, yi: number): number => {
     const r = proj.rows[yi + retireRowOffset];
     if (!r) return 0;
-    const ceiling = BRACKET_24_TOP;
     const tradReal = r.begTraditional / r.inflationFactor;
     return Math.max(0, Math.min(tradReal, ceiling));
   };
@@ -1160,9 +1165,9 @@ function multiStartInner(plan: Plan, opts: OptimizeOptions, evalCounter: { n: nu
   // conversions to zero via the policyConv!=null branch, overriding bracket-fill entirely).
   if (optimizeConversions) {
     const BF_CEILINGS = [
-      FED_BRACKETS_MFJ[1][0],  // 12% bracket top
-      FED_BRACKETS_MFJ[2][0],  // 22% bracket top
-      FED_BRACKETS_MFJ[3][0],  // 24% bracket top
+      CANONICAL_TOP(1),  // 12% bracket top
+      CANONICAL_TOP(2),  // 22% bracket top
+      CANONICAL_TOP(3),  // 24% bracket top
     ] as const;
     for (const ceiling of BF_CEILINGS) {
       const bfPlan: Plan = {
@@ -1252,11 +1257,11 @@ export function measureOptimalityGap(
   ];
 
   // Two conversion starting levels: zero (all seeds start with no conversions) and a
-  // substantial non-zero amount (BRACKET_12_TOP ≈ $100K/yr). This probes both sides of
+  // substantial non-zero amount (bracket12Top() ≈ $100K/yr). This probes both sides of
   // any conversion-amount local optimum — a critical dimension the withdrawal-split seeds
   // alone miss entirely. The per-year cap inside innerOptimize clamps this to tradBalance,
   // so it is safe to pass the same ceiling regardless of plan size.
-  const CONV_STARTS = optimizeConversions ? [0, BRACKET_12_TOP] : [0];
+  const CONV_STARTS = optimizeConversions ? [0, bracket12Top()] : [0];
 
   const runs: OptimizerRunResult[] = [];
   for (const initConv of CONV_STARTS) {

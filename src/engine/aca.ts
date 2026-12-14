@@ -1,9 +1,10 @@
-import { FPL_BASE, FPL_INCREMENT, ACA_PCT_BANDS } from './taxConstants';
+import { law } from './law';
 
-/** Annual federal poverty level for a given household size (2026 coverage: the 2025 HHS guidelines,
- *  48 contiguous states + DC). */
+/** Annual federal poverty level for a given household size, for the session law year's coverage
+ *  (the prior year's HHS guidelines, 48 contiguous states + DC). */
 export function federalPovertyLevel(householdSize: number): number {
-  return FPL_BASE + Math.max(0, householdSize - 1) * FPL_INCREMENT;
+  const L = law();
+  return L.fplBase + Math.max(0, householdSize - 1) * L.fplIncrement;
 }
 
 /**
@@ -11,7 +12,7 @@ export function federalPovertyLevel(householdSize: number): number {
  * Returns the fraction of MAGI the household must contribute toward the benchmark premium.
  */
 function applicablePercentage(fplRatio: number): number {
-  for (const [fplLow, fplHigh, pctLow, pctHigh] of ACA_PCT_BANDS) {
+  for (const [fplLow, fplHigh, pctLow, pctHigh] of law().acaPctBands) {
     if (fplRatio >= fplLow && fplRatio < fplHigh) {
       const t = (fplRatio - fplLow) / (fplHigh - fplLow);
       return pctLow + t * (pctHigh - pctLow);

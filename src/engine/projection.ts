@@ -17,7 +17,8 @@ import { resolveTipsLadder, tipsLadderYear, type TipsYear } from './tipsLadder';
 import { EARLY_WD_PENALTY_RATE, ROTH_CONVERSION_SEASONING_YEARS, past59Half } from './earlyWithdrawal';
 import { householdSS, ssStartAge } from './socialSecurity';
 import { yearFederalTax, standardDeduction, taxableSocialSecurity, seniorBonusDeduction } from './tax';
-import { IRA_CONTRIB_LIMIT, IRA_CATCHUP, IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS, OBBBA_NONITEMIZER_CHARITY, OBBBA_NONITEMIZER_CHARITY_FIRST_YEAR, FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from './taxConstants';
+import { law } from './law';
+import { IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS, OBBBA_NONITEMIZER_CHARITY, OBBBA_NONITEMIZER_CHARITY_FIRST_YEAR } from './law/statutory';
 import { rothConversion, bracketFillYear, fillConversion } from './conversion';
 import { applyWithdrawalOrder, applyBlendPolicy, type SpillKind, type WithdrawalOutputs } from './withdrawal';
 import { resolveStrategy } from './strategy/resultSettings';
@@ -325,8 +326,8 @@ export interface ProjectionOptions {
  *  bracket top maps through the bracket that contains it. */
 export function effectiveBracketCeiling(storedCeiling: number, fs: FilingStatus, basis: FilingStatus): number {
   if (fs === basis) return storedCeiling;
-  const from = basis === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
-  const to = fs === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  const from = basis === 'MFJ' ? law().fedBracketsMFJ : law().fedBracketsSingle;
+  const to = fs === 'MFJ' ? law().fedBracketsMFJ : law().fedBracketsSingle;
   const idx = from.findIndex(([top]) => top >= storedCeiling);
   return to[idx < 0 ? to.length - 1 : idx][0];
 }
@@ -502,7 +503,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     const workingA = !retiredA && aliveA;
     const workingB = !!plan.personB && !!pfB && !retiredB && aliveB;
     const iraCap = (age: number) =>
-      (IRA_CONTRIB_LIMIT + (age >= IRA_CATCHUP_AGE ? IRA_CATCHUP : 0)) * inflationFactor;
+      (law().iraContribLimit + (age >= IRA_CATCHUP_AGE ? law().iraCatchup : 0)) * inflationFactor;
     const spousalA = (aliveA && !workingA && workingB)
       ? Math.min((pfA.spousalContribution ?? 0) * inflationFactor, iraCap(ageA)) : 0;
     const spousalB = (!!plan.personB && !!pfB && aliveB && !workingB && workingA && ageB !== undefined)

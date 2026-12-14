@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { applyWithdrawalOrder, applyBlendPolicy } from './withdrawal';
-import { FED_BRACKETS_MFJ } from './taxConstants';
+import { law } from './law';
 
-const MFJ_12 = FED_BRACKETS_MFJ[1][0];
+const MFJ_12 = law().fedBracketsMFJ[1][0];
 
 const base = {
   gap: 100_000,

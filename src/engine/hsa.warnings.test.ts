@@ -5,6 +5,8 @@ import { runProjection } from './projection';
 import * as golden from './__golden/plans';
 import { acaRetireePlan, hsaOnlyPlan, withHsa } from './__testutil__/hsaPlans';
 import { pinDate, unpinDate } from './__regression__/snapshotUtil';
+import { lawFor } from './law';
+import { fmtFull } from '../lib/format';
 
 pinDate(); // at load, so fixtures built while collecting describe blocks see the pinned year too
 afterAll(unpinDate);
@@ -13,13 +15,14 @@ afterAll(unpinDate);
 const ids = (p: Parameters<typeof computePlanWarnings>[0]) => computePlanWarnings(p).map((w) => w.id);
 
 describe('HSA plan warnings (HU-4)', () => {
-  it('names no calendar year for the limit, which is the 2026 figure in today\'s dollars whatever the clock says', () => {
+  it('names no calendar year for the limit, which is the session law year\'s figure in today\'s dollars', () => {
     vi.setSystemTime(new Date('2027-03-01T12:00:00Z'));
     try {
       const p = withHsa(golden.planA_simple(), { a: { hsaContribution: 11_000, hsaCoverage: 'family' } });
       const w = computePlanWarnings(p).find((x) => x.id.startsWith('hsa-limit'))!;
       expect(w.message).not.toMatch(/20\d\d limit/);
-      expect(w.message).toContain('$8,750');
+      expect(lawFor(2027).hsaLimitFamily).not.toBe(8_750);
+      expect(w.message).toContain(fmtFull(lawFor(2027).hsaLimitFamily));
     } finally {
       pinDate();
     }

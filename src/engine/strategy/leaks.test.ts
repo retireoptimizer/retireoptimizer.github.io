@@ -4,7 +4,7 @@ import { PlanSchema, type Plan } from '../../schemas/plan';
 import { optimizerInput } from './optimizerInput';
 import { usePlanStore } from '../../store/usePlanStore';
 import { fromFlat, optimizerView } from './savedPlan';
-import { FED_BRACKETS_MFJ } from '../taxConstants';
+import { law } from '../law';
 import { richPlan, MANUAL_WINDOW, OPT_WINDOW } from '../__testutil__/strategyPlans';
 
 // Phase 1 manual slot: withdrawal preset, withdrawal bracket ceiling and a hand-built blend.
@@ -16,7 +16,7 @@ type ManualEdit =
 
 const manualEdit: fc.Arbitrary<ManualEdit> = fc.oneof(
   fc.constantFrom('taxfirst', 'rothfirst', 'tradfirst', 'proportional', 'bracketfill').map((v) => ({ kind: 'preset' as const, v })),
-  fc.constantFrom(...FED_BRACKETS_MFJ.slice(0, 5).map(([top]) => top)).map((v) => ({ kind: 'ceiling' as const, v })),
+  fc.constantFrom(...law().fedBracketsMFJ.slice(0, 5).map(([top]) => top)).map((v) => ({ kind: 'ceiling' as const, v })),
   fc.double({ min: 0, max: 1, noNaN: true }).map((pctTaxable) => ({ kind: 'blend' as const, pctTaxable })),
 );
 
@@ -60,7 +60,7 @@ describe('§6.3 "Set it myself" settings never reach the optimizer', () => {
   it('the withdrawal bracket ceiling never changes the conversion ceiling the optimizer sees', () => {
     const p = manualStart(false);
     const conv = optimizerInput(p).conversion.bracketCeiling;
-    for (const [top] of FED_BRACKETS_MFJ.slice(0, 5)) {
+    for (const [top] of law().fedBracketsMFJ.slice(0, 5)) {
       expect(optimizerInput({ ...p, withdrawalBracketCeiling: top }).conversion.bracketCeiling).toBe(conv);
     }
   });
@@ -70,13 +70,13 @@ describe('§6.3 store: withdrawal ceiling edit does not touch the optimizer conv
   // Phase 1 kept this as it.fails: the ceiling clamp edited a conversion field shared with the
   // optimizer. Phase 2 slots made the clamp a "Set it myself"-only rule.
   beforeEach(() => {
-    const p = fromFlat({ ...manualStart(false), conversion: { ...manualStart(false).conversion, mode: 'bracket-fill', optimize: false, bracketCeiling: FED_BRACKETS_MFJ[3][0] } }, false);
+    const p = fromFlat({ ...manualStart(false), conversion: { ...manualStart(false).conversion, mode: 'bracket-fill', optimize: false, bracketCeiling: law().fedBracketsMFJ[3][0] } }, false);
     usePlanStore.setState({ plan: p });
   });
 
   it('a manual withdrawal ceiling edit leaves the optimizer conversion ceiling alone', () => {
     const before = optimizerView(usePlanStore.getState().plan).conversion.bracketCeiling;
-    usePlanStore.getState().editManual({ preset: 'bracketfill', withdrawalBracketCeiling: FED_BRACKETS_MFJ[1][0] });
+    usePlanStore.getState().editManual({ preset: 'bracketfill', withdrawalBracketCeiling: law().fedBracketsMFJ[1][0] });
     expect(optimizerView(usePlanStore.getState().plan).conversion.bracketCeiling).toBe(before);
   });
 });

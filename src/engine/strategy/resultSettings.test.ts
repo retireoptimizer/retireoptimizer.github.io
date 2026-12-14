@@ -5,7 +5,7 @@ import { policyStatus } from '../policyStatus';
 import { optimizerInput, optimizerKey } from './optimizerInput';
 import { optimizerSettings, resolveStrategy, liveSettings } from './resultSettings';
 import { migratePlanToV34, legacyPlanInputKey } from '../../store/planMigrations';
-import { FED_BRACKETS_MFJ } from '../taxConstants';
+import { law } from '../law';
 import type { BlendWindow } from '../blendPolicy';
 
 // Optimizer-owned withdrawals, user-owned bracket-fill conversions (convAmt undefined).
@@ -26,7 +26,7 @@ describe('§3.2 optimizer result carries its settings', () => {
     const edits: Plan[] = [
       { ...p, conversion: { ...p.conversion, startAge: 65 } },
       { ...p, conversion: { ...p.conversion, mode: 'manual', manualSchedule: { '62': 90_000 } } },
-      { ...p, conversion: { ...p.conversion, bracketCeiling: FED_BRACKETS_MFJ[3][0] } },
+      { ...p, conversion: { ...p.conversion, bracketCeiling: law().fedBracketsMFJ[3][0] } },
       { ...p, payTaxFromBrokerage: !p.payTaxFromBrokerage },
     ];
     for (const e of edits) {
@@ -37,7 +37,7 @@ describe('§3.2 optimizer result carries its settings', () => {
 
   it('"Set it myself" edits leave the projection unchanged and the result fresh', () => {
     const p = optimizedPlan();
-    const e = { ...p, withdrawalStrategy: 'bracketfill' as const, withdrawalBracketCeiling: FED_BRACKETS_MFJ[2][0] };
+    const e = { ...p, withdrawalStrategy: 'bracketfill' as const, withdrawalBracketCeiling: law().fedBracketsMFJ[2][0] };
     expect(end(e)).toBe(end(p));
     expect(policyStatus(e)).toBe('fresh');
   });

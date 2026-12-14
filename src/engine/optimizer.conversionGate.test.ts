@@ -5,7 +5,7 @@ import { engineTimeout } from './__testutil__/testEngine';
 import { applyResultToPlan } from './applyOptimizerResult';
 import { planF_allTradCouple } from './__golden/plans';
 import { samplePlan as defaultPlan } from '../schemas/plan';
-import { FED_BRACKETS_MFJ } from './taxConstants';
+import { law } from './law';
 import { capViolations } from './__invariants__/conversionCap';
 import { pinDate, unpinDate } from './__regression__/snapshotUtil';
 
@@ -60,7 +60,7 @@ describe('conversion.optimize gate', () => {
     // This test pins the exact scenario the bugs affected: bracketfill withdrawal + taxable div yield.
     const plan = defaultPlan();
     plan.withdrawalStrategy = 'bracketfill';
-    plan.withdrawalBracketCeiling = FED_BRACKETS_MFJ[2][0]; // 22% top
+    plan.withdrawalBracketCeiling = law().fedBracketsMFJ[2][0]; // 22% top
     plan.expenseStreams[0].annualAmount = 150000; // high spend forces bracket fill every year
     const proj = runProjection(plan);
     const ssStartAge = plan.personA.ssClaimAge;

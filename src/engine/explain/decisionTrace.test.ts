@@ -3,7 +3,7 @@ import { buildDecisionTrace, solvedOutcome } from './decisionTrace';
 import { householdPlanThroughAgeA } from '../streamWindow';
 import { planA_simple, planB_largeTradSingle } from '../__golden/plans';
 import { runProjection } from '../projection';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../taxConstants';
+import { law } from '../law';
 import type { OptimizeResult } from '../optimizer';
 import type { BlendPolicy, Plan } from '../../schemas/plan';
 
@@ -24,17 +24,17 @@ const ceilings = (plan: Plan) =>
 describe('bracket-ceiling counterfactuals use the filing status (F10)', () => {
   it('single filer: the single 12% / 22% / 24% tops', () => {
     expect(ceilings(planB_largeTradSingle())).toEqual({
-      'conv-ceil-12': FED_BRACKETS_SINGLE[1][0],
-      'conv-ceil-22': FED_BRACKETS_SINGLE[2][0],
-      'conv-ceil-24': FED_BRACKETS_SINGLE[3][0],
+      'conv-ceil-12': law().fedBracketsSingle[1][0],
+      'conv-ceil-22': law().fedBracketsSingle[2][0],
+      'conv-ceil-24': law().fedBracketsSingle[3][0],
     });
   });
 
   it('couple: the MFJ tops', () => {
     expect(ceilings(planA_simple())).toEqual({
-      'conv-ceil-12': FED_BRACKETS_MFJ[1][0],
-      'conv-ceil-22': FED_BRACKETS_MFJ[2][0],
-      'conv-ceil-24': FED_BRACKETS_MFJ[3][0],
+      'conv-ceil-12': law().fedBracketsMFJ[1][0],
+      'conv-ceil-22': law().fedBracketsMFJ[2][0],
+      'conv-ceil-24': law().fedBracketsMFJ[3][0],
     });
   });
 });

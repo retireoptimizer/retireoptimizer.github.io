@@ -4,7 +4,7 @@ import type { ExpenseStream, IncomeStream, Plan } from '../schemas/plan';
 import * as golden from './__golden/plans';
 import { assertProjectionInvariants } from './__invariants__/assertions';
 import { digestProjection, enc, pinDate, rowWhitelist, unpinDate } from './__regression__/snapshotUtil';
-import { QCD_LIMIT_2026 } from './taxConstants';
+import { law } from './law';
 import type { BlendPolicy } from './blendPolicy';
 
 /** QCD in the projection (Q-2, Q-3, Q-5): income treatment, RMD satisfaction, the QCD-beyond-RMD
@@ -113,7 +113,7 @@ describe('QCD beyond the RMD (age 70½ up to the RMD start age)', () => {
   it('the annual limit caps the QCD and the rest is paid as ordinary spending', () => {
     const plan = young70({ expenseStreams: [expense('core', 20_000), charity(150_000)] });
     const r = rowsAt(plan)[0];
-    expect(r.qcd).toBeCloseTo(QCD_LIMIT_2026, 4);
+    expect(r.qcd).toBeCloseTo(law().qcdLimit, 4);
     expect(r.charitableSpend).toBeCloseTo(150_000, 4);
     assertProjectionInvariants(runProjection(plan), plan);
   });
@@ -163,10 +163,10 @@ describe('who gets the QCD (couples, survivors, eligibility)', () => {
       expenseStreams: [expense('core', 30_000), charity(180_000)],
     });
     const r = rowsAt(base)[0];
-    expect(r.qcd).toBeGreaterThan(QCD_LIMIT_2026);
+    expect(r.qcd).toBeGreaterThan(law().qcdLimit);
     expect(r.qcdB).toBeGreaterThan(0);
-    expect(r.qcd - r.qcdB).toBeLessThanOrEqual(QCD_LIMIT_2026 + 1e-6);
-    expect(r.qcdB).toBeLessThanOrEqual(QCD_LIMIT_2026 + 1e-6);
+    expect(r.qcd - r.qcdB).toBeLessThanOrEqual(law().qcdLimit + 1e-6);
+    expect(r.qcdB).toBeLessThanOrEqual(law().qcdLimit + 1e-6);
     assertProjectionInvariants(runProjection(base), base);
   });
 

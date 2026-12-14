@@ -11,7 +11,7 @@ import { optimizerKey } from '../engine/strategy/optimizerInput';
 import { liveSettings } from '../engine/strategy/resultSettings';
 import { fromFlat } from '../engine/strategy/savedPlan';
 import { policyStatus } from '../engine/policyStatus';
-import { FED_BRACKETS_MFJ } from '../engine/taxConstants';
+import { y2026 } from '../engine/law';
 import { asOfYear } from '../engine/asOf';
 
 /**
@@ -339,9 +339,10 @@ export function migrateFlatFields(plan: Record<string, unknown>, fromVersion: nu
   }
   // v9: withdrawalBracketCeiling added (configurable bracket-fill ceiling for withdrawal ordering).
   if (fromVersion < 9) {
-    if (!('withdrawalBracketCeiling' in plan)) plan.withdrawalBracketCeiling = FED_BRACKETS_MFJ[1][0];
+    if (!('withdrawalBracketCeiling' in plan)) plan.withdrawalBracketCeiling = y2026.values.fedBracketsMFJ![1][0]; // canonical 2026 top, never law() (F2)
   }
-  // v10: migrate stale 2025 bracket thresholds → 2026 values (taxConstants update).
+  // v10: migrate stale 2025 bracket thresholds → 2026 values (literal map; never law(), which would
+  // rewrite legacy plans to the session year's tops and change their keys, 2027 law-year plan F2).
   if (fromVersion < 10) {
     const OLD_TO_NEW: Record<number, number> = { 23850: 24800, 96950: 100800, 206700: 211400, 394600: 403550 };
     const wdCur = plan.withdrawalBracketCeiling as number | undefined;

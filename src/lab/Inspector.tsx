@@ -4,7 +4,8 @@ import type { SavedPlan } from '../schemas/savedPlan';
 import { usePlanStore } from '../store/usePlanStore';
 import { calendarYearAge, exactAgeFromDob } from '../lib/ageUtils';
 import { fmtFull, fmtK, fmtPct } from '../lib/format';
-import { INHERITED_DEADLINE_YEARS, IRA_CONTRIB_LIMIT, IRA_CATCHUP, IRA_CATCHUP_AGE } from '../engine/taxConstants';
+import { law } from '../engine/law';
+import { INHERITED_DEADLINE_YEARS, IRA_CATCHUP_AGE } from '../engine/law/statutory';
 import { hsaLimit, HSA_MEDICARE_AGE } from '../engine/hsa';
 import { past59Half } from '../engine/earlyWithdrawal';
 import { rmdStartAgeForDob } from '../engine/rmd';
@@ -292,7 +293,7 @@ function AccountEditor({ plan, who, account }: { plan: SavedPlan; who: Who; acco
   const sum = Math.round((split.taxable + split.traditional + split.roth) * 100);
   const spouse = who === 'A' ? plan.personB : plan.personA;
   const spousal = spousalWindow(person, spouse);
-  const cap = IRA_CONTRIB_LIMIT + ((spousal?.fromAge ?? 0) >= IRA_CATCHUP_AGE ? IRA_CATCHUP : 0);
+  const cap = law().iraContribLimit + ((spousal?.fromAge ?? 0) >= IRA_CATCHUP_AGE ? law().iraCatchup : 0);
   return (
     <>
       <Field label="Saved per year" hint={retired ? 'Already retired' : `Until retirement at ${person.retirementAge}`}>

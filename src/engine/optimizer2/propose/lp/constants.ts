@@ -17,7 +17,7 @@ import type { ProjectionResult, ProjectionRow } from '../../../projection';
 import type { FilingStatus } from '../../../filingStatus';
 import { householdAgeFrame, resolveIncomeStreams, streamFactor } from '../../../streamWindow';
 import { federalOrdinaryTax, seniorBonusDeduction, taxableSocialSecurity } from '../../../tax';
-import { SENIOR_BONUS_PER_PERSON, SENIOR_BONUS_PHASEOUT_RATE } from '../../../taxConstants';
+import { SENIOR_BONUS_PER_PERSON, SENIOR_BONUS_PHASEOUT_RATE } from '../../../law/statutory';
 import { taxAdjustedRates } from '../../../taxAdjusted';
 import { resolveStrategy } from '../../../strategy/resultSettings';
 import { stateTax } from '../../../stateTax';

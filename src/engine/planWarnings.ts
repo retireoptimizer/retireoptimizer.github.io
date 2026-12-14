@@ -1,7 +1,7 @@
 import type { Plan } from '../schemas/plan';
 import { firstRetirementAgeA, householdAgeFrame, resolveWindow } from './streamWindow';
 import { calendarYearAge } from '../lib/ageUtils';
-import { INHERITED_DEADLINE_YEARS } from './taxConstants';
+import { INHERITED_DEADLINE_YEARS } from './law/statutory';
 import { resolveStrategy } from './strategy/resultSettings';
 import { qcdEligible } from './qcd';
 import { effectiveHsaCoverage, hsaBaseLimit, hsaCatchUp, hsaLimit, HSA_MEDICARE_AGE } from './hsa';

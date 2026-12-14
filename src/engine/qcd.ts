@@ -1,4 +1,4 @@
-import { QCD_LIMIT_2026 } from './taxConstants';
+import { law } from './law';
 
 /** Qualified charitable distributions (IRC §408(d)(8)): a direct IRA-to-charity transfer that is
  *  excluded from income, counts toward the owner's RMD, and is capped per person per year. The
@@ -14,9 +14,9 @@ export function qcdEligible(dob: string, age: number): boolean {
   return month <= 6;
 }
 
-/** Annual per-person limit in nominal dollars (the 2026 limit indexed with the plan's inflation factor). */
+/** Annual per-person limit in nominal dollars (the session law year's limit indexed with the plan's inflation factor). */
 export function qcdLimit(inflationFactor: number): number {
-  return QCD_LIMIT_2026 * inflationFactor;
+  return law().qcdLimit * inflationFactor;
 }
 
 /** Traditional money a person can send to charity this year: their own balance after growth and

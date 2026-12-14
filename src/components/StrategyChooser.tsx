@@ -11,7 +11,7 @@ import StrategyCustomizeSheet from './strategy/StrategyCustomizeSheet';
 import ConversionPills from './strategy/ConversionPills';
 import { pillStyle, selectPillStyle, editLinkStyle } from './strategy/pillStyles';
 import Chk from './strategy/Chk';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../engine/taxConstants';
+import { law } from '../engine/law';
 import { GOAL_LABELS as GOAL_SHORT_LABELS } from '../engine/goalLabels';
 import { engineOverride } from '../engine/engineOverride';
 import { nothingToScale } from '../engine/fixedExpenses';
@@ -52,7 +52,7 @@ export default function StrategyChooser() {
   const selectedGoal = effectivePlan.strategy.optimizer.goal;
   const reOptimizeEnabled = !optimizing && canReOptimize(effectivePlan);
 
-  const brackets = plan.personB ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  const brackets = plan.personB ? law().fedBracketsMFJ : law().fedBracketsSingle;
   const bracketOptions = brackets.slice(0, 5).map(([top, rate]) => ({
     value: top, label: `${Math.round(rate * 100)}% ($${top.toLocaleString()})`,
   }));

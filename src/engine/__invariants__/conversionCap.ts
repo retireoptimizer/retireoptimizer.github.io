@@ -1,7 +1,7 @@
 import type { Plan } from '../../schemas/plan';
 import type { ProjectionResult, ProjectionRow } from '../projection';
 import { findWindow, type BlendPolicy } from '../blendPolicy';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../taxConstants';
+import { law } from '../law';
 import type { FilingStatus } from '../filingStatus';
 
 /**
@@ -11,7 +11,7 @@ import type { FilingStatus } from '../filingStatus';
  * top for that year's filing status, and fills it unless pre-tax money ran out.
  */
 
-const brackets = (fs: FilingStatus) => (fs === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE);
+const brackets = (fs: FilingStatus) => (fs === 'MFJ' ? law().fedBracketsMFJ : law().fedBracketsSingle);
 
 /** The stored ceiling mapped by bracket index from the status it was entered under (MFJ when the
  *  plan has person B) to the year's status (design §6.3). */

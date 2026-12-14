@@ -4,9 +4,7 @@
 import type { Plan } from '../../../schemas/plan';
 import type { ProjectionRow } from '../../projection';
 import { federalPovertyLevel } from '../../aca';
-import {
-  FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, LTCG_BRACKETS_MFJ, LTCG_BRACKETS_SINGLE, IRMAA_TIERS_MFJ, IRMAA_TIERS_SINGLE,
-} from '../../taxConstants';
+import { law } from '../../law';
 import type { BlendWindow } from '../../blendPolicy';
 import { shiftSplit, type Bucket } from './split';
 import type { Search } from './search';
@@ -30,14 +28,14 @@ export function anchorsFor(plan: Plan, r: ProjectionRow): Anchor[] {
   const ordTaxable = (x: ProjectionRow) => x.ordIncome - x.stdDeduction;
   const allTaxable = (x: ProjectionRow) => x.magi - x.stdDeduction;
   const out: Anchor[] = [{ label: 'standard deduction', metric: ordTaxable, target: -KINK_MARGIN }];
-  for (const [top, rate] of single ? FED_BRACKETS_SINGLE : FED_BRACKETS_MFJ) {
+  for (const [top, rate] of single ? law().fedBracketsSingle : law().fedBracketsMFJ) {
     if (!Number.isFinite(top) || rate > 0.24) continue;
     out.push({ label: `${Math.round(rate * 100)}% bracket top`, metric: ordTaxable, target: top * f - KINK_MARGIN });
   }
-  const ltcg0 = (single ? LTCG_BRACKETS_SINGLE : LTCG_BRACKETS_MFJ)[0][0];
+  const ltcg0 = (single ? law().ltcgBracketsSingle : law().ltcgBracketsMFJ)[0][0];
   if (r.ltcg > 0) out.push({ label: '0% LTCG top', metric: allTaxable, target: ltcg0 * f - KINK_MARGIN });
   if (r.ageA >= 63) {
-    for (const t of (single ? IRMAA_TIERS_SINGLE : IRMAA_TIERS_MFJ).slice(0, 3)) {
+    for (const t of (single ? law().irmaaTiersSingle : law().irmaaTiersMFJ).slice(0, 3)) {
       out.push({ label: `IRMAA tier $${Math.round(t.magiTop / 1000)}K`, metric: (x) => x.magi, target: t.magiTop * f - 100 });
     }
   }

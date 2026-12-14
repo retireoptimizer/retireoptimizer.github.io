@@ -1,7 +1,7 @@
 // Pure post-hoc IRMAA and ACA headroom notes over already-built rows; zero engine coupling.
 import type { ProjectionRow } from '../projection';
 import type { YearDecision } from './yearDecisions';
-import { IRMAA_TIERS_MFJ, IRMAA_TIERS_SINGLE } from '../taxConstants';
+import { law } from '../law';
 import { federalPovertyLevel } from '../aca';
 import { fmtUSD } from '../../lib/format';
 
@@ -26,7 +26,7 @@ export function irmaaHeadroomNote(rows: ProjectionRow[], i: number, opts?: { rea
 
   // The engine bills on the income year's filing status (filingStatusHistory[i-2]).
   const futureIF  = futureRow?.inflationFactor ?? row.inflationFactor;
-  const tiers     = row.filingStatus === 'MFJ' ? IRMAA_TIERS_MFJ : IRMAA_TIERS_SINGLE;
+  const tiers     = row.filingStatus === 'MFJ' ? law().irmaaTiersMFJ : law().irmaaTiersSingle;
 
   // Find which tier surchargeMAGI lands in (same scan as irmaaMonthlySurcharge).
   let tierIdx = tiers.length - 1;

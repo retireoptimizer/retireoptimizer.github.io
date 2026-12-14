@@ -5,7 +5,7 @@ import type { Plan } from '../../schemas/plan';
 import * as G from '../__golden/plans';
 import { pinDate, unpinDate } from '../__regression__/snapshotUtil';
 import { bracketFillYears, bracketTopFor, capViolations, type CapCheck } from './conversionCap';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../taxConstants';
+import { law } from '../law';
 
 /** Bracket-fill conversion cap (docs/conversion-cap/design.md). C0 recorded the breaches (design §5)
  *  as `.fails` cases; C1 (in-loop sizing) and C2 (survivor mapping, §6.3) flipped them to `it`. */
@@ -164,14 +164,14 @@ describe('effectiveBracketCeiling maps a stored ceiling by bracket index (design
     expect(effectiveBracketCeiling(123_456, 'Single', 'Single')).toBe(123_456);
   });
   it('MFJ tops map to the Single top of the same bracket, and back', () => {
-    FED_BRACKETS_MFJ.forEach(([top], k) => {
+    law().fedBracketsMFJ.forEach(([top], k) => {
       if (!Number.isFinite(top)) return;
-      expect(effectiveBracketCeiling(top, 'Single', 'MFJ')).toBe(FED_BRACKETS_SINGLE[k][0]);
-      expect(effectiveBracketCeiling(FED_BRACKETS_SINGLE[k][0], 'MFJ', 'Single')).toBe(top);
+      expect(effectiveBracketCeiling(top, 'Single', 'MFJ')).toBe(law().fedBracketsSingle[k][0]);
+      expect(effectiveBracketCeiling(law().fedBracketsSingle[k][0], 'MFJ', 'Single')).toBe(top);
     });
   });
   it('a value inside a bracket maps through the bracket that contains it', () => {
-    expect(effectiveBracketCeiling(150_000, 'Single', 'MFJ')).toBe(FED_BRACKETS_SINGLE[2][0]);
+    expect(effectiveBracketCeiling(150_000, 'Single', 'MFJ')).toBe(law().fedBracketsSingle[2][0]);
   });
 });
 

@@ -2,7 +2,7 @@ import { usePlanStore, type StrategySlot } from '../../store/usePlanStore';
 import { optimizerView, enginePlan } from '../../engine/strategy/savedPlan';
 import { NumberInput } from '../inputs/NumberInput';
 import { fmtUSD } from '../../lib/format';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../../engine/taxConstants';
+import { law } from '../../engine/law';
 import { firstRetirementAgeA, householdPlanThroughAgeA } from '../../engine/streamWindow';
 import { preRetirementConversionAges } from '../../engine/planWarnings';
 import { calendarYearAge } from '../../lib/ageUtils';
@@ -26,7 +26,7 @@ export default function ConversionDetail({ slot }: Props) {
   const conv = saved.strategy[slot].conversion;
   const updateConv = (patch: Parameters<typeof setConversion>[1]) => setConversion(slot, patch);
 
-  const brackets = plan.personB ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  const brackets = plan.personB ? law().fedBracketsMFJ : law().fedBracketsSingle;
   const convBracketOptions = brackets.slice(0, 5)
     .filter(([top]) => slot === 'optimizer' || plan.withdrawalStrategy !== 'bracketfill' || top <= plan.withdrawalBracketCeiling)
     .map(([top, rate]) => ({

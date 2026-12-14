@@ -6,7 +6,7 @@ import { REC_GOALS } from '../../recommender';
 import { applyResultToPlan } from '../../applyOptimizerResult';
 import { shiftRetirementAge } from '../../retirementAgeShift';
 import { calendarYearAge } from '../../../lib/ageUtils';
-import { FED_BRACKETS_MFJ } from '../../taxConstants';
+import { law } from '../../law';
 import { mulberry32 } from '../../returnModels';
 import { earlyLockAge } from '../../earlyWithdrawal';
 import type { OptimizeResult } from '../../optimizer';
@@ -109,7 +109,7 @@ export function floorScore(plan: Plan, ownsConv: boolean, lockAge = -Infinity): 
     const presets: Array<[Plan['withdrawalStrategy'], number]> = [
       ['taxfirst', plan.withdrawalBracketCeiling], ['rothfirst', plan.withdrawalBracketCeiling],
       ['tradfirst', plan.withdrawalBracketCeiling], ['proportional', plan.withdrawalBracketCeiling],
-      ['bracketfill', FED_BRACKETS_MFJ[1][0]], ['bracketfill', FED_BRACKETS_MFJ[2][0]],
+      ['bracketfill', law().fedBracketsMFJ[1][0]], ['bracketfill', law().fedBracketsMFJ[2][0]],
     ];
     for (const [withdrawalStrategy, withdrawalBracketCeiling] of presets) {
       const p = runProjection({ ...plan, withdrawalStrategy, withdrawalBracketCeiling, customPolicy: undefined, conversion });

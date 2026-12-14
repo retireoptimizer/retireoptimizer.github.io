@@ -4,7 +4,7 @@ import { samplePlan as defaultPlan } from '../schemas/plan';
 import type { Plan } from '../schemas/plan';
 import type { BlendPolicy } from './blendPolicy';
 import { assertProjectionInvariants, assertDeterministic } from './__invariants__/assertions';
-import { IRA_CONTRIB_LIMIT, IRA_CATCHUP } from './taxConstants';
+import { law } from './law';
 import { pinDate, unpinDate } from './__regression__/snapshotUtil';
 
 // Projections start in the current calendar year; pin it so the fixtures' ages hold after New Year.
@@ -694,7 +694,7 @@ describe('spousal IRA contribution (IRC §219(c))', () => {
 
   it('caps the contribution at the age-indexed IRA limit', () => {
     const plan = spousalPlan(50_000); // user asks for far more than §219(b) allows
-    expect(atAge(plan, 56).contribB).toBeCloseTo(IRA_CONTRIB_LIMIT + IRA_CATCHUP, 2);
+    expect(atAge(plan, 56).contribB).toBeCloseTo(law().iraContribLimit + law().iraCatchup, 2);
   });
 
   it('bypasses contribSplit and lands wholly in the elected IRA type', () => {

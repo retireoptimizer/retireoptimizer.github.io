@@ -1,11 +1,13 @@
 import { z } from 'zod';
-import { FED_BRACKETS_MFJ } from '../engine/taxConstants';
 import {
   PlanSchema, AssumptionsSchema, ConversionParamsSchema, BlendWindowSchema, ResultSettingsSchema,
   WithdrawalStrategySchema,
 } from './plan';
 
-const BRACKET_12_TOP_MFJ = FED_BRACKETS_MFJ[1][0];
+/** Default bracket ceiling: the 2026 MFJ top of 12%. A bracket ID, not a dollar promise: the engine maps
+ *  it to the same bracket in the session's law year (2027 law-year plan, D4). A literal, so schema
+ *  parsing never depends on the date. */
+const BRACKET_12_TOP_MFJ = 100_800;
 
 /**
  * The plan as the app stores it: the household facts plus one `strategy` block. The engine works

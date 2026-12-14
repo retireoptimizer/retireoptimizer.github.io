@@ -1,4 +1,4 @@
-import { SS_FACTORS_FRA67 } from './taxConstants';
+import { SS_FACTORS_FRA67 } from './law/statutory';
 
 /** Full retirement age (FRA) by birth year (SSA table, simplified). */
 export function fullRetirementAge(birthYear: number): number {

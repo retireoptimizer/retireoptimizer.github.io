@@ -4,7 +4,7 @@ import { runProjection } from '../projection';
 import { rmdStartAgeForDob } from '../rmd';
 import { qcdLimit } from '../qcd';
 import { EARLY_WD_PENALTY_RATE, past59Half } from '../earlyWithdrawal';
-import { OBBBA_NONITEMIZER_CHARITY } from '../taxConstants';
+import { OBBBA_NONITEMIZER_CHARITY } from '../law/statutory';
 import { taxAdjustedRates } from '../taxAdjusted';
 
 /**

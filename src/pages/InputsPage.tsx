@@ -21,7 +21,8 @@ import { ageChipLabel, exactAgeFromDob, calendarYearAge } from '../lib/ageUtils'
 import { useIsMobile } from '../hooks/useIsMobile';
 import { INCOME_TEMPLATES, EXPENSE_TEMPLATES } from '../engine/streamTemplates';
 import { USER_GOALS, type UserGoal } from '../engine/recommender';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, IRA_CONTRIB_LIMIT, IRA_CATCHUP, IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS } from '../engine/taxConstants';
+import { law } from '../engine/law';
+import { IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS } from '../engine/law/statutory';
 import StrategyCustomizeSheet from '../components/strategy/StrategyCustomizeSheet';
 import { HsaBlock, HsaPolicyRow } from '../components/inputs/HsaBlock';
 import { TipsLadderCard } from '../components/inputs/TipsLadderCard';
@@ -268,7 +269,7 @@ export default function InputsPage() {
   const A = plan.personA;
   const B = plan.personB;
   const asm = plan.assumptions;
-  const brackets = B ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  const brackets = B ? law().fedBracketsMFJ : law().fedBracketsSingle;
   const convBracketOptions = brackets.slice(0, 5).map(([top, rate]: readonly [number, number]) => ({
     value: top, label: `${Math.round(rate * 100)}% ($${top.toLocaleString()})`,
   }));
@@ -1142,7 +1143,7 @@ function PortfolioPersonSection({ name, data, onChange, isRetired = false, infla
   const splitPct = Math.round((split.taxable + split.traditional + split.roth) * 100);
   // Cap shown in today's dollars, keyed off age at the start of the window. The engine indexes
   // both the base limit and the catch-up to CPI year by year.
-  const spousalCap = IRA_CONTRIB_LIMIT + ((spousal?.fromAge ?? 0) >= IRA_CATCHUP_AGE ? IRA_CATCHUP : 0);
+  const spousalCap = law().iraContribLimit + ((spousal?.fromAge ?? 0) >= IRA_CATCHUP_AGE ? law().iraCatchup : 0);
 
   type BucketKey = 'taxable' | 'traditional' | 'roth';
   const [pctDraft, setPctDraft] = useState<Record<BucketKey, string>>({

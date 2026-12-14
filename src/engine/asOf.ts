@@ -10,9 +10,19 @@ export const AS_OF_MAX = 2100;
 
 let override: number | undefined;
 
-/** The real calendar year, ignoring the session's year. Only the rollover watcher needs it. */
+/** Local-time bounds of the cached calendar year: `law()` runs ~1,100 times per projection, and
+ *  `new Date().getFullYear()` costs ~4× a `Date.now()` comparison. Faked clocks still apply. */
+let cachedYear = 0, yearStart = Infinity, yearEnd = -Infinity;
+
+/** The calendar year by the clock, ignoring the session's year (the rollover watcher; Node/tests). */
 export function calendarYearNow(): number {
-  return new Date().getFullYear();
+  const now = Date.now();
+  if (now < yearStart || now >= yearEnd) {
+    cachedYear = new Date(now).getFullYear();
+    yearStart = new Date(cachedYear, 0, 1).getTime();
+    yearEnd = new Date(cachedYear + 1, 0, 1).getTime();
+  }
+  return cachedYear;
 }
 
 export function asOfYear(): number {

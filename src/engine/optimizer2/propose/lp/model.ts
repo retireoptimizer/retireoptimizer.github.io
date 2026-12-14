@@ -10,11 +10,8 @@
  *  Non-convex pieces use binaries only where the minimizer would otherwise fill out of order, and
  *  only in years the year's income bound can reach. Nominal dollars throughout; the objective is
  *  the engine's `endTaxAdjustedReal`. */
-import {
-  FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, LTCG_BRACKETS_MFJ, LTCG_BRACKETS_SINGLE,
-  IRMAA_TIERS_MFJ, IRMAA_TIERS_SINGLE, NIIT_RATE, NIIT_THRESHOLD_MFJ, NIIT_THRESHOLD_SINGLE,
-  SENIOR_BONUS_PHASEOUT_START_MFJ, SENIOR_BONUS_PHASEOUT_START_SINGLE, ACA_PCT_BANDS,
-} from '../../../taxConstants';
+import { law } from '../../../law';
+import { NIIT_RATE, NIIT_THRESHOLD_MFJ, NIIT_THRESHOLD_SINGLE, SENIOR_BONUS_PHASEOUT_START_MFJ, SENIOR_BONUS_PHASEOUT_START_SINGLE } from '../../../law/statutory';
 import { taxableSocialSecurity } from '../../../tax';
 import { STATE_PROFILES } from '../../../stateTax';
 import { ACA_MAGI_FLOOR } from '../../../aca';
@@ -145,9 +142,9 @@ const ACA_FREE_MARGIN = 250;
  *  underestimate between them s·h²/(4F): about $4 a year at h = w/4. */
 const ACA_TANGENTS = 5;
 
-export const fedBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE);
-const ltcgBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? LTCG_BRACKETS_MFJ : LTCG_BRACKETS_SINGLE);
-const irmaaTiers = (fs: YearConstants['fs']) => (fs === 'MFJ' ? IRMAA_TIERS_MFJ : IRMAA_TIERS_SINGLE);
+export const fedBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? law().fedBracketsMFJ : law().fedBracketsSingle);
+const ltcgBrackets = (fs: YearConstants['fs']) => (fs === 'MFJ' ? law().ltcgBracketsMFJ : law().ltcgBracketsSingle);
+const irmaaTiers = (fs: YearConstants['fs']) => (fs === 'MFJ' ? law().irmaaTiersMFJ : law().irmaaTiersSingle);
 
 /** Per-year linear coefficients on the start-of-year taxable balance T_t. */
 export function taxableCoefs(c: PlanConstants, y: YearConstants) {
@@ -614,7 +611,7 @@ export function acaRegimes(P: number, F: number): AcaRegime[] {
     { lo: ACA_MAGI_FLOOR, lowerOwns: false, v: P },
     { lo: F, lowerOwns: false, v: 0 },
   ];
-  for (const [rL, rH, pL, pH] of ACA_PCT_BANDS) {
+  for (const [rL, rH, pL, pH] of law().acaPctBands) {
     if (rL < 1.33) continue; // the Medicaid range returns before the band lookup (aca.ts:56)
     const quad = { pL, s: (pH - pL) / (rH - rL), rL, F };
     const g: AcaRegime = { lo: rL * F, lowerOwns: false, quad };

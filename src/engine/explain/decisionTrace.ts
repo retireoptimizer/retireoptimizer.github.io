@@ -7,7 +7,7 @@ import type { UserGoal } from '../recommender';
 import { runProjection, depletionAge as calcDepletionAge } from '../projection';
 import { compareWithWithoutConversion, hasComparableConversionBaseline } from '../comparison';
 import { REC_GOALS } from '../recommender';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../taxConstants';
+import { law } from '../law';
 import { hsaTaxableBalance } from '../taxAdjusted';
 import { resolveStrategy } from '../strategy/resultSettings';
 import { householdPlanThroughAgeA } from '../streamWindow';
@@ -128,7 +128,7 @@ const PRESETS = ['taxfirst', 'rothfirst', 'tradfirst', 'proportional', 'bracketf
  *  the plan's filing status as the UI's ceiling pickers choose it: the engine applies a stored
  *  ceiling as-is (`effectiveBracketCeiling`), so a single filer's "12% top" is $50,400, not $100,800 (F10). */
 function bracketTops(plan: Plan): { ceil12: number; ceil22: number; ceil24: number } {
-  const b = plan.personB ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  const b = plan.personB ? law().fedBracketsMFJ : law().fedBracketsSingle;
   return { ceil12: b[1][0], ceil22: b[2][0], ceil24: b[3][0] };
 }
 

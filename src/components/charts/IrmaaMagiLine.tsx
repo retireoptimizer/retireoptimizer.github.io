@@ -2,7 +2,7 @@ import { Line } from 'react-chartjs-2';
 import type { ChartOptions, ChartData } from 'chart.js';
 import { palette, fmtCompact, fmtFull, indexInteraction } from './setup';
 import { useAgeAxis } from './useAgeAxis';
-import { IRMAA_TIERS_MFJ, IRMAA_TIERS_SINGLE } from '../../engine/taxConstants';
+import { law } from '../../engine/law';
 import type { ProjectionResult } from '../../engine/projection';
 
 interface Props {
@@ -33,7 +33,7 @@ export default function IrmaaMagiLine({ proj, height = 280, real = true }: Props
   const tierDatasets = [0, 1, 2, 3].map((i) => ({
     label: `IRMAA Tier ${i + 1}`,
     data: rows.map((r, k) => {
-      const tiers = r.filingStatus === 'MFJ' ? IRMAA_TIERS_MFJ : IRMAA_TIERS_SINGLE;
+      const tiers = r.filingStatus === 'MFJ' ? law().irmaaTiersMFJ : law().irmaaTiersSingle;
       return scale(tiers[i].magiTop * premiumYearFactor(k), r.inflationFactor);
     }),
     borderColor: TIER_COLORS[i],
