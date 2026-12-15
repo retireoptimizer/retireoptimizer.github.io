@@ -7,6 +7,7 @@ import { applyResultToPlan } from '../applyOptimizerResult';
 import { firstRetirementAgeA } from '../streamWindow';
 import { optimizerKey } from './optimizerInput';
 import { liveSettings } from './resultSettings';
+import { asOfYear } from '../asOf';
 
 /**
  * Bridges the stored plan (facts + strategy slots) and the flat engine `Plan`.
@@ -14,16 +15,21 @@ import { liveSettings } from './resultSettings';
  *  - optimizerView: what the optimizer reads (facts + optimizer slot only, never the manual slot).
  */
 
-type Facts = Omit<SavedPlan, 'strategy'>;
+type Facts = Omit<SavedPlan, 'strategy' | 'balancesAsOfYear'>;
+
+/** Year of results and balances saved before v41: every one was made in 2026 (2027 law-year plan,
+ *  D5/D6). Pinned tests, scorecard results and fixtures carry no year and run in 2026, so they stay fresh. */
+export const LEGACY_RESULT_YEAR = 2026;
 
 const toSettings = ({ optimize: _o, ...rest }: ConversionParams): ConversionSettings => {
   void _o;
   return rest;
 };
 
+/** The household facts. `balancesAsOfYear` is display-only, so the engine plan never carries it. */
 function factsOf(saved: SavedPlan): Facts {
-  const { strategy: _s, ...facts } = saved;
-  void _s;
+  const { strategy: _s, balancesAsOfYear: _b, ...facts } = saved;
+  void [_s, _b];
   return facts;
 }
 
@@ -95,9 +101,40 @@ export type ResultStatus = 'none' | 'fresh' | 'stale';
 export function resultStatus(saved: SavedPlan): ResultStatus {
   const r = saved.strategy.result;
   if (!r) return 'none';
-  if (r.inputKey !== savedOptimizerKey(saved)) return 'stale';
-  if (preCapBracketFill(r)) return 'stale';
-  return r.goal === saved.strategy.optimizer.goal ? 'fresh' : 'stale';
+  return staleReason(saved) ? 'stale' : 'fresh';
+}
+
+/** Why the stored result is out of date, for the banner copy. Undefined when it is current (or absent).
+ *  'year': made under another law year and start year (2027 law-year plan, D5), checked first because
+ *  it holds whatever else changed. 'inputs': facts or optimizer settings changed, or a pre-cap
+ *  bracket-fill result. 'goal': only the selected goal changed. 'inputs-goal': both. */
+export type StaleReason = 'year' | 'inputs' | 'goal' | 'inputs-goal';
+export function staleReason(saved: SavedPlan): StaleReason | undefined {
+  const r = saved.strategy.result;
+  if (!r) return undefined;
+  if (resultYear(r) !== asOfYear()) return 'year';
+  const inputs = r.inputKey !== savedOptimizerKey(saved) || preCapBracketFill(r);
+  const goal = r.goal !== saved.strategy.optimizer.goal;
+  return inputs && goal ? 'inputs-goal' : inputs ? 'inputs' : goal ? 'goal' : undefined;
+}
+
+/** Law year a stored result was made under. */
+export function resultYear(r: OptimizerResult): number {
+  return r.asOfYear ?? LEGACY_RESULT_YEAR;
+}
+
+/** Year whose Jan 1 the stored balances describe (D6). */
+export function balancesYear(saved: SavedPlan): number {
+  return saved.balancesAsOfYear ?? LEGACY_RESULT_YEAR;
+}
+
+/** The plan with its balances marked as of this session's Jan 1. The legacy year is written as absent
+ *  (UI writes defaults as absent), so a 2026 edit leaves the stored plan as it was. */
+export function stampBalances(saved: SavedPlan): SavedPlan {
+  const { balancesAsOfYear: _b, ...rest } = saved;
+  void _b;
+  const y = asOfYear();
+  return y === LEGACY_RESULT_YEAR ? rest : { ...rest, balancesAsOfYear: y };
 }
 
 /** A result saved before the bracket-fill cap (docs/conversion-cap/design.md D2, §8.1) whose projection
@@ -147,6 +184,7 @@ export function applyResult(saved: SavedPlan, result: OptimizeResult): SavedPlan
   const optimizer = { ...s.optimizer, goal: result.goal };
   const next: SavedPlan = {
     ...factsFromFlat(flat),
+    ...(saved.balancesAsOfYear != null ? { balancesAsOfYear: saved.balancesAsOfYear } : {}),
     strategy: {
       ...s,
       active: 'optimizer',
@@ -160,6 +198,7 @@ export function applyResult(saved: SavedPlan, result: OptimizeResult): SavedPlan
         conversionBaseline: flat.conversionBaselinePolicy ? { windows: flat.conversionBaselinePolicy.windows } : undefined,
         solvedSpendingMultiplier: flat.solvedSpendingMultiplier,
         capSized: true,
+        asOfYear: asOfYear(),
       },
     },
   };

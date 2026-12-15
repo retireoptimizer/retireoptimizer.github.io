@@ -106,6 +106,7 @@ export const SAVED_FIELD_REGISTRY: Record<keyof SavedPlan, RegistryEntry> = {
     },
     result: 'output',
   },
+  balancesAsOfYear: 'display',
 };
 
 /** classifyPath for the stored plan. */

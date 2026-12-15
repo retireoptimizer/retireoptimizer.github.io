@@ -73,6 +73,9 @@ export const OptimizerResultSchema = z.object({
   /** Made by an engine that sizes bracket-fill conversions inside the gross-up loop (v40,
    *  docs/conversion-cap/design.md C1). Absent on older results; `resultStatus` reads it (D2). */
   capSized: z.literal(true).optional(),
+  /** Law year and start year of the session that made the result (2027 law-year plan, D5). Absent on
+   *  results saved before v41, which were all made in 2026 (LEGACY_RESULT_YEAR). `resultStatus` reads it. */
+  asOfYear: z.number().int().optional(),
 });
 export type OptimizerResult = z.infer<typeof OptimizerResultSchema>;
 
@@ -92,5 +95,8 @@ export const SavedPlanSchema = PlanSchema.pick({
 }).extend({
   assumptions: FactsAssumptionsSchema,
   strategy: StrategySchema,
+  /** Year whose Jan 1 the portfolio balances describe (2027 law-year plan, D6). Absent = 2026. Display
+   *  only: no engine code reads it and it never enters the optimizer key. */
+  balancesAsOfYear: z.number().int().optional(),
 });
 export type SavedPlan = z.infer<typeof SavedPlanSchema>;

@@ -14,6 +14,7 @@ import { richPlan, MANUAL_WINDOW, OPT_WINDOW } from '../__testutil__/strategyPla
 import { sampleSaved, optimizedSaved, staleSaved, fakeResult } from '../__testutil__/savedPlans';
 import { law } from '../law';
 import { planF_allTradCouple } from '../__golden/plans';
+import { legacySession } from '../__testutil__/legacySession';
 
 const end = (p: SavedPlan) => runProjection(enginePlan(p)).endTotalReal;
 const withManual = (p: SavedPlan, patch: Partial<SavedPlan['strategy']['manual']>): SavedPlan =>
@@ -135,6 +136,7 @@ describe('Phase 2 slots: optimizer settings and the result', () => {
 });
 
 describe('v35 fromFlat keeps every projection and status', () => {
+  legacySession();
   const flats: Array<[string, Plan]> = [
     ['no result', samplePlan()],
     ['rich optimized (user-owned conversions)', PlanSchema.parse(richPlan())],

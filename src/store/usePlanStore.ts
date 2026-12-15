@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Plan, Person, Assumptions, PersonPortfolio, Portfolio, IncomeStream, ExpenseStream, LumpSumEvent, Goal } from '../schemas/plan';
 import type { SavedPlan, ManualStrategy, OptimizerStrategy, ConversionSettings, Strategy } from '../schemas/savedPlan';
-import { defaultSavedPlan, enginePlan } from '../engine/strategy/savedPlan';
+import { defaultSavedPlan, enginePlan, stampBalances } from '../engine/strategy/savedPlan';
 import { runProjection, type ProjectionResult } from '../engine/projection';
 import { attributeConversionNotes, tidyYearNotes, type YearDecision } from '../engine/explain/yearDecisions';
 import { attributeYears } from '../engine/explain/attribution';
@@ -28,6 +28,11 @@ function clearSolvedSpending(plan: SavedPlan): SavedPlan {
   return { ...plan, strategy: { ...plan.strategy, result: { ...r, solvedSpendingMultiplier: undefined } } };
 }
 
+/** Portfolio fields that are Jan 1 balances (D6): editing one marks the balances as of this session's year. */
+const BALANCE_FIELDS: ReadonlyArray<keyof PersonPortfolio> = ['taxable', 'taxableBasis', 'traditional', 'roth', 'rothBasis', 'hsa', 'hsaReceipts'];
+const touchesBalances = (patch: Partial<PersonPortfolio>) => BALANCE_FIELDS.some((k) => k in patch);
+const stampIf = (plan: SavedPlan, patch: Partial<PersonPortfolio>) => (touchesBalances(patch) ? stampBalances(plan) : plan);
+
 const withStrategy = (plan: SavedPlan, patch: Partial<Strategy>): SavedPlan => ({ ...plan, strategy: { ...plan.strategy, ...patch } });
 
 interface PlanState {
@@ -46,6 +51,8 @@ interface PlanState {
   setAssumptions: (patch: Partial<FactsAssumptions>) => void;
   setPersonAPortfolio: (patch: Partial<PersonPortfolio>) => void;
   setPersonBPortfolio: (patch: Partial<PersonPortfolio>) => void;
+  /** "Balances are current": marks the stored balances as of this session's Jan 1 (D6). */
+  markBalancesCurrent: () => void;
   /** Household HSA payment policy; undefined removes it (absent means age 65). */
   setHsaPolicy: (policy: Portfolio['hsaPolicy']) => void;
   /** TIPS ladder; undefined (or no rungs) removes it, so a plan without one keeps its saved shape. */
@@ -114,11 +121,12 @@ export const usePlanStore = create<PlanState>()(
       }),
       setAssumptions: (patch) => set((s) => ({ plan: { ...s.plan, assumptions: { ...s.plan.assumptions, ...patch } } })),
       setPersonAPortfolio: (patch) => set((s) => ({
-        plan: { ...s.plan, portfolio: { ...s.plan.portfolio, personA: { ...s.plan.portfolio.personA, ...patch } } },
+        plan: stampIf({ ...s.plan, portfolio: { ...s.plan.portfolio, personA: { ...s.plan.portfolio.personA, ...patch } } }, patch),
       })),
       setPersonBPortfolio: (patch) => set((s) => ({
-        plan: { ...s.plan, portfolio: { ...s.plan.portfolio, personB: s.plan.portfolio.personB ? { ...s.plan.portfolio.personB, ...patch } : undefined } },
+        plan: stampIf({ ...s.plan, portfolio: { ...s.plan.portfolio, personB: s.plan.portfolio.personB ? { ...s.plan.portfolio.personB, ...patch } : undefined } }, patch),
       })),
+      markBalancesCurrent: () => set((s) => ({ plan: stampBalances(s.plan) })),
       setHsaPolicy: (policy) => set((s) => {
         const { hsaPolicy: _drop, ...rest } = s.plan.portfolio;
         void _drop;

@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { usePlanStore } from '../store/usePlanStore';
 import { useOptimizerStore } from '../store/useOptimizerStore';
 import { runOptimizer, applyRule } from '../store/strategyActions';
-import { planStatus, savedOptimizerKey } from '../engine/strategy/savedPlan';
+import { planStatus, resultYear, staleReason } from '../engine/strategy/savedPlan';
+import { asOfYear } from '../engine/asOf';
 import { GOAL_LABELS } from '../engine/goalLabels';
 import OptimizingLabel from './OptimizingLabel';
 
 /**
  * Non-blocking notice for result pages when the plan's facts, "Optimize for me" settings, or
- * selected goal changed after the optimizer ran. The page keeps rendering the current facts
- * under the earlier strategy.
+ * selected goal changed after the optimizer ran, or the result was made under an earlier tax year
+ * (2027 law-year plan, D5). The page keeps rendering the current facts under the earlier strategy.
  */
 export default function StalePlanBanner() {
   const plan = usePlanStore((s) => s.plan);
@@ -21,8 +22,7 @@ export default function StalePlanBanner() {
   const result = plan.strategy.result!;
   // Re-optimize runs the selected goal, like StrategyChooser; the old result's goal is only for the copy.
   const goal = plan.strategy.optimizer.goal;
-  const goalChanged = result.goal !== goal;
-  const inputsChanged = result.inputKey !== savedOptimizerKey(plan);
+  const reason = staleReason(plan);
   const oldLabel = GOAL_LABELS[result.goal] ?? result.goal;
   const newLabel = GOAL_LABELS[goal] ?? goal;
 
@@ -47,13 +47,19 @@ export default function StalePlanBanner() {
     }}>
       <span style={{ fontSize: 16 }}>⚠</span>
       <div style={{ flex: 1, minWidth: 240, fontSize: 13, lineHeight: 1.5 }}>
-        {goalChanged && inputsChanged ? (
+        {reason === 'year' ? (
+          <>
+            <strong>Optimized for {resultYear(result)}.</strong>{' '}
+            The results below still use the strategy picked under {resultYear(result)} tax law and ages.
+            Re-optimize for {asOfYear()} tax law and ages.
+          </>
+        ) : reason === 'inputs-goal' ? (
           <>
             <strong>Your plan and goal changed after the optimizer ran.</strong>{' '}
             The results below still use the strategy picked earlier for {oldLabel}.
             Re-optimize to pick one for {newLabel} and your plan as it is now.
           </>
-        ) : goalChanged ? (
+        ) : reason === 'goal' ? (
           <>
             <strong>Your goal changed after the optimizer ran.</strong>{' '}
             The results below still use the strategy picked for {oldLabel}.

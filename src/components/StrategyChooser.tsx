@@ -5,7 +5,8 @@ import { useOptimizerStore } from '../store/useOptimizerStore';
 import { STRATEGIES } from '../engine/strategyPresets';
 import { USER_GOALS, type UserGoal } from '../engine/recommender';
 import { runOptimizer, discardPending } from '../store/strategyActions';
-import { resultStatus, canReOptimize, enginePlan } from '../engine/strategy/savedPlan';
+import { resultStatus, canReOptimize, enginePlan, resultYear, staleReason } from '../engine/strategy/savedPlan';
+import { asOfYear } from '../engine/asOf';
 import { earlyRuleApplies } from '../engine/earlyWithdrawalWarnings';
 import StrategyCustomizeSheet from './strategy/StrategyCustomizeSheet';
 import ConversionPills from './strategy/ConversionPills';
@@ -208,7 +209,11 @@ export default function StrategyChooser() {
                 </button>
                 {optimizing && <OptimizerStep message={step} />}
                 {stale && (
-                  <div style={{ fontSize: 11, color: 'var(--warning)', fontWeight: 600 }}>Your plan changed. Re-optimize to update the strategy.</div>
+                  <div style={{ fontSize: 11, color: 'var(--warning)', fontWeight: 600 }}>
+                    {staleReason(effectivePlan) === 'year'
+                      ? `Optimized for ${resultYear(result!)}. Re-optimize for ${asOfYear()} tax law and ages.`
+                      : 'Your plan changed. Re-optimize to update the strategy.'}
+                  </div>
                 )}
                 {switchEngine && (
                   <div data-testid="engine-switch" style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'monospace' }}>

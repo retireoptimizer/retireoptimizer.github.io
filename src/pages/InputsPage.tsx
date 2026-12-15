@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { runOptimizer } from '../store/strategyActions';
 import ConversionPills from '../components/strategy/ConversionPills';
 import { useNavigate } from 'react-router-dom';
+import BalancesNotice from '../components/BalancesNotice';
 import { usePlanStore, useEnginePlan } from '../store/usePlanStore';
 import { householdTotals, resolveGrowthRate } from '../schemas/plan';
 import type { IncomeStream, ExpenseStream, LumpSumEvent, PersonPortfolio, GrowthRate, EndRule } from '../schemas/plan';
@@ -805,6 +806,7 @@ export default function InputsPage() {
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Total: {fmtM(total)}</span>
           </div>
           <div className="panel-body">
+            <BalancesNotice />
             {/* Returns + Inflation on one row */}
             <div style={{ display: 'flex', gap: 0, marginBottom: 20, flexDirection: isMobile ? 'column' : 'row' }}>
               <div style={{ flex: 3 }}>

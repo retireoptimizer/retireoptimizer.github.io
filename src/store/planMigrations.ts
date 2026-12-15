@@ -507,5 +507,9 @@ export function migrateStoredPlan(plan: Record<string, unknown>, fromVersion: nu
   // v40 (bracket-fill conversion cap): no migration either. strategy.result.capSized is optional and only
   // new results carry it; a v39 result whose projection the cap changes reads out of date through
   // resultStatus, not through its key (see planMigrationV40.test.ts).
+  // v41 (2027 law-year rollover, D5/D6): no migration either. strategy.result.asOfYear and
+  // balancesAsOfYear are optional and outside the key ('output' / 'display'); absent reads as 2026
+  // (LEGACY_RESULT_YEAR), so a v40 plan loads unchanged with the same key and is fresh while the
+  // session year is 2026 (see planMigrationV41.test.ts).
   return plan;
 }

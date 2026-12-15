@@ -43,8 +43,8 @@ function preCap(saved: SavedPlan): SavedPlan {
 const MODE_SIZED: BlendWindow = { ...OPT_WINDOW, convAmt: undefined };
 
 describe('v39 → v40', () => {
-  it('is store version 40', () => {
-    expect(PLAN_STORE_VERSION).toBe(40);
+  it('is store version 40 or later', () => {
+    expect(PLAN_STORE_VERSION).toBeGreaterThanOrEqual(40);
   });
 
   for (const b of baselines) {
