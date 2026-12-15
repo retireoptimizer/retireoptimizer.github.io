@@ -27,7 +27,7 @@ import type { BlendPolicy } from './blendPolicy';
 import { findWindow } from './blendPolicy';
 import { annualIRMAACost } from './irmaa';
 import { annualNIIT } from './niit';
-import { stateTax, STATE_PROFILES, HSA_NONCONFORMING_STATES } from './stateTax';
+import { stateTax, stateProfile, HSA_NONCONFORMING_STATES } from './stateTax';
 import { acaNetPremium } from './aca';
 import { buildYearDecisions, convCapExceededNote, convTrimmedNote, type YearDecision } from './explain/yearDecisions';
 import { irmaaHeadroomNote, acaCliffNote } from './explain/headroom';
@@ -1498,8 +1498,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // Advance the running inflation factor for the next year.
     runningInflationFactor *= (1 + (opts?.inflationOverrides?.[i] ?? plan.assumptions.inflation));
 
-    const stateProfile = STATE_PROFILES[plan.state];
-    const flatStateRate = plan.state === 'CUSTOM' ? (plan.customStateTaxRate ?? 0) : (stateProfile?.effectiveRate ?? 0);
+    const flatStateRate = plan.state === 'CUSTOM' ? (plan.customStateTaxRate ?? 0) : (stateProfile(plan.state)?.effectiveRate ?? 0);
     const stateMarginalRate = stateAmt > 0 ? flatStateRate : 0;
 
     rows.push({

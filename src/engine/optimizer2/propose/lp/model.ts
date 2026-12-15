@@ -13,7 +13,7 @@
 import { law } from '../../../law';
 import { NIIT_RATE, NIIT_THRESHOLD_MFJ, NIIT_THRESHOLD_SINGLE, SENIOR_BONUS_PHASEOUT_START_MFJ, SENIOR_BONUS_PHASEOUT_START_SINGLE } from '../../../law/statutory';
 import { taxableSocialSecurity } from '../../../tax';
-import { STATE_PROFILES } from '../../../stateTax';
+import { stateProfile } from '../../../stateTax';
 import { ACA_MAGI_FLOOR } from '../../../aca';
 import { LpBuilder, type Terms } from './lpText';
 import type { FrozenKind, PlanConstants, YearConstants } from './constants';
@@ -166,7 +166,7 @@ export function taxableCoefs(c: PlanConstants, y: YearConstants) {
 export type StateMode = { kind: 'zero' } | { kind: 'flat'; rate: number } | { kind: 'brackets' };
 
 export function stateMode(c: PlanConstants): StateMode {
-  const p = STATE_PROFILES[c.state];
+  const p = stateProfile(c.state);
   if (!p) return { kind: 'zero' };
   if (p.brackets) return { kind: 'brackets' };
   const rate = c.state === 'CUSTOM' ? c.customStateRate : p.effectiveRate;
@@ -747,7 +747,7 @@ function addStateTax(
   k: ReturnType<typeof taxableCoefs>, preTaxOut: Terms, gainTerms: Terms,
 ): void {
   if (sm.kind === 'zero') { lp.fix(V.st(t), 0); return; }
-  const p = STATE_PROFILES[c.state];
+  const p = stateProfile(c.state)!;
   // nonExemptOrdinary (P:1007): streams + exempt interest × state share + ordinary dividends + gains.
   const income: Array<readonly [number, string]> = [[k.exemptInt * c.exemptStatePct + k.ordDiv, V.T(t)], ...gainTerms];
   let constIncome = y.otherNonExempt;
@@ -771,7 +771,7 @@ function addStateTax(
     return;
   }
   // Bracketed: Σ s_k ≥ gross − deductions, s_k ∈ [0, width_k·IF], st = Σ rate_k s_k (rates rise).
-  const br = p.brackets!;
+  const br = (y.numPersons >= 2 ? p.brackets : p.bracketsSingle)!;
   const segs = br.map(([top], b) => {
     const prev = b === 0 ? 0 : br[b - 1][0];
     return lp.addVar(V.stBr(b, t), 0, top === Infinity ? Infinity : (top - prev) * y.IF);

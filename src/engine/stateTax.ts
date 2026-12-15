@@ -16,105 +16,95 @@
  * NY uses actual progressive brackets with exact deductions.
  */
 
-export interface StateTaxProfile {
+import { asOfYear } from './asOf';
+import { stateLawFor } from './law/state';
+import type { Brackets } from './law/types';
+
+/** Rule flags and labels of a state. Dollar amounts and rates live in the law tables
+ *  (`law/state/*`, 2027 law-year plan D8); `stateProfile` joins the two. */
+export interface StateRules {
   code: string;
   name: string;
-  /** Effective flat tax rate on taxable income; ignored when brackets is non-null. */
-  effectiveRate: number;
   retirementExempt: boolean;
   ssExempt: boolean;
+  note: string;
+}
+
+/** A state's rules with its amounts for one law year (the shape the engine read before D8). */
+export interface StateTaxProfile extends StateRules {
+  /** Effective flat tax rate on taxable income; ignored when brackets is non-null. */
+  effectiveRate: number;
   /** Per-person exemption in today's dollars (IL-style; inflation-indexed). */
   personalExemptionPerPerson: number;
   /** Additional exemption per person aged 65+ (IL-specific). */
   over65ExemptionPerPerson: number;
-  /** Per-person retirement income exclusion before tax (NY: $20K/person; inflation-indexed). */
+  /** Per-person retirement income exclusion before tax (NY: $20K/person). */
   retirementExemptionPerPerson: number;
-  /** Standard deduction for single filers in today's dollars (filing-status indexed; inflation-indexed). */
   stdDeductionSingle: number;
-  /** Standard deduction for MFJ filers in today's dollars (inflation-indexed). */
   stdDeductionMFJ: number;
-  /**
-   * Progressive bracket table: [topOfBracket, marginalRate].
-   * Thresholds are in today's dollars and are scaled by inflationFactor at compute time.
-   * null = use flat effectiveRate instead.
-   */
-  brackets: [number, number][] | null;
-  note: string;
+  /** Progressive brackets for MFJ filers: [topOfBracket, marginalRate]; null = flat effectiveRate. */
+  brackets: Brackets | null;
+  /** The same for single filers. */
+  bracketsSingle: Brackets | null;
 }
 
-// NY 2025 brackets. Single and MFJ share the same thresholds; MFJ benefit comes from
-// the larger standard deduction and doubled retirement exclusion.
-const NY_BRACKETS: [number, number][] = [
-  [17_150,     0.04  ],
-  [23_600,     0.045 ],
-  [27_900,     0.0525],
-  [161_550,    0.0585],
-  [323_200,    0.0625],
-  [2_155_350,  0.0685],
-  [Infinity,   0.0965],
-];
-
-export const STATE_PROFILES: Record<string, StateTaxProfile> = {
+export const STATE_PROFILES: Record<string, StateRules> = {
   NONE: {
-    code: 'NONE', name: 'Exclude State Tax', effectiveRate: 0,
-    retirementExempt: true, ssExempt: true,
-    personalExemptionPerPerson: 0, over65ExemptionPerPerson: 0,
-    retirementExemptionPerPerson: 0, stdDeductionSingle: 0, stdDeductionMFJ: 0, brackets: null,
+    code: 'NONE', name: 'Exclude State Tax', retirementExempt: true, ssExempt: true,
     note: 'State income tax excluded from all calculations',
   },
   IL: {
-    code: 'IL', name: 'Illinois', effectiveRate: 0.0495,
-    retirementExempt: true, ssExempt: true,
-    personalExemptionPerPerson: 2925, over65ExemptionPerPerson: 1000,
-    retirementExemptionPerPerson: 0, stdDeductionSingle: 0, stdDeductionMFJ: 0, brackets: null,
+    code: 'IL', name: 'Illinois', retirementExempt: true, ssExempt: true,
     note: 'Flat 4.95% after $2,925/person + $1,000/person (65+) exemption (2026) · Retirement distributions and SS fully exempt · Capital gains taxed as ordinary income',
   },
   CA: {
-    code: 'CA', name: 'California', effectiveRate: 0.080,
-    retirementExempt: false, ssExempt: true,
-    personalExemptionPerPerson: 0, over65ExemptionPerPerson: 0,
-    retirementExemptionPerPerson: 0, stdDeductionSingle: 0, stdDeductionMFJ: 0, brackets: null,
+    code: 'CA', name: 'California', retirementExempt: false, ssExempt: true,
     note: 'Progressive (avg ~8% at middle-high incomes, approximate) · SS exempt · Retirement distributions fully taxed',
   },
   NY: {
-    code: 'NY', name: 'New York', effectiveRate: 0,
-    retirementExempt: false, ssExempt: true,
-    personalExemptionPerPerson: 0, over65ExemptionPerPerson: 0,
-    retirementExemptionPerPerson: 20_000, stdDeductionSingle: 8_000, stdDeductionMFJ: 16_050,
-    brackets: NY_BRACKETS,
+    code: 'NY', name: 'New York', retirementExempt: false, ssExempt: true,
     note: 'Progressive 4%–9.65% · SS exempt · $20K/person retirement exclusion · Std deduction $8K single / $16,050 MFJ (2025 law)',
   },
-  TX: {
-    code: 'TX', name: 'Texas', effectiveRate: 0,
-    retirementExempt: true, ssExempt: true,
-    personalExemptionPerPerson: 0, over65ExemptionPerPerson: 0,
-    retirementExemptionPerPerson: 0, stdDeductionSingle: 0, stdDeductionMFJ: 0, brackets: null,
-    note: 'No state income tax',
-  },
-  FL: {
-    code: 'FL', name: 'Florida', effectiveRate: 0,
-    retirementExempt: true, ssExempt: true,
-    personalExemptionPerPerson: 0, over65ExemptionPerPerson: 0,
-    retirementExemptionPerPerson: 0, stdDeductionSingle: 0, stdDeductionMFJ: 0, brackets: null,
-    note: 'No state income tax',
-  },
+  TX: { code: 'TX', name: 'Texas', retirementExempt: true, ssExempt: true, note: 'No state income tax' },
+  FL: { code: 'FL', name: 'Florida', retirementExempt: true, ssExempt: true, note: 'No state income tax' },
   WA: {
-    code: 'WA', name: 'Washington', effectiveRate: 0,
-    retirementExempt: true, ssExempt: true,
-    personalExemptionPerPerson: 0, over65ExemptionPerPerson: 0,
-    retirementExemptionPerPerson: 0, stdDeductionSingle: 0, stdDeductionMFJ: 0, brackets: null,
+    code: 'WA', name: 'Washington', retirementExempt: true, ssExempt: true,
     note: 'No state income tax (excluding 7% capital-gains tax on gains above ~$262K)',
   },
   CUSTOM: {
-    code: 'CUSTOM', name: 'Custom (Flat Rate)', effectiveRate: 0,
-    retirementExempt: false, ssExempt: false,
-    personalExemptionPerPerson: 0, over65ExemptionPerPerson: 0,
-    retirementExemptionPerPerson: 0, stdDeductionSingle: 0, stdDeductionMFJ: 0, brackets: null,
+    code: 'CUSTOM', name: 'Custom (Flat Rate)', retirementExempt: false, ssExempt: false,
     note: 'User-defined flat rate applied to all income including retirement distributions and SS',
   },
 };
 
-function applyBrackets(taxable: number, brackets: [number, number][], inflationFactor: number): number {
+const profileMemo = new Map<string, StateTaxProfile>();
+
+/** A state's rules joined with its law amounts for `year` (default: the session's law year).
+ *  Undefined for an unknown code. Memoized per state and year. */
+export function stateProfile(code: string, year: number = asOfYear()): StateTaxProfile | undefined {
+  const rules = STATE_PROFILES[code];
+  if (!rules) return undefined;
+  const k = `${code}:${year}`;
+  let p = profileMemo.get(k);
+  if (!p) {
+    const l = stateLawFor(code, year);
+    p = {
+      ...rules,
+      effectiveRate: l.rate,
+      personalExemptionPerPerson: l.personalExemptionPerPerson,
+      over65ExemptionPerPerson: l.over65ExemptionPerPerson,
+      retirementExemptionPerPerson: l.retirementExemptionPerPerson,
+      stdDeductionSingle: l.stdDeductionSingle,
+      stdDeductionMFJ: l.stdDeductionMFJ,
+      brackets: l.bracketsMFJ,
+      bracketsSingle: l.bracketsSingle,
+    };
+    profileMemo.set(k, p);
+  }
+  return p;
+}
+
+function applyBrackets(taxable: number, brackets: Brackets, inflationFactor: number): number {
   let tax = 0;
   let prev = 0;
   for (const [top, rate] of brackets) {
@@ -148,7 +138,7 @@ export function stateTax(
   /** Above-the-line deduction the state follows (e.g. a retiree's HSA contribution). Default 0. */
   deduction = 0,
 ): number {
-  const profile = STATE_PROFILES[state];
+  const profile = stateProfile(state);
   if (!profile) return 0;
 
   const effectiveRate = state === 'CUSTOM' ? (customRate ?? 0) : profile.effectiveRate;
@@ -179,13 +169,14 @@ export function stateTax(
   const taxable = Math.max(0, grossIncome - stdDed - personalExemption);
   if (taxable <= 0) return 0;
 
-  if (profile.brackets) {
-    return applyBrackets(taxable, profile.brackets, inflationFactor);
+  const brackets = isMFJ ? profile.brackets : profile.bracketsSingle;
+  if (brackets) {
+    return applyBrackets(taxable, brackets, inflationFactor);
   }
   return taxable * effectiveRate;
 }
 
-export function listStates(): StateTaxProfile[] {
+export function listStates(): StateRules[] {
   const [none, ...rest] = [STATE_PROFILES.NONE, ...Object.values(STATE_PROFILES).filter((s) => s.code !== 'NONE').sort((a, b) => a.name.localeCompare(b.name))];
   return [none, ...rest];
 }

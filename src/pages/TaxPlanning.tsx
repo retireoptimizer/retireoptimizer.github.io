@@ -8,7 +8,7 @@ import CumulativeTaxCompare from '../components/charts/CumulativeTaxCompare';
 import BalanceCompare from '../components/charts/BalanceCompare';
 import StateTaxDrag from '../components/charts/StateTaxDrag';
 import ChartFrame from '../components/charts/ChartFrame';
-import { STATE_PROFILES } from '../engine/stateTax';
+import { stateProfile as stateProfileFor } from '../engine/stateTax';
 import { compareWithWithoutConversion } from '../engine/comparison';
 import { compareWithWithoutQCD, qcdBenefitCopy } from '../engine/qcdBenefit';
 import { computeHsaBenefit, hsaBenefitCopy } from '../engine/hsaBenefit';
@@ -23,7 +23,7 @@ export default function TaxPlanning() {
   const plan = useEnginePlan();
   const displayMode = usePlanStore((s) => s.displayMode);
   const real = displayMode === 'real';
-  const stateProfile = STATE_PROFILES[plan.state] ?? STATE_PROFILES.IL;
+  const stateProfile = stateProfileFor(plan.state) ?? stateProfileFor('IL')!;
   const actualStateRate = plan.state === 'CUSTOM' ? (plan.customStateTaxRate ?? 0) : stateProfile.effectiveRate;
 
   // Honor ?tab=… (e.g. from the legacy /irmaa redirect). Under HashRouter the query lives inside
