@@ -49,7 +49,10 @@ describe('frozen-constant residuals', () => {
       const proj = runProjection(plan, { policy });
       const c = extractConstants(plan, proj);
       const cov = coverage(plan, c, [], { rows: proj.rows, policy });
-      for (const v of Object.values(cov.residual)) expect(v).toBeLessThanOrEqual(0.01);
+      // IL rows over the §204(g) AGI cap: the model keeps the exemption (PS.4), so resid.st holds the
+      // denied exemption (at most 4.95% × (2 × basic + 2 × $1,000), scaled basic). Every other channel is noise.
+      const capped = cov.frozen.includes('stateAgiCap');
+      for (const [k, v] of Object.entries(cov.residual)) expect(v, k).toBeLessThanOrEqual(capped && k === 'st' ? 0.0495 * (2 * 2_925 * 3 + 2_000) : 0.01);
       expect(Math.abs(c.scoreOffset)).toBeLessThanOrEqual(0.01);
       expect(c.checks.cash).toBeLessThanOrEqual(0.01);
       expect(c.checks.ss).toBeLessThanOrEqual(0.01);

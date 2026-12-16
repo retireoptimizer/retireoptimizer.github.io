@@ -310,6 +310,17 @@ export function GuideContent() {
         to a state with no income tax (like Florida or Texas), select that state now. It can
         meaningfully change the long-term picture.
       </P>
+      <P>
+        State amounts come from each state&apos;s law for the current tax year, shown with that
+        year under the picker. Amounts the state indexes to inflation (the Illinois basic
+        exemption) grow with your inflation assumption in later years; a figure the state has not
+        published yet is estimated and marked <em>est.</em> Amounts fixed by statute (New York
+        brackets, standard deduction and the $20,000 retirement exclusion; the Illinois $1,000
+        exemption at 65) stay at their dollar amounts, and New York&apos;s enacted rate cuts apply
+        in the year they take effect. New York&apos;s exclusion starts at age 59&frac12;, and
+        Illinois allows no exemption once income is above $250,000 ($500,000 joint). California
+        uses an approximate average rate.
+      </P>
 
       <H3>ACA Healthcare (pre-Medicare years)</H3>
       <P>

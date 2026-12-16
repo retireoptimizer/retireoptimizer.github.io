@@ -27,7 +27,7 @@ import type { BlendPolicy } from './blendPolicy';
 import { findWindow } from './blendPolicy';
 import { annualIRMAACost } from './irmaa';
 import { annualNIIT } from './niit';
-import { stateTax, stateProfile, HSA_NONCONFORMING_STATES } from './stateTax';
+import { stateTaxDetail, HSA_NONCONFORMING_STATES } from './stateTax';
 import { acaNetPremium } from './aca';
 import { buildYearDecisions, convCapExceededNote, convTrimmedNote, type YearDecision } from './explain/yearDecisions';
 import { irmaaHeadroomNote, acaCliffNote } from './explain/headroom';
@@ -82,7 +82,7 @@ export interface ProjectionRow {
   niit: number;
   effRate: number;
   marginalRate: number;         // top federal bracket rate on last dollar of taxable ordinary income
-  stateMarginalRate: number;    // flat state rate when taxable state income > 0, else 0
+  stateMarginalRate: number;    // state rate on the last taxable dollar (flat rate, or NY's bracket rate); 0 when none
   stdDeduction: number;  // base standard deduction + senior bonus combined
   seniorBonus: number;   // senior bonus deduction portion only ($6k/person 65+, OBBBA)
   magi: number;          // MAGI = ordIncome + ltcg (pre-deduction; NIIT and OBBBA senior bonus base)
@@ -952,7 +952,18 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // For CA/NY: retirement withdrawals + conversions are also taxable.
     // We compute it once per iter pass (after withdrawal sizing) to capture CA/NY retirement-tax dependence.
     const numPersons = (aliveA ? 1 : 0) + (aliveB ? 1 : 0);
-    let stateAmt = stateTax(plan.state, other.nonExempt + exemptInt * exemptStatePct + ordinaryDiv + lumpSumHSAIncomeEst, other.pensionAmt + lumpSumForcedTradDistEst, numPersons, inflationFactor, numAt65Plus, plan.customStateTaxRate, other.nonExemptSS, hsaStateDed()); // initial pass; ltcg unknown until loop iter 1
+    // State eligibility (PS.4): NY's exclusion counts persons 59½+ (same year rule as §72(t)).
+    const numPast59Half = (aliveA && past59Half(plan.personA.dob, ageA) ? 1 : 0)
+      + (aliveB && plan.personB && ageB !== undefined && past59Half(plan.personB.dob, ageB) ? 1 : 0);
+    // Initial pass; ltcg and AGI unknown until loop iter 1, so the IL AGI cap is tested from there on.
+    // Every state-tax evaluation goes through here, so the row's marginal rate is the last call's.
+    let stateMarginalRate = 0;
+    const stateTaxRow = (...args: Parameters<typeof stateTaxDetail>): number => {
+      const d = stateTaxDetail(...args);
+      stateMarginalRate = d.marginalRate;
+      return d.tax;
+    };
+    let stateAmt = stateTaxRow(plan.state, other.nonExempt + exemptInt * exemptStatePct + ordinaryDiv + lumpSumHSAIncomeEst, other.pensionAmt + lumpSumForcedTradDistEst, numPersons, inflationFactor, numAt65Plus, plan.customStateTaxRate, other.nonExemptSS, hsaStateDed(), calYear, { numPast59Half });
 
     // ACA marketplace premium (pre-Medicare years when the user has opted in).
     const acaPremiumFor = (surchargeMAGI: number, taxableSS: number): number => {
@@ -1037,7 +1048,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       // (caught by Layer-1's SPENDING COVERAGE invariant on planG_californiaCouple).
       // ltcg goes into nonExemptOrdinaryIncome so IL (retirementExempt:true) still taxes it —
       // IL exempts retirement distributions but NOT capital gains.
-      stateAmt = stateTax(plan.state, other.nonExempt + exemptInt * exemptStatePct + ordinaryDiv + gains + lumpSumHSAIncomeEst, wdTrd + rmdIncome + conv + other.pensionAmt + lumpSumForcedTradDistEst, numPersons, inflationFactor, numAt65Plus, plan.customStateTaxRate, other.nonExemptSS, hsaStateDed());
+      stateAmt = stateTaxRow(plan.state, other.nonExempt + exemptInt * exemptStatePct + ordinaryDiv + gains + lumpSumHSAIncomeEst, wdTrd + rmdIncome + conv + other.pensionAmt + lumpSumForcedTradDistEst, numPersons, inflationFactor, numAt65Plus, plan.customStateTaxRate, other.nonExemptSS, hsaStateDed(), calYear, { numPast59Half, federalAgi: magi });
 
       acaPremiumYear = acaPremiumFor(surchargeMAGI, taxableSS);
 
@@ -1250,11 +1261,12 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       const irmaaFS = i >= 2 ? filingStatusHistory[i - 2] : filingStatus;
       irmaa = numAt65Plus > 0 ? annualIRMAACost(irmaaMAGIFinal, inflationFactor, numAt65Plus, irmaaFS) : 0;
       niit = annualNIIT(magi, gains + ordinaryDiv + tipsTaxed, filingStatus);
-      stateAmt = stateTax(
+      stateAmt = stateTaxRow(
         plan.state,
         other.nonExempt + exemptInt * exemptStatePct + ordinaryDiv + gains + lumpSumHSAIncome + hsaNonQual,
         wdTrd + rmdIncome + conv + other.pensionAmt + lumpSumForcedTradDist,
-        numPersons, inflationFactor, numAt65Plus, plan.customStateTaxRate, other.nonExemptSS, hsaStateDed(),
+        numPersons, inflationFactor, numAt65Plus, plan.customStateTaxRate, other.nonExemptSS, hsaStateDed(), calYear,
+        { numPast59Half, federalAgi: magi },
       );
       acaPremiumYear = acaPremiumFor(surchargeMAGI, taxableSS);
     };
@@ -1498,8 +1510,6 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // Advance the running inflation factor for the next year.
     runningInflationFactor *= (1 + (opts?.inflationOverrides?.[i] ?? plan.assumptions.inflation));
 
-    const flatStateRate = plan.state === 'CUSTOM' ? (plan.customStateTaxRate ?? 0) : (stateProfile(plan.state)?.effectiveRate ?? 0);
-    const stateMarginalRate = stateAmt > 0 ? flatStateRate : 0;
 
     rows.push({
       year: i + 1,

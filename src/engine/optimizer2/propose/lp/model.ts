@@ -14,6 +14,7 @@ import { law } from '../../../law';
 import { NIIT_RATE, NIIT_THRESHOLD_MFJ, NIIT_THRESHOLD_SINGLE, SENIOR_BONUS_PHASEOUT_START_MFJ, SENIOR_BONUS_PHASEOUT_START_SINGLE } from '../../../law/statutory';
 import { taxableSocialSecurity } from '../../../tax';
 import { stateProfile } from '../../../stateTax';
+import { stateRowAmounts } from '../../../law/state';
 import { ACA_MAGI_FLOOR } from '../../../aca';
 import { LpBuilder, type Terms } from './lpText';
 import type { FrozenKind, PlanConstants, YearConstants } from './constants';
@@ -128,8 +129,12 @@ const END_TIE_EPS = 1e-4;
  *  (e.g. the HSA deduction, P:532-534), so a policy with less income than the reference must not
  *  make the model infeasible. The slack only adds income, so the minimizer uses it only when forced. */
 const RESID_SLACK_MIN = 0.01;
-/** IRMAA tier tops are strict (`MAGI < top × IF`, irmaa.ts:7). */
+/** IRMAA tier tops are strict (`MAGI < top × IF`, irmaa.ts:7). Free mode keeps a cent of room so the
+ *  realized policy stays under. Fixed mode reproduces the engine's MAGI, so a cent would put a reference
+ *  that sits under a top by less than that over it: a surcharge the engine never charged, and an
+ *  infeasible cash identity (F15). There the margin is the solver's resolution ($1e-4 at LP_SCALE). */
 const IRMAA_STRICT = 0.01;
+const FIXED_STRICT = 1e-4;
 /** Free mode keeps MAGI this far under each IRMAA tier top: the LP fills to the cliff, and the
  *  realized policy lands off its dollars by the realize tolerance plus linearization drift (RMD on
  *  a pre-tax balance that moved: ~$190 on I), which crosses a $1,000+ surcharge two years later
@@ -371,7 +376,7 @@ export function buildModel(c: PlanConstants, opts: ModelOptions = {}): BuiltMode
     if (y.n65 === 0) lp.fix(V.irmaa(t), 0);
     else {
       const s = t >= 2 ? t - 2 : t;
-      addIrmaa(lp, t, y, c.years[s].fs, ub[s].magi, magiTerms[s], magiConst[s], opts.fixDecisions ? IRMAA_STRICT : IRMAA_FREE_MARGIN);
+      addIrmaa(lp, t, y, c.years[s].fs, ub[s].magi, magiTerms[s], magiConst[s], opts.fixDecisions ? FIXED_STRICT : IRMAA_FREE_MARGIN);
     }
 
     // State tax (stateTax.ts:135-178).
@@ -659,8 +664,9 @@ function addAca(lp: LpBuilder, t: number, y: YearConstants, M: Terms, mConst: nu
       const z = lp.addBinary(V.acaBp(j - 1, t));
       lp.addRow(`acf${j}_${t}`, [[1, d[j - 1]], [-w[j - 1], z]], '>=', 0);
       lp.addRow(`aco${j}_${t}`, [[1, d[j]], [-w[j], z]], '<=', 0);
-      const mLo = (g.lowerOwns ? 0 : IRMAA_STRICT) + (!fixed && step > 0 ? ACA_FREE_MARGIN : 0);
-      const mHi = (g.lowerOwns ? IRMAA_STRICT : 0) + (!fixed && step < 0 ? ACA_FREE_MARGIN : 0);
+      const strict = fixed ? FIXED_STRICT : IRMAA_STRICT;
+      const mLo = (g.lowerOwns ? 0 : strict) + (!fixed && step > 0 ? ACA_FREE_MARGIN : 0);
+      const mHi = (g.lowerOwns ? strict : 0) + (!fixed && step < 0 ? ACA_FREE_MARGIN : 0);
       if (mLo > 0) lp.addRow(`acl${j}_${t}`, [[1, d[j - 1]], [-mLo, z]], '<=', w[j - 1] - mLo);
       if (mHi > 0) lp.addRow(`ach${j}_${t}`, [[1, d[j]], [-mHi, z]], '>=', 0);
       if (step !== 0) terms.push([-step, z]);
@@ -741,19 +747,24 @@ function addIrmaa(lp: LpBuilder, t: number, y: YearConstants, fsLookback: YearCo
 
 /** State tax. Flat profiles: rate × max(0, gross − exemptions). Bracketed profiles (NY): convex
  *  brackets over max(0, gross − std − exemptions), with the retirement exclusion max(0, ret − excl).
- *  Every max is convex and the model minimizes tax, so no binaries. */
+ *  Every max is convex and the model minimizes tax, so no binaries. The IL §204(g) AGI cap (no
+ *  exemption above it) is a cliff and is left out: a relaxation (PS.4). The engine scores every
+ *  candidate, and at the reference the denied exemption is in the frozen `resid.st`. */
 function addStateTax(
   lp: LpBuilder, t: number, c: PlanConstants, y: YearConstants, sm: StateMode,
   k: ReturnType<typeof taxableCoefs>, preTaxOut: Terms, gainTerms: Terms,
 ): void {
   if (sm.kind === 'zero') { lp.fix(V.st(t), 0); return; }
   const p = stateProfile(c.state)!;
+  // Indexed amounts × IF, statutory amounts by calendar year, unscaled: exactly what stateTax() applies (D8).
+  const a = stateRowAmounts(c.state, y.calYear, y.IF);
   // nonExemptOrdinary (P:1007): streams + exempt interest × state share + ordinary dividends + gains.
   const income: Array<readonly [number, string]> = [[k.exemptInt * c.exemptStatePct + k.ordDiv, V.T(t)], ...gainTerms];
   let constIncome = y.otherNonExempt;
   if (!p.ssExempt) constIncome += y.nonExemptSS;
   if (!p.retirementExempt) {
-    const excl = p.retirementExemptionPerPerson * y.numPersons * y.IF;
+    // Only persons 59½+ have the exclusion (NY §612(c)(3-a), PS.4).
+    const excl = a.retirementExemptionPerPerson * y.n59h;
     if (excl > 0) {
       // max(0, retirement − exclusion), convex.
       lp.addVar(V.stRet(t));
@@ -764,17 +775,18 @@ function addStateTax(
       constIncome += y.pension;
     }
   }
-  const deductions = ((p.personalExemptionPerPerson * y.numPersons + p.over65ExemptionPerPerson * y.n65)
-    + (y.numPersons >= 2 ? p.stdDeductionMFJ : p.stdDeductionSingle)) * y.IF;
+  const deductions = a.personalExemptionPerPerson * y.numPersons + a.over65ExemptionPerPerson * y.n65
+    + (y.numPersons >= 2 ? a.stdDeductionMFJ : a.stdDeductionSingle);
   if (sm.kind === 'flat') {
     lp.addRow(`st_${t}`, [[1, V.st(t)], ...income.map(([cf, v]) => [-sm.rate * cf, v] as const)], '>=', sm.rate * (constIncome - deductions));
     return;
   }
-  // Bracketed: Σ s_k ≥ gross − deductions, s_k ∈ [0, width_k·IF], st = Σ rate_k s_k (rates rise).
-  const br = (y.numPersons >= 2 ? p.brackets : p.bracketsSingle)!;
+  // Bracketed: Σ s_k ≥ gross − deductions, s_k ∈ [0, width_k], st = Σ rate_k s_k (rates rise). Tops are
+  // the row's final dollars (statutory: unscaled).
+  const br = (y.numPersons >= 2 ? a.bracketsMFJ : a.bracketsSingle)!;
   const segs = br.map(([top], b) => {
     const prev = b === 0 ? 0 : br[b - 1][0];
-    return lp.addVar(V.stBr(b, t), 0, top === Infinity ? Infinity : (top - prev) * y.IF);
+    return lp.addVar(V.stBr(b, t), 0, top === Infinity ? Infinity : top - prev);
   });
   lp.addRow(`stg_${t}`, [...segs.map((s) => [1, s] as const), ...neg(income)], '>=', constIncome - deductions);
   lp.addRow(`st_${t}`, [[1, V.st(t)], ...br.map(([, rate], b) => [-rate, segs[b]] as const)], '=', 0);

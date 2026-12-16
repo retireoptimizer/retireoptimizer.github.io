@@ -8,11 +8,12 @@ import CumulativeTaxCompare from '../components/charts/CumulativeTaxCompare';
 import BalanceCompare from '../components/charts/BalanceCompare';
 import StateTaxDrag from '../components/charts/StateTaxDrag';
 import ChartFrame from '../components/charts/ChartFrame';
-import { stateProfile as stateProfileFor } from '../engine/stateTax';
+import { hasStateIncomeTax, stateProfile as stateProfileFor, stateRateRange } from '../engine/stateTax';
 import { compareWithWithoutConversion } from '../engine/comparison';
 import { compareWithWithoutQCD, qcdBenefitCopy } from '../engine/qcdBenefit';
 import { computeHsaBenefit, hsaBenefitCopy } from '../engine/hsaBenefit';
-import { fmtK } from '../lib/format';
+import { fmtK, fmtPct } from '../lib/format';
+import { asOfYear } from '../engine/asOf';
 import LearnMoreModal from '../components/LearnMoreModal';
 import { QCD_HELP, HSA_HELP } from '../components/learnMoreTopics';
 
@@ -25,6 +26,9 @@ export default function TaxPlanning() {
   const real = displayMode === 'real';
   const stateProfile = stateProfileFor(plan.state) ?? stateProfileFor('IL')!;
   const actualStateRate = plan.state === 'CUSTOM' ? (plan.customStateTaxRate ?? 0) : stateProfile.effectiveRate;
+  // Bracketed states (NY) have no flat rate: test the tables, not the rate (PS.6).
+  const taxed = hasStateIncomeTax(plan.state, plan.customStateTaxRate);
+  const rateLabel = stateRateRange(stateProfile.brackets) ?? fmtPct(actualStateRate, 2);
 
   // Honor ?tab=… (e.g. from the legacy /irmaa redirect). Under HashRouter the query lives inside
   // the hash, so it comes from the router, not window.location.search.
@@ -132,23 +136,23 @@ export default function TaxPlanning() {
             </div>
             <div className="panel-body">
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16 }}>
-                <div style={{ background: stateProfile.effectiveRate === 0 ? 'var(--success-light)' : 'var(--warning-light)', width: 52, height: 52, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>
-                  {stateProfile.effectiveRate === 0 ? '✓' : '$'}
+                <div style={{ background: !taxed ? 'var(--success-light)' : 'var(--warning-light)', width: 52, height: 52, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>
+                  {!taxed ? '✓' : '$'}
                 </div>
                 <div>
                   <div style={{ fontSize: 18, fontWeight: 700, fontFamily: "'Playfair Display',serif" }}>
                     {stateProfile.code === 'NONE'
                       ? 'State Tax Excluded'
-                      : `${stateProfile.name}${actualStateRate === 0 ? ' — No State Income Tax' : ` — ${(actualStateRate * 100).toFixed(2)}%`}`}
+                      : `${stateProfile.name}${!taxed ? ' — No State Income Tax' : ` — ${rateLabel}`}`}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{stateProfile.note}</div>
                 </div>
               </div>
-              <div className={`insight-card ${actualStateRate === 0 ? 'success' : 'warning'}`} style={{ margin: 0, borderRadius: 8 }}>
-                <div className="insight-icon">{actualStateRate === 0 ? '✓' : '⚠'}</div>
+              <div className={`insight-card ${!taxed ? 'success' : 'warning'}`} style={{ margin: 0, borderRadius: 8 }}>
+                <div className="insight-icon">{!taxed ? '✓' : '⚠'}</div>
                 <div className="insight-content">
                   <div className="insight-title">
-                    {actualStateRate === 0
+                    {!taxed
                       ? 'No state-tax drag on retirement income'
                       : stateProfile.retirementExempt
                       ? 'Retirement distributions are exempt'
@@ -161,9 +165,9 @@ export default function TaxPlanning() {
                   </div>
                 </div>
               </div>
-              {actualStateRate > 0 && (
+              {taxed && (
                 <div style={{ marginTop: 20 }}>
-                  <ChartFrame caption="Bars are dollars of state tax paid each year; the line is state tax as a % of total income (MAGI).">
+                  <ChartFrame caption={`Bars are dollars of state tax paid each year; the line is state tax as a % of total income (MAGI). ${stateProfile.name} amounts are ${asOfYear()} law${plan.state === 'NY' ? '; later years use the enacted rate schedule' : plan.state === 'IL' ? '; the basic exemption grows with inflation' : ''}.`}>
                     <StateTaxDrag proj={proj} real={real} height={260} />
                   </ChartFrame>
                 </div>

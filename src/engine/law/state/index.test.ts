@@ -16,16 +16,34 @@ describe('law/state tables (PS.1)', () => {
     expect(Object.keys(STATE_PROFILES).sort()).toEqual(Object.keys(before).sort());
   });
 
-  for (const year of [2026, 2027, 2035, 2100]) {
+  // PS.2: only the session year 2026 reproduces the snapshot; later years estimate the IL exemption.
+  for (const year of [2026]) {
     it(`stateProfile(code, ${year}) equals the pre-PS.1 profile for every state`, () => {
-      for (const code of Object.keys(before)) {
-        const { bracketsSingle, ...p } = stateProfile(code, year)!;
-        expect(p, code).toEqual(before[code]);
+      // NY's tables were corrected in PS.3 (ny.test.ts checks them against §601).
+      for (const code of Object.keys(before).filter((c) => c !== 'NY')) {
+        // PS.6 builds IL's note from the tables (stateTax.ps6.test.ts); the amounts are unchanged.
+        const { bracketsSingle, note, ...p } = stateProfile(code, year)!;
+        const { note: noteBefore, ...b } = before[code];
+        expect(p, code).toEqual(b);
+        if (code !== 'IL') expect(note, code).toBe(noteBefore);
         // PS.1 keeps v1's single brackets = MFJ brackets; PS.3 separates them.
         expect(bracketsSingle, code).toEqual(before[code].brackets);
       }
     });
   }
+
+  it('statutory fields are the same in every year 2026…2100, except the NY rate schedule (2027, 2033)', () => {
+    for (const code of ['IL', 'NY', 'CA']) {
+      const base = stateLawFor(code, 2026);
+      for (let y = 2026; y <= 2100; y++) {
+        const l = stateLawFor(code, y);
+        for (const [f, cls] of Object.entries(STATE_LAW[code].fieldClass)) {
+          const scheduled = code === 'NY' && (f === 'bracketsMFJ' || f === 'bracketsSingle');
+          if (cls === 'statutory' && !scheduled) expect(l[f as keyof typeof l], `${code} ${f} ${y}`).toEqual(base[f as keyof typeof base]);
+        }
+      }
+    }
+  });
 
   it('IL resolves the published exemption of each year; 2025 and 2026 differ', () => {
     expect(stateLawFor('IL', 2025).personalExemptionPerPerson).toBe(2850);
@@ -41,7 +59,7 @@ describe('law/state tables (PS.1)', () => {
   });
 
   it('every table classifies every field and its first entry gives every field', () => {
-    const fields = Object.keys(stateLawFor('TX', 2026)).filter((k) => !['state', 'year', 'source'].includes(k)).sort();
+    const fields = Object.keys(stateLawFor('TX', 2026)).filter((k) => !['state', 'year', 'source', 'estimated'].includes(k)).sort();
     for (const [code, t] of Object.entries(STATE_LAW)) {
       expect(Object.keys(t.fieldClass).sort(), code).toEqual(fields);
       const first = Math.min(...Object.keys(t.years).map(Number));

@@ -16,7 +16,7 @@ import { runProjection } from '../engine/projection';
 import { ssStartAge } from '../engine/socialSecurity';
 import { NumberInput } from '../components/inputs/NumberInput';
 import { LegacyTargetInput } from '../components/inputs/LegacyTargetInput';
-import { listStates } from '../engine/stateTax';
+import { listStates, stateProfile } from '../engine/stateTax';
 import { fmtM, fmtK, fmtPct, fmtFull } from '../lib/format';
 import { ageChipLabel, exactAgeFromDob, calendarYearAge } from '../lib/ageUtils';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -484,9 +484,12 @@ export default function InputsPage() {
                       onCommit={(v) => setCustomStateTaxRate(v / 100)}
                     />
                   )}
-                  <div className="helper-text">TX/FL/WA exact; CA/NY/IL approx</div>
+                  <div className="helper-text">IL/NY by statute; CA approx</div>
                   {plan.state === 'CUSTOM' && <div className="helper-text">Incl. SS &amp; retirement</div>}
                 </div>
+                {plan.state !== 'NONE' && plan.state !== 'CUSTOM' && (
+                  <div className="helper-text" style={{ marginTop: 6, maxWidth: 360, lineHeight: 1.4 }}>{stateProfile(plan.state)?.note}</div>
+                )}
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
