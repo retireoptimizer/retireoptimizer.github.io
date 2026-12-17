@@ -13,8 +13,10 @@ import type { RunAudit } from './explanationAudit';
  *  whose drivers are known. */
 
 /** Judged runs per engine (optimizer-owned, rebuilt faithfully) at 2026-12-04: v1 66, v2 80. A drop means
- *  the stored results stopped reproducing (projection change) and the gate is covering less. */
-const MIN_JUDGED = { v1: 60, v2: 75 } as const;
+ *  the stored results stopped reproducing (projection change) and the gate is covering less.
+ *  2026-12-16 (law-year PS.7, state-tax rules): v1 60 → 32; v1 is not re-scored (deleted in P7.3), so its
+ *  floor drops to 30. v2 was re-scored on the new rules and keeps 75. */
+const MIN_JUDGED = { v1: 30, v2: 75 } as const;
 
 let audits: RunAudit[] = [];
 beforeAll(() => {
