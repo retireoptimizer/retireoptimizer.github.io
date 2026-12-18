@@ -72,4 +72,13 @@ describe('bracket-ceiling identity (2027 law-year plan, D4)', () => {
     expect(o.map((x) => x.top)).toEqual(tops('MFJ', 2027).slice(0, 5));
     expect(o[1].rate).toBe(0.12);
   });
+
+  it('picker options carry " est." only when the session year\'s brackets are estimated (P5.2)', () => {
+    setAsOfYear(2026);
+    expect(ceilingOptions('MFJ').every((x) => x.est === '')).toBe(true);
+    setAsOfYear(2027);
+    expect(ceilingOptions('Single').every((x) => x.est === '')).toBe(true);
+    setAsOfYear(2028);
+    expect(ceilingOptions('MFJ').every((x) => x.est === ' est.')).toBe(true);
+  });
 });

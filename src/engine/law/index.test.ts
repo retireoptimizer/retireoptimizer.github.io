@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FALLBACK_CPI, LAW_YEARS, law, lawFor, type LawField, type LawYear } from './index';
+import { FALLBACK_CPI, LAW_YEARS, estMark, law, lawFor, type LawField, type LawYear } from './index';
 import * as statutory from './statutory';
 import { setAsOfYear } from '../asOf';
 
@@ -51,6 +51,25 @@ describe('law tables (2027 law-year plan, D3)', () => {
     if (!published.includes('acaPctBands')) expect(b.acaPctBands).toEqual(a.acaPctBands);
   });
 
+  it('2027 is fully published (P5.1): nothing estimated, every field cited, spot values from R.1–R.4', () => {
+    const l = lawFor(2027);
+    expect(l.estimated.size).toBe(0);
+    expect(Object.keys(l.source).sort()).toEqual([...FIELDS].sort());
+    expect(l.fedBracketsMFJ.map(([t]) => t)).toEqual([25600, 104050, 218250, 416650, 529100, 793650, Infinity]);
+    expect(l.fedBracketsSingle[1][0]).toBe(52025);
+    expect([l.stdDeductionMFJ, l.stdDeductionSingle, l.seniorAddonMFJ, l.seniorAddonSingle]).toEqual([33200, 16600, 1700, 2100]);
+    expect(l.ltcgBracketsMFJ[0][0]).toBe(102100);
+    expect([l.iraContribLimit, l.iraCatchup, l.qcdLimit, l.hsaLimitSelf, l.hsaLimitFamily]).toEqual([7500, 1100, 114000, 4500, 9000]);
+    expect([l.fplBase, l.fplIncrement]).toEqual([15960, 5680]);
+    expect(l.acaPctBands[5]).toEqual([3.00, 4.00, 0.1022, 0.1022]);
+    expect(l.irmaaTiersMFJ[1]).toEqual({ magiTop: 282000, partB: 83.70, partD: 15.40 });
+    expect(l.irmaaTiersSingle[4].magiTop).toBe(500000);
+    // Same structure as 2026 (bracket ceiling identity, D4).
+    const a = lawFor(2026);
+    for (const k of DOLLAR_BRACKETS) expect(l[k].map(([, r]) => r), k).toEqual(a[k].map(([, r]) => r));
+    expect(l.irmaaTiersMFJ.length).toBe(a.irmaaTiersMFJ.length);
+  });
+
   it('a year past the last published one is that year carried forward, every field estimated', () => {
     const last = Math.max(...Object.keys(LAW_YEARS).map(Number));
     const l = lawFor(last + 1), p = lawFor(last);
@@ -87,6 +106,14 @@ describe('law tables (2027 law-year plan, D3)', () => {
       }
       prev = l;
     }
+  });
+
+  it('estMark is " est." when any named field is estimated (P5.2)', () => {
+    expect(estMark(lawFor(2027), 'irmaaTiersMFJ', 'fedBracketsMFJ')).toBe('');
+    expect(estMark(lawFor(2028), 'irmaaTiersMFJ')).toBe(' est.');
+    const partial = { ...lawFor(2027), estimated: new Set<LawField>(['irmaaTiersSingle']) };
+    expect(estMark(partial, 'irmaaTiersMFJ')).toBe('');
+    expect(estMark(partial, 'irmaaTiersMFJ', 'irmaaTiersSingle')).toBe(' est.');
   });
 
   it('law() is the session year\'s law', () => {

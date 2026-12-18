@@ -99,6 +99,12 @@ export function lawFor(year: number): LawYear {
   return out;
 }
 
+/** " est." when any of `fields` is estimated in `l` (not published for that year), else "". The UI
+ *  marker for federal law values (2027 law-year plan, P5.2; same text as the state notes, PS.6). */
+export function estMark(l: LawYear, ...fields: LawField[]): string {
+  return fields.some((f) => l.estimated.has(f)) ? ' est.' : '';
+}
+
 let current: LawYear | undefined;
 
 /** The session's law (`lawFor(asOfYear())`). Cheap enough for hot paths, but hoist it once per

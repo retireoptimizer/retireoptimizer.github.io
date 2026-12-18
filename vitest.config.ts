@@ -34,6 +34,7 @@ const OPT_FILES = [
   'src/engine/optimizer2/lockedExpenses.goals.test.ts',
   'src/engine/__scorecard__/improvePool.test.ts',
   'src/engine/optimizeEngine.test.ts',
+  'src/engine/rollover.optimizer.test.ts',
   'src/engine/__scorecard__/coreRatchet.me1.test.ts',
   'src/engine/__scorecard__/coreRatchet.me2.test.ts',
   'src/engine/__scorecard__/coreRatchet.me3.test.ts',

@@ -14,6 +14,7 @@ import { compareWithWithoutQCD, qcdBenefitCopy } from '../engine/qcdBenefit';
 import { computeHsaBenefit, hsaBenefitCopy } from '../engine/hsaBenefit';
 import { fmtK, fmtPct } from '../lib/format';
 import { asOfYear } from '../engine/asOf';
+import { estMark, law } from '../engine/law';
 import LearnMoreModal from '../components/LearnMoreModal';
 import { QCD_HELP, HSA_HELP } from '../components/learnMoreTopics';
 
@@ -184,7 +185,7 @@ export default function TaxPlanning() {
                 <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Tier ceilings for the premium year, in {dollarLabel}</span>
               </div>
               <div className="panel-body">
-                <ChartFrame caption={`Each year's MAGI sets Medicare premiums two years later, so each dashed line is the IRMAA tier ceiling for that later year (2026 ceilings grown with inflation), in ${dollarLabel}. Where your MAGI line crosses one, premiums step up two years later.`}>
+                <ChartFrame caption={`Each year's MAGI sets Medicare premiums two years later, so each dashed line is the IRMAA tier ceiling for that later year (${asOfYear()} ceilings${estMark(law(), 'irmaaTiersMFJ', 'irmaaTiersSingle')} grown with inflation), in ${dollarLabel}. Where your MAGI line crosses one, premiums step up two years later.`}>
                   <IrmaaMagiLine proj={proj} real={real} height={320} />
                 </ChartFrame>
               </div>

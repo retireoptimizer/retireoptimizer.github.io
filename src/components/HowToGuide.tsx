@@ -1131,6 +1131,13 @@ export function GuideContent() {
         means Required Minimum Distributions are pushing income into a higher bracket. That is a
         signal that Roth conversions before age 73 could help.
       </P>
+      <P>
+        Federal amounts (brackets, standard deduction, capital-gains thresholds, IRA, HSA and QCD
+        limits, ACA poverty levels and IRMAA tiers) come from the IRS, CMS and HHS figures for the
+        current tax year, then grow with your inflation assumption in later years. If the app is
+        used in a year whose figures it does not have yet, it estimates them from the last
+        published year and marks them <em>est.</em> (bracket choices, IRMAA tiers).
+      </P>
 
       <H3>State tab</H3>
       <P>

@@ -1,5 +1,5 @@
 import type { FilingStatus } from '../filingStatus';
-import { LAW_YEARS, law, y2026 } from './index';
+import { LAW_YEARS, estMark, law, y2026 } from './index';
 import type { Brackets, LawYear } from './types';
 
 /** Bracket-ceiling identity (2027 law-year plan, D4). A stored bracket ceiling (conversion or
@@ -48,8 +48,10 @@ export function resolveCeiling(stored: number, basis: FilingStatus, l: LawYear =
 }
 
 /** The pickers' choices: the first `count` brackets of `basis`, valued by canonical top (what is
- *  stored) and labelled with the session law's top. */
-export function ceilingOptions(basis: FilingStatus, count = 5): Array<{ value: number; rate: number; top: number }> {
-  const t = table(law(), basis);
-  return CANONICAL[basis].slice(0, count).map(([value, rate], i) => ({ value, rate, top: t[i][0] }));
+ *  stored) and labelled with the session law's top; `est` is " est." when that table is estimated. */
+export function ceilingOptions(basis: FilingStatus, count = 5): Array<{ value: number; rate: number; top: number; est: string }> {
+  const l = law();
+  const t = table(l, basis);
+  const est = estMark(l, basis === 'MFJ' ? 'fedBracketsMFJ' : 'fedBracketsSingle');
+  return CANONICAL[basis].slice(0, count).map(([value, rate], i) => ({ value, rate, top: t[i][0], est }));
 }

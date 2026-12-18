@@ -272,8 +272,8 @@ export default function InputsPage() {
   const B = plan.personB;
   const asm = plan.assumptions;
   // Valued by canonical top (what is stored), labelled with the session law's top (D4).
-  const convBracketOptions = ceilingOptions(B ? 'MFJ' : 'Single').map(({ value, rate, top }) => ({
-    value, label: `${Math.round(rate * 100)}% ($${top.toLocaleString()})`,
+  const convBracketOptions = ceilingOptions(B ? 'MFJ' : 'Single').map(({ value, rate, top, est }) => ({
+    value, label: `${Math.round(rate * 100)}% ($${top.toLocaleString()}${est})`,
   }));
   const pf = plan.portfolio;
   const hasHsa = (pf.personA.hsa ?? 0) > 0 || (pf.personA.hsaContribution ?? 0) > 0 || (pf.personB?.hsa ?? 0) > 0 || (pf.personB?.hsaContribution ?? 0) > 0;

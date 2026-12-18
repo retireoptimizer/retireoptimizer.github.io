@@ -55,8 +55,8 @@ export default function StrategyChooser() {
 
   // Valued by canonical top (what is stored), labelled with the session law's top (D4).
   const ceilBasis = plan.personB ? 'MFJ' : 'Single';
-  const bracketOptions = ceilingOptions(ceilBasis).map(({ value, rate, top }) => ({
-    value, label: `${Math.round(rate * 100)}% ($${top.toLocaleString()})`,
+  const bracketOptions = ceilingOptions(ceilBasis).map(({ value, rate, top, est }) => ({
+    value, label: `${Math.round(rate * 100)}% ($${top.toLocaleString()}${est})`,
   }));
   // "Set it myself" bracket-fill ceiling is capped at the withdrawal bracket-fill ceiling when
   // that withdrawal preset is active: you can't convert above the bracket you're already filling.

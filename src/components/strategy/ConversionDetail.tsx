@@ -30,9 +30,9 @@ export default function ConversionDetail({ slot }: Props) {
   const ceilBasis = plan.personB ? 'MFJ' : 'Single';
   const convBracketOptions = ceilingOptions(ceilBasis)
     .filter(({ value }) => slot === 'optimizer' || plan.withdrawalStrategy !== 'bracketfill' || value <= canonicalCeiling(plan.withdrawalBracketCeiling, ceilBasis))
-    .map(({ value, rate, top }) => ({
+    .map(({ value, rate, top, est }) => ({
       value,
-      label: `Top of ${Math.round(rate * 100)}% bracket ($${top.toLocaleString()})`,
+      label: `Top of ${Math.round(rate * 100)}% bracket ($${top.toLocaleString()}${est})`,
     }));
 
   const startAgeA = calendarYearAge(plan.personA.dob);
