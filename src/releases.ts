@@ -16,6 +16,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.5.0',
+    date: '2026-12-22',
+    summary: 'FireOpt moves to 2027 federal and state tax law on January 1.',
+    changes: [
+      {
+        kind: 'feature',
+        title: '2027 tax law',
+        text: 'From January 1, plans start in 2027 and use the 2027 federal tax brackets, deductions, account limits, Medicare IRMAA tiers and ACA figures. New York and Illinois tax now follows each state’s law more closely.',
+        bullets: [
+          'Your saved optimizer result is marked out of date. Press Re-optimize to refresh it.',
+          'Update your account balances to January 1. A notice reminds you until you do.',
+          'New York: the standard deduction, the $20,000 retirement exclusion (from age 59½) and the brackets stay at their legal amounts, and the scheduled rate cuts apply. Expect more New York tax over a lifetime, about a third more in our tests.',
+          'Illinois: the extra $1,000 exemption at 65 no longer grows with inflation, and no exemption applies above $250,000 of income ($500,000 joint). Expect about 1% more Illinois tax over a lifetime.',
+        ],
+      },
+      {
+        kind: 'fix',
+        title: 'Smaller fixes',
+        text: 'The Taxes page no longer calls New York a no-income-tax state. A January 1 birthday no longer counts as December 31 in time zones west of UTC.',
+      },
+    ],
+  },
+  {
     version: '2.4.1',
     date: '2026-12-13',
     summary: 'Bracket-fill conversions stay inside your bracket, Medicare IRMAA figures agree everywhere, and the Why column is shorter.',
