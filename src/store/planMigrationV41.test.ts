@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SavedPlanSchema, type SavedPlan } from '../schemas/savedPlan';
 import {
-  LEGACY_RESULT_YEAR, balancesYear, enginePlan, optimizerView, planStatus, resultStatus, savedOptimizerKey,
+  LEGACY_RESULT_YEAR, balancesYear, defaultSavedPlan, enginePlan, optimizerView, planStatus, resultStatus, savedOptimizerKey,
   stampBalances, staleReason,
 } from '../engine/strategy/savedPlan';
 import { optimizedSaved, sampleSaved } from '../engine/__testutil__/savedPlans';
@@ -91,6 +91,16 @@ describe('v40 → v41', () => {
     const stamped = stampBalances(saved);
     expect(stamped.balancesAsOfYear).toBe(2027);
     expect(savedOptimizerKey(stamped)).toBe(savedOptimizerKey(saved));
+  });
+
+  it('a new or reset plan has current balances: absent in 2026, the session year after', () => {
+    expect('balancesAsOfYear' in defaultSavedPlan()).toBe(false);
+    at('2027-01-01T12:00:00Z');
+    expect(defaultSavedPlan().balancesAsOfYear).toBe(2027);
+    expect(savedOptimizerKey(defaultSavedPlan())).toBe(savedOptimizerKey(stampBalances(defaultSavedPlan())));
+    usePlanStore.setState({ plan: sampleSaved() });
+    usePlanStore.getState().resetPlan();
+    expect(balancesYear(usePlanStore.getState().plan)).toBe(2027);
   });
 
   it('a balance edit stamps the plan; a contribution edit does not; re-optimizing keeps the stamp', () => {

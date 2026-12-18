@@ -264,7 +264,8 @@ export function fromFlat(flat: Plan, fresh: boolean): SavedPlan {
   return saved;
 }
 
-/** A new user's plan: the blank defaults, no result yet, "Set it myself" active. */
+/** A new user's plan: the blank defaults, no result yet, "Set it myself" active. Its balances are
+ *  this session's Jan 1 (absent in 2026), so a new or reset plan never shows the balances notice. */
 export function defaultSavedPlan(): SavedPlan {
-  return fromFlat(defaultPlan(), false);
+  return stampBalances(fromFlat(defaultPlan(), false));
 }
