@@ -9,7 +9,7 @@ import { describe, it } from 'vitest';
 import { optimizeStrategy } from '../optimizer';
 import { runProjection } from '../projection';
 import { rmdStartAgeForDob } from '../rmd';
-import { FED_BRACKETS_MFJ } from '../taxConstants';
+import { law } from '../law';
 import type { Plan } from '../../schemas/plan';
 import type { BlendPolicy, BlendWindow } from '../blendPolicy';
 import type { ProjectionResult } from '../projection';
@@ -102,7 +102,7 @@ function buildRegimeBreaks(plan: Plan): number[] {
 
 function algoRegimeConst(plan: Plan): AlgoResult {
   const { policy: basePol } = getBaseSplits(plan);
-  const BRACKET_12_TOP = FED_BRACKETS_MFJ[1][0];
+  const BRACKET_12_TOP = law().fedBracketsMFJ[1][0];
   const MAX_CONV = 3 * BRACKET_12_TOP;
   const FRACS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0];
 
@@ -157,7 +157,7 @@ function algoRegimeConst(plan: Plan): AlgoResult {
 function algoPerYearCD(plan: Plan): AlgoResult {
   const { policy: basePol, proj: baseProj } = getBaseSplits(plan);
   const retireAge = plan.personA.retirementAge;
-  const BRACKET_12_TOP = FED_BRACKETS_MFJ[1][0];
+  const BRACKET_12_TOP = law().fedBracketsMFJ[1][0];
   const FRACS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0];
 
   const retireOffset = baseProj.rows.findIndex(r => r.ageA === retireAge);
@@ -218,8 +218,8 @@ function algoAnalytical(plan: Plan): AlgoResult {
     ? rmdRows.reduce((sum, r) => sum + r.effRate, 0) / rmdRows.length
     : 0.22;
 
-  const BRACKET_TOPS = FED_BRACKETS_MFJ.map(b => b[0]);
-  const BRACKET_RATES = FED_BRACKETS_MFJ.map(b => b[1]);
+  const BRACKET_TOPS = law().fedBracketsMFJ.map(b => b[0]);
+  const BRACKET_RATES = law().fedBracketsMFJ.map(b => b[1]);
   let targetCeiling = BRACKET_TOPS[1];
   for (let i = 0; i < BRACKET_RATES.length; i++) {
     if (avgEffRate <= BRACKET_RATES[i] + 0.01) { targetCeiling = BRACKET_TOPS[i]; break; }

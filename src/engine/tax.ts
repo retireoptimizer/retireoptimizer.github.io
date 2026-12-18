@@ -1,13 +1,5 @@
-import {
-  FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE,
-  STANDARD_DEDUCTION_MFJ, STANDARD_DEDUCTION_SINGLE,
-  SENIOR_ADDON_MFJ, SENIOR_ADDON_SINGLE,
-  SENIOR_BONUS_PER_PERSON, SENIOR_BONUS_FIRST_YEAR, SENIOR_BONUS_LAST_YEAR,
-  SENIOR_BONUS_PHASEOUT_START_SINGLE, SENIOR_BONUS_PHASEOUT_START_MFJ, SENIOR_BONUS_PHASEOUT_RATE,
-  LTCG_BRACKETS_MFJ, LTCG_BRACKETS_SINGLE,
-  SS_PROVISIONAL_BASE_MFJ, SS_PROVISIONAL_UPPER_MFJ,
-  SS_PROVISIONAL_BASE_SINGLE, SS_PROVISIONAL_UPPER_SINGLE,
-} from './taxConstants';
+import { law } from './law';
+import { SENIOR_BONUS_PER_PERSON, SENIOR_BONUS_FIRST_YEAR, SENIOR_BONUS_LAST_YEAR, SENIOR_BONUS_PHASEOUT_START_SINGLE, SENIOR_BONUS_PHASEOUT_START_MFJ, SENIOR_BONUS_PHASEOUT_RATE, SS_PROVISIONAL_BASE_MFJ, SS_PROVISIONAL_UPPER_MFJ, SS_PROVISIONAL_BASE_SINGLE, SS_PROVISIONAL_UPPER_SINGLE } from './law/statutory';
 import type { FilingStatus } from './filingStatus';
 
 /** Federal progressive tax on ordinary taxable income. Thresholds × inflationFactor. */
@@ -17,7 +9,7 @@ export function federalOrdinaryTax(
   inflationFactor: number,
 ): number {
   if (taxableIncome <= 0) return 0;
-  const brackets = filingStatus === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  const brackets = filingStatus === 'MFJ' ? law().fedBracketsMFJ : law().fedBracketsSingle;
   let tax = 0;
   let prev = 0;
   for (const [top, rate] of brackets) {
@@ -38,15 +30,16 @@ export function standardDeduction(
   ageB: number | undefined,
   inflationFactor: number,
 ): number {
+  const L = law();
   if (filingStatus === 'MFJ') {
-    const base = STANDARD_DEDUCTION_MFJ;
+    const base = L.stdDeductionMFJ;
     const addons =
-      (ageA >= 65 ? SENIOR_ADDON_MFJ : 0) +
-      (ageB !== undefined && ageB >= 65 ? SENIOR_ADDON_MFJ : 0);
+      (ageA >= 65 ? L.seniorAddonMFJ : 0) +
+      (ageB !== undefined && ageB >= 65 ? L.seniorAddonMFJ : 0);
     return (base + addons) * inflationFactor;
   }
-  const base = STANDARD_DEDUCTION_SINGLE;
-  const addon = ageA >= 65 ? SENIOR_ADDON_SINGLE : 0;
+  const base = L.stdDeductionSingle;
+  const addon = ageA >= 65 ? L.seniorAddonSingle : 0;
   return (base + addon) * inflationFactor;
 }
 
@@ -111,7 +104,7 @@ function stackedLtcgTax(
   inflationFactor: number,
 ): number {
   if (ltcgIncome <= 0) return 0;
-  const brackets = filingStatus === 'MFJ' ? LTCG_BRACKETS_MFJ : LTCG_BRACKETS_SINGLE;
+  const brackets = filingStatus === 'MFJ' ? law().ltcgBracketsMFJ : law().ltcgBracketsSingle;
   let remaining = ltcgIncome;
   let tax = 0;
   let prevTop = 0;
@@ -156,7 +149,7 @@ export function yearFederalTax(inp: YearTaxInputs): YearTaxOutputs {
   const totalIncome = inp.ordinaryIncome + inp.ltcgIncome;
   let marginalRate = 0;
   if (taxableOrdinary > 0) {
-    const brackets = inp.filingStatus === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+    const brackets = inp.filingStatus === 'MFJ' ? law().fedBracketsMFJ : law().fedBracketsSingle;
     for (const [top, rate] of brackets) {
       const cap = top === Infinity ? Infinity : top * inp.inflationFactor;
       if (taxableOrdinary <= cap) { marginalRate = rate; break; }

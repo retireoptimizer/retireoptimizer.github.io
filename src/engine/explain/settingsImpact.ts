@@ -2,6 +2,7 @@ import type { Plan } from '../../schemas/plan';
 import type { OptimizeResult } from '../optimizer';
 import type { Counterfactual, SettingImpact } from './decisionTrace';
 import { fmtM, fmtK, fmtUSD } from '../../lib/format';
+import { resolveCeiling } from '../law/ceiling';
 
 const PRESET_LABELS: Record<string, string> = {
   taxfirst:     'Taxable → Traditional → Roth',
@@ -41,6 +42,9 @@ export function buildSettingsImpact(
   const items: SettingImpact[] = [];
   const hasCustomPolicy = plan.customPolicy != null;
   const conv = plan.conversion;
+  // Stored ceilings are bracket IDs; show the session law's dollars (2027 law-year plan, D4).
+  const ceilBasis = plan.personB ? 'MFJ' : 'Single';
+  const convCeil = resolveCeiling(conv.bracketCeiling, ceilBasis);
   const optimizerOwns = (conv.optimize ?? true) !== false;
 
   // ── Withdrawal order preset ──────────────────────────────────────────────────
@@ -71,12 +75,13 @@ export function buildSettingsImpact(
   // (projection.ts:605 is in the else-branch of the activePolicy check at :599).
   // NOTE: this ceiling controls withdrawal sizing only — see convBracketCeiling below.
   const wdCeilActive = plan.withdrawalStrategy === 'bracketfill' && !hasCustomPolicy;
+  const wdCeil = resolveCeiling(plan.withdrawalBracketCeiling, ceilBasis);
   items.push({
     id: 'withdrawalBracketCeiling',
     label: 'Withdrawal bracket ceiling',
-    value: fmtK(plan.withdrawalBracketCeiling),
+    value: fmtK(wdCeil),
     effect: wdCeilActive
-      ? `Keeps withdrawals below ${fmtK(plan.withdrawalBracketCeiling)}/yr (today's $) to stay within the target bracket.`
+      ? `Keeps withdrawals below ${fmtK(wdCeil)}/yr (today's $) to stay within the target bracket.`
       : plan.withdrawalStrategy !== 'bracketfill'
         ? `Only used when withdrawal order is "Bracket-fill"; current order is "${presetLabel}".`
         : 'Optimizer policy controls ordering; this ceiling has no effect.',
@@ -102,10 +107,10 @@ export function buildSettingsImpact(
     convModeValue = 'Off';
     convModeEffect = 'No Roth conversions are scheduled.';
   } else if (conv.mode === 'bracket-fill') {
-    convModeValue = `Bracket-fill to ${fmtK(conv.bracketCeiling)}`;
+    convModeValue = `Bracket-fill to ${fmtK(convCeil)}`;
     convModeEffect = totalConvReal > 0
-      ? `Fills each year's bracket headroom up to ${fmtK(conv.bracketCeiling)} (today's $); ${fmtM(totalConvReal)} converted total.`
-      : `Fills each year's bracket headroom up to ${fmtK(conv.bracketCeiling)} (today's $); no conversions ran this plan.`;
+      ? `Fills each year's bracket headroom up to ${fmtK(convCeil)} (today's $); ${fmtM(totalConvReal)} converted total.`
+      : `Fills each year's bracket headroom up to ${fmtK(convCeil)} (today's $); no conversions ran this plan.`;
   } else if (conv.mode === 'manual') {
     convModeValue = 'Manual schedule';
     convModeEffect = totalConvReal > 0
@@ -134,10 +139,10 @@ export function buildSettingsImpact(
   items.push({
     id: 'convBracketCeiling',
     label: 'Conversion bracket ceiling',
-    value: fmtUSD(conv.bracketCeiling),
+    value: fmtUSD(convCeil),
     effect: ceilInert
       ? 'Bypassed — the optimizer sets per-year conversion amounts directly, so the ceiling does not limit sizing.'
-      : `Converts until taxable income reaches ${fmtK(conv.bracketCeiling)}/yr (today's $), after the year's withdrawals; a same-year Roth withdrawal uses up the same room.`,
+      : `Converts until taxable income reaches ${fmtK(convCeil)}/yr (today's $), after the year's withdrawals; a same-year Roth withdrawal uses up the same room.`,
     cfIds: ceilIds,
     bestAlternative: bestAlt(ceilIds, counterfactuals),
     inert: ceilInert,

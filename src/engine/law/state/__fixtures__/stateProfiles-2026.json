@@ -1,0 +1,143 @@
+{
+  "NONE": {
+    "code": "NONE",
+    "name": "Exclude State Tax",
+    "effectiveRate": 0,
+    "retirementExempt": true,
+    "ssExempt": true,
+    "personalExemptionPerPerson": 0,
+    "over65ExemptionPerPerson": 0,
+    "retirementExemptionPerPerson": 0,
+    "stdDeductionSingle": 0,
+    "stdDeductionMFJ": 0,
+    "brackets": null,
+    "note": "State income tax excluded from all calculations"
+  },
+  "IL": {
+    "code": "IL",
+    "name": "Illinois",
+    "effectiveRate": 0.0495,
+    "retirementExempt": true,
+    "ssExempt": true,
+    "personalExemptionPerPerson": 2925,
+    "over65ExemptionPerPerson": 1000,
+    "retirementExemptionPerPerson": 0,
+    "stdDeductionSingle": 0,
+    "stdDeductionMFJ": 0,
+    "brackets": null,
+    "note": "Flat 4.95% after $2,925/person + $1,000/person (65+) exemption (2026) · Retirement distributions and SS fully exempt · Capital gains taxed as ordinary income"
+  },
+  "CA": {
+    "code": "CA",
+    "name": "California",
+    "effectiveRate": 0.08,
+    "retirementExempt": false,
+    "ssExempt": true,
+    "personalExemptionPerPerson": 0,
+    "over65ExemptionPerPerson": 0,
+    "retirementExemptionPerPerson": 0,
+    "stdDeductionSingle": 0,
+    "stdDeductionMFJ": 0,
+    "brackets": null,
+    "note": "Progressive (avg ~8% at middle-high incomes, approximate) · SS exempt · Retirement distributions fully taxed"
+  },
+  "NY": {
+    "code": "NY",
+    "name": "New York",
+    "effectiveRate": 0,
+    "retirementExempt": false,
+    "ssExempt": true,
+    "personalExemptionPerPerson": 0,
+    "over65ExemptionPerPerson": 0,
+    "retirementExemptionPerPerson": 20000,
+    "stdDeductionSingle": 8000,
+    "stdDeductionMFJ": 16050,
+    "brackets": [
+      [
+        17150,
+        0.04
+      ],
+      [
+        23600,
+        0.045
+      ],
+      [
+        27900,
+        0.0525
+      ],
+      [
+        161550,
+        0.0585
+      ],
+      [
+        323200,
+        0.0625
+      ],
+      [
+        2155350,
+        0.0685
+      ],
+      [
+        "Infinity",
+        0.0965
+      ]
+    ],
+    "note": "Progressive 4%–9.65% · SS exempt · $20K/person retirement exclusion · Std deduction $8K single / $16,050 MFJ (2025 law)"
+  },
+  "TX": {
+    "code": "TX",
+    "name": "Texas",
+    "effectiveRate": 0,
+    "retirementExempt": true,
+    "ssExempt": true,
+    "personalExemptionPerPerson": 0,
+    "over65ExemptionPerPerson": 0,
+    "retirementExemptionPerPerson": 0,
+    "stdDeductionSingle": 0,
+    "stdDeductionMFJ": 0,
+    "brackets": null,
+    "note": "No state income tax"
+  },
+  "FL": {
+    "code": "FL",
+    "name": "Florida",
+    "effectiveRate": 0,
+    "retirementExempt": true,
+    "ssExempt": true,
+    "personalExemptionPerPerson": 0,
+    "over65ExemptionPerPerson": 0,
+    "retirementExemptionPerPerson": 0,
+    "stdDeductionSingle": 0,
+    "stdDeductionMFJ": 0,
+    "brackets": null,
+    "note": "No state income tax"
+  },
+  "WA": {
+    "code": "WA",
+    "name": "Washington",
+    "effectiveRate": 0,
+    "retirementExempt": true,
+    "ssExempt": true,
+    "personalExemptionPerPerson": 0,
+    "over65ExemptionPerPerson": 0,
+    "retirementExemptionPerPerson": 0,
+    "stdDeductionSingle": 0,
+    "stdDeductionMFJ": 0,
+    "brackets": null,
+    "note": "No state income tax (excluding 7% capital-gains tax on gains above ~$262K)"
+  },
+  "CUSTOM": {
+    "code": "CUSTOM",
+    "name": "Custom (Flat Rate)",
+    "effectiveRate": 0,
+    "retirementExempt": false,
+    "ssExempt": false,
+    "personalExemptionPerPerson": 0,
+    "over65ExemptionPerPerson": 0,
+    "retirementExemptionPerPerson": 0,
+    "stdDeductionSingle": 0,
+    "stdDeductionMFJ": 0,
+    "brackets": null,
+    "note": "User-defined flat rate applied to all income including retirement distributions and SS"
+  }
+}

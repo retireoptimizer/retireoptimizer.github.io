@@ -12,8 +12,9 @@ import {
 } from './savedPlan';
 import { richPlan, MANUAL_WINDOW, OPT_WINDOW } from '../__testutil__/strategyPlans';
 import { sampleSaved, optimizedSaved, staleSaved, fakeResult } from '../__testutil__/savedPlans';
-import { FED_BRACKETS_MFJ } from '../taxConstants';
+import { law } from '../law';
 import { planF_allTradCouple } from '../__golden/plans';
+import { legacySession } from '../__testutil__/legacySession';
 
 const end = (p: SavedPlan) => runProjection(enginePlan(p)).endTotalReal;
 const withManual = (p: SavedPlan, patch: Partial<SavedPlan['strategy']['manual']>): SavedPlan =>
@@ -24,7 +25,7 @@ const setActive = (p: SavedPlan, active: 'manual' | 'optimizer'): SavedPlan => (
 
 const manualEdit = fc.oneof(
   fc.constantFrom<Plan['withdrawalStrategy']>('taxfirst', 'rothfirst', 'tradfirst', 'proportional', 'bracketfill').map((preset) => ({ preset, customWindows: undefined })),
-  fc.constantFrom(...FED_BRACKETS_MFJ.slice(0, 5).map(([t]) => t)).map((withdrawalBracketCeiling) => ({ withdrawalBracketCeiling })),
+  fc.constantFrom(...law().fedBracketsMFJ.slice(0, 5).map(([t]) => t)).map((withdrawalBracketCeiling) => ({ withdrawalBracketCeiling })),
   fc.double({ min: 0, max: 1, noNaN: true }).map((pct) => ({ customWindows: [{ ...MANUAL_WINDOW, pctTaxable: pct, pctTraditional: 1 - pct, pctRoth: 0 }] })),
   fc.constantFrom('off', 'manual', 'auto-window', 'bracket-fill').map((mode) => ({ conversion: { ...sampleSaved().strategy.manual.conversion, mode, manualSchedule: { '60': 90_000 } } })),
   fc.boolean().map((payTaxFromBrokerage) => ({ payTaxFromBrokerage })),
@@ -43,9 +44,9 @@ describe('Phase 2 slots: the optimizer never sees "Set it myself"', () => {
   });
 
   it('the withdrawal ceiling no longer touches any conversion ceiling (Phase 1 known leak)', () => {
-    const p = withOptimizer(sampleSaved(), { optimizerDecidesConversions: false, conversion: { ...sampleSaved().strategy.optimizer.conversion, mode: 'bracket-fill', bracketCeiling: FED_BRACKETS_MFJ[3][0] } });
-    const edited = withManual(p, { preset: 'bracketfill', withdrawalBracketCeiling: FED_BRACKETS_MFJ[1][0] });
-    expect(optimizerView(edited).conversion.bracketCeiling).toBe(FED_BRACKETS_MFJ[3][0]);
+    const p = withOptimizer(sampleSaved(), { optimizerDecidesConversions: false, conversion: { ...sampleSaved().strategy.optimizer.conversion, mode: 'bracket-fill', bracketCeiling: law().fedBracketsMFJ[3][0] } });
+    const edited = withManual(p, { preset: 'bracketfill', withdrawalBracketCeiling: law().fedBracketsMFJ[1][0] });
+    expect(optimizerView(edited).conversion.bracketCeiling).toBe(law().fedBracketsMFJ[3][0]);
   });
 
   it('a hand-built blend never seeds the optimizer', () => {
@@ -135,6 +136,7 @@ describe('Phase 2 slots: optimizer settings and the result', () => {
 });
 
 describe('v35 fromFlat keeps every projection and status', () => {
+  legacySession();
   const flats: Array<[string, Plan]> = [
     ['no result', samplePlan()],
     ['rich optimized (user-owned conversions)', PlanSchema.parse(richPlan())],

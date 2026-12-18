@@ -8,6 +8,7 @@ import { usePlanStore } from './usePlanStore';
 import { legacyPlanInputKey, legacyManualScheduleKey, migratePlanToV34 } from './planMigrations';
 import { importPlanFromJSON } from '../storage/exportImport';
 import { richPlan, OPT_WINDOW } from '../engine/__testutil__/strategyPlans';
+import { legacySession } from '../engine/__testutil__/legacySession';
 
 /** A v33 saved plan whose optimizer result was stamped by the old keys. */
 function v33Plan(opts: { fresh: boolean; scheduleEdited?: boolean }): Record<string, unknown> {
@@ -24,6 +25,7 @@ const migrateStore = (plan: Record<string, unknown>, from: number) =>
   (usePlanStore.persist.getOptions().migrate!({ plan, scenarios: [] }, from) as { plan: SavedPlan }).plan;
 
 describe('v33 → v34 migration', () => {
+  legacySession();
   it('keeps a result that was current under the old keys current', () => {
     const raw = v33Plan({ fresh: true });
     migratePlanToV34(raw);
@@ -65,6 +67,7 @@ describe('v33 → v34 migration', () => {
 });
 
 describe('import of pre-v34 exports', () => {
+  legacySession();
   const file = (plan: Record<string, unknown>) =>
     JSON.stringify({ app: 'retirement-optimizer', version: 1, exportedAt: '2026-10-01T00:00:00Z', plan });
 

@@ -1,5 +1,6 @@
 import type { Portfolio } from '../schemas/plan';
-import { HSA_LIMIT_SELF_2026, HSA_LIMIT_FAMILY_2026, HSA_CATCHUP, HSA_CATCHUP_AGE, HSA_NONQUAL_PENALTY } from './taxConstants';
+import { law } from './law';
+import { HSA_CATCHUP, HSA_CATCHUP_AGE, HSA_NONQUAL_PENALTY } from './law/statutory';
 
 /** Owned health savings account (IRC §223). Pure helpers; the wiring lives in runProjection.
  *  Limits and eligibility follow decisions D4 and D6 of hsa-tips-qcd-plan.md. */
@@ -16,11 +17,11 @@ export const HSA_DEFAULT_PAY_AGE = 65;
 /** Owner's age from which the HSA pays medical-tagged spending. 0 = always. */
 export const hsaPayAge = (pf: Portfolio): number => pf.hsaPolicy?.payMedicalFromAge ?? HSA_DEFAULT_PAY_AGE;
 
-/** Base annual limit in nominal dollars: the 2026 limit indexed with the plan's inflation factor,
+/** Base annual limit in nominal dollars: the session law year's limit indexed with the plan's inflation factor,
  *  rounded down to a multiple of $50 (§223(g)(1)). The epsilon keeps exact multiples from flooring
  *  one step low after float multiplication. */
 export function hsaBaseLimit(coverage: HsaCoverage | undefined, inflationFactor: number): number {
-  const indexed = (coverage === 'family' ? HSA_LIMIT_FAMILY_2026 : HSA_LIMIT_SELF_2026) * inflationFactor;
+  const indexed = (coverage === 'family' ? law().hsaLimitFamily : law().hsaLimitSelf) * inflationFactor;
   return Math.floor(indexed / 50 + 1e-9) * 50;
 }
 

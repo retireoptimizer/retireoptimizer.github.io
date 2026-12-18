@@ -13,6 +13,7 @@ import { createBrowserPool, poolSize, type BrowserPool } from './optimizer2/pool
 // Asset URLs only: the HiGHS glue and wasm are fetched on the first LP solve, never bundled here.
 import highsGlueUrl from 'highs?url';
 import highsWasmUrl from 'highs/runtime?url';
+import { asOfYear, setAsOfYear } from './asOf';
 
 export interface OptimizeWorkerOptions {
   useNelderMead?: boolean;
@@ -30,21 +31,28 @@ export interface OptimizeWorkerOptions {
   pool?: boolean;
 }
 
+/** A worker reply stamped with the year it was computed for; `workerClient` checks it against the
+ *  session's (D1 defense in depth). */
+export type AsOfStamped<T> = T & { asOfYear: number };
+const stamp = <T extends object>(r: T): AsOfStamped<T> => Object.assign(r, { asOfYear: asOfYear() });
+
 export interface EngineWorkerAPI {
-  monteCarlo(plan: Plan, opts?: MonteCarloOptions): MonteCarloResult;
-  historicalSweep(plan: Plan, opts?: { equityPct?: number }): HistoricalSweepResult;
+  monteCarlo(plan: Plan, opts?: MonteCarloOptions): AsOfStamped<MonteCarloResult>;
+  historicalSweep(plan: Plan, opts?: { equityPct?: number }): AsOfStamped<HistoricalSweepResult>;
   optimize(
     plan: Plan,
     goal: UserGoal,
     options?: OptimizeWorkerOptions,
     onProgress?: (frac: number, message?: string) => void,
-  ): Promise<EngineResult>;
+  ): Promise<AsOfStamped<EngineResult>>;
   previewPresets(plan: Plan): PresetPreviewResult;
   /** Dev compare panel (P6.2): the scorecard's independent verifier (`verifyResult`, its defaults) on
    *  a result, against the plan it was optimized on. */
   verify(plan: Plan, result: OptimizeResult): Promise<VerifyResult>;
   /** Page base URL for worker-loaded assets (a blob-URL worker can't resolve relative URLs). */
   configureAssets(baseUrl: string): void;
+  /** The session's as-of year; sent once, before any other call. */
+  configureAsOf(year: number): void;
   /** Diagnostic: load HiGHS and solve a 2-variable LP (max 3x + 2y → 11 at x = 3, y = 1). */
   lpSmoke(): Promise<{ status: string; objective: number | null; seconds: number }>;
 }
@@ -79,10 +87,10 @@ async function optimizeV2(plan: Plan, goal: UserGoal, opts: EngineOptions, usePo
 
 const api: EngineWorkerAPI = {
   monteCarlo(plan, opts) {
-    return runMonteCarlo(plan, opts);
+    return stamp(runMonteCarlo(plan, opts));
   },
   historicalSweep(plan, opts) {
-    return runHistoricalSweep(plan, opts);
+    return stamp(runHistoricalSweep(plan, opts));
   },
   async optimize(plan, goal, options, onProgress) {
     await prepareEngine(options ?? {});
@@ -96,7 +104,7 @@ const api: EngineWorkerAPI = {
       mcSeed: options?.mcSeed,
       onProgress: onProgress ? (frac, msg) => onProgress(frac, msg) : undefined,
     };
-    return resolveEngine(opts) === 'v2' ? optimizeV2(plan, goal, opts, options?.pool !== false) : optimizeWith(plan, goal, opts);
+    return stamp(await (resolveEngine(opts) === 'v2' ? optimizeV2(plan, goal, opts, options?.pool !== false) : optimizeWith(plan, goal, opts)));
   },
   previewPresets(plan) {
     return previewAllPresets(plan);
@@ -107,6 +115,9 @@ const api: EngineWorkerAPI = {
   },
   configureAssets(baseUrl) {
     assetBase = baseUrl;
+  },
+  configureAsOf(year) {
+    setAsOfYear(year);
   },
   async lpSmoke() {
     const highs = await loadHighs();

@@ -7,7 +7,7 @@ import type { UserGoal } from '../recommender';
 import { runProjection, depletionAge as calcDepletionAge } from '../projection';
 import { compareWithWithoutConversion, hasComparableConversionBaseline } from '../comparison';
 import { REC_GOALS } from '../recommender';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../taxConstants';
+import { ceilingOptions } from '../law/ceiling';
 import { hsaTaxableBalance } from '../taxAdjusted';
 import { resolveStrategy } from '../strategy/resultSettings';
 import { householdPlanThroughAgeA } from '../streamWindow';
@@ -124,12 +124,13 @@ function compareCf(a: Counterfactual, b: Counterfactual): number {
 
 const PRESETS = ['taxfirst', 'rothfirst', 'tradfirst', 'proportional', 'bracketfill'] as const;
 
-/** Bracket tops for the three ceiling counterfactuals (today's $, engine inflates at use time), on
- *  the plan's filing status as the UI's ceiling pickers choose it: the engine applies a stored
- *  ceiling as-is (`effectiveBracketCeiling`), so a single filer's "12% top" is $50,400, not $100,800 (F10). */
+/** Bracket tops for the three ceiling counterfactuals, on the plan's filing status as the UI's
+ *  ceiling pickers choose it, so a single filer's "12% top" is the Single top, not the MFJ one (F10).
+ *  Stored as canonical tops (bracket IDs) that the engine resolves in the session's law (2027
+ *  law-year plan, D4). */
 function bracketTops(plan: Plan): { ceil12: number; ceil22: number; ceil24: number } {
-  const b = plan.personB ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
-  return { ceil12: b[1][0], ceil22: b[2][0], ceil24: b[3][0] };
+  const [, c12, c22, c24] = ceilingOptions(plan.personB ? 'MFJ' : 'Single').map((o) => o.value);
+  return { ceil12: c12, ceil22: c22, ceil24: c24 };
 }
 
 /** Copy a policy's windows with convAmt absent so bracket-fill mode regains control.

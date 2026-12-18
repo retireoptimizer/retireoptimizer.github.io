@@ -7,6 +7,7 @@ import { ageChipLabel, calendarYearAge } from '../lib/ageUtils';
 import { fmtK, fmtM, fmtPct } from '../lib/format';
 import { Field, Money, Pct, Int, Text, Select, Group, Panel } from './ui';
 import { sameSel, type Selection, type Who, type AccountKind } from './model';
+import { asOfYear } from '../engine/asOf';
 
 const isValidDob = (iso: string): boolean => {
   if (!iso || iso.length < 10) return false;
@@ -125,7 +126,7 @@ export function Accounts({ plan, sel, onSelect }: { plan: SavedPlan; sel: Select
     );
   };
   return (
-    <Panel id="accounts" title="Accounts" meta={`${fmtM(total)} · balances on Jan 1, ${new Date().getFullYear()}`}>
+    <Panel id="accounts" title="Accounts" meta={`${fmtM(total)} · balances on Jan 1, ${asOfYear()}`}>
       <div className="lx-acct-cols">
         {col('A', plan.personA.name || 'Person A', pf.personA)}
         {pf.personB && col('B', plan.personB?.name || 'Person B', pf.personB)}

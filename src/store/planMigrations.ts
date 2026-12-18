@@ -11,7 +11,8 @@ import { optimizerKey } from '../engine/strategy/optimizerInput';
 import { liveSettings } from '../engine/strategy/resultSettings';
 import { fromFlat } from '../engine/strategy/savedPlan';
 import { policyStatus } from '../engine/policyStatus';
-import { FED_BRACKETS_MFJ } from '../engine/taxConstants';
+import { y2026 } from '../engine/law';
+import { asOfYear } from '../engine/asOf';
 
 /**
  * v23 → v24
@@ -149,7 +150,7 @@ export function migratePlanToV25(raw: Record<string, unknown>): void {
     const byA = parseInt(pA.dob.slice(0, 4), 10);
     const byB = parseInt(pB.dob.slice(0, 4), 10);
     if (!isNaN(byA) && !isNaN(byB)) {
-      const curYear = new Date().getFullYear();
+      const curYear = asOfYear();
       const deltaBA = (curYear - byB) - (curYear - byA); // startAgeB - startAgeA
       planThroughBInAFrame = planThroughAgeB - deltaBA;
     }
@@ -338,9 +339,10 @@ export function migrateFlatFields(plan: Record<string, unknown>, fromVersion: nu
   }
   // v9: withdrawalBracketCeiling added (configurable bracket-fill ceiling for withdrawal ordering).
   if (fromVersion < 9) {
-    if (!('withdrawalBracketCeiling' in plan)) plan.withdrawalBracketCeiling = FED_BRACKETS_MFJ[1][0];
+    if (!('withdrawalBracketCeiling' in plan)) plan.withdrawalBracketCeiling = y2026.values.fedBracketsMFJ![1][0]; // canonical 2026 top, never law() (F2)
   }
-  // v10: migrate stale 2025 bracket thresholds → 2026 values (taxConstants update).
+  // v10: migrate stale 2025 bracket thresholds → 2026 values (literal map; never law(), which would
+  // rewrite legacy plans to the session year's tops and change their keys, 2027 law-year plan F2).
   if (fromVersion < 10) {
     const OLD_TO_NEW: Record<number, number> = { 23850: 24800, 96950: 100800, 206700: 211400, 394600: 403550 };
     const wdCur = plan.withdrawalBracketCeiling as number | undefined;
@@ -505,5 +507,9 @@ export function migrateStoredPlan(plan: Record<string, unknown>, fromVersion: nu
   // v40 (bracket-fill conversion cap): no migration either. strategy.result.capSized is optional and only
   // new results carry it; a v39 result whose projection the cap changes reads out of date through
   // resultStatus, not through its key (see planMigrationV40.test.ts).
+  // v41 (2027 law-year rollover, D5/D6): no migration either. strategy.result.asOfYear and
+  // balancesAsOfYear are optional and outside the key ('output' / 'display'); absent reads as 2026
+  // (LEGACY_RESULT_YEAR), so a v40 plan loads unchanged with the same key and is fresh while the
+  // session year is 2026 (see planMigrationV41.test.ts).
   return plan;
 }

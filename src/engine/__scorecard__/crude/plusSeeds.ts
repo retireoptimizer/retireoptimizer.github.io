@@ -2,7 +2,7 @@ import type { Plan } from '../../../schemas/plan';
 import type { BlendWindow } from '../../blendPolicy';
 import { runProjection, type ProjectionResult } from '../../projection';
 import { householdPlanThroughAgeA } from '../../planInputKey';
-import { FED_BRACKETS_MFJ } from '../../taxConstants';
+import { law } from '../../law';
 
 /**
  * P1.3 crude+ extra seeds (redesign-plan §0.7, 2026-11-05): the starting points v1 screens as
@@ -16,7 +16,7 @@ import { FED_BRACKETS_MFJ } from '../../taxConstants';
  * Seeds come from the plan alone (never customPolicy or a previous result): output = f(plan, goal).
  */
 
-const TOP = (i: number) => FED_BRACKETS_MFJ[i][0];
+const TOP = (i: number) => law().fedBracketsMFJ[i][0];
 /** optimizer.ts BF_WITHDRAWAL_CEILINGS (copied: not exported). */
 const WD_CEILINGS = [TOP(1), TOP(2)];
 const CONV_CEILINGS = [TOP(1), TOP(2), TOP(3)];

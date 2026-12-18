@@ -7,6 +7,7 @@ import WhatIfBar from '../components/WhatIfBar';
 import ScenarioCompare from '../components/ScenarioCompare';
 import StrategyChooser from '../components/StrategyChooser';
 import OptimizingLabel from '../components/OptimizingLabel';
+import BalancesNotice from '../components/BalancesNotice';
 import type { Scenario } from '../engine/scenario';
 import { depletionAge, initialWithdrawalRate } from '../engine/projection';
 import PortfolioTrajectory from '../components/charts/PortfolioTrajectory';
@@ -147,6 +148,7 @@ export default function Dashboard() {
   return (
     <div className="page">
       <div className="page-body">
+        <BalancesNotice linkToInputs />
 
         {/* ── Pending optimizer result banner ── */}
         {pendingPlan && (

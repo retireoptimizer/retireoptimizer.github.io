@@ -8,7 +8,7 @@
 // explanation audit (`audit/explanationAudit.ts`) checks the shown text against it.
 import type { Plan } from '../../schemas/plan';
 import { runProjection, type ProjectionResult, type ProjectionRow } from '../projection';
-import { IRMAA_TIERS_MFJ, IRMAA_TIERS_SINGLE } from '../taxConstants';
+import { law } from '../law';
 import { fmtPerDollar as cents, fmtUSD } from '../../lib/format';
 import { acaEdge, acaEdgeLabel, acaPremiumAt, acaYear } from './acaContext';
 
@@ -133,7 +133,7 @@ function irmaaThreshold(rows: ProjectionRow[], i: number): { limit: number; gap:
   const r = rows[i], r2 = rows[i + 2];
   if (!r2) return null;
   const magi = r.magi + r.exemptInterest;
-  const tiers = r2.filingStatus === 'MFJ' ? IRMAA_TIERS_MFJ : IRMAA_TIERS_SINGLE;
+  const tiers = r2.filingStatus === 'MFJ' ? law().irmaaTiersMFJ : law().irmaaTiersSingle;
   for (const t of tiers) {
     const limit = t.magiTop * r2.inflationFactor;
     if (magi < limit) return { limit, gap: limit - magi, age: r2.ageA };

@@ -1,16 +1,22 @@
-import { describe, it, expect } from 'vitest';
+import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { runProjection, effectiveBracketCeiling } from './projection';
 import { optimizeCached } from './__testutil__/optimizeCached';
 import { engineTimeout } from './__testutil__/testEngine';
 import { applyResultToPlan } from './applyOptimizerResult';
 import { planF_allTradCouple } from './__golden/plans';
 import { samplePlan as defaultPlan } from '../schemas/plan';
-import { FED_BRACKETS_MFJ } from './taxConstants';
+import { law } from './law';
 import { capViolations } from './__invariants__/conversionCap';
+import { pinDate, unpinDate } from './__regression__/snapshotUtil';
 
 /** The conversion.optimize gate, split out of optimizer.test.ts so its three optimizer runs (samplePlan
  *  twice, planF) run in parallel with the coordination suite: on v2 the combined file took ~6 min alone
  *  and ~15 min under opt-tier load (P7.3a). */
+
+// Pinned: samplePlan's only bracket-fill room (~$36K at 65) depends on how many years the 2026 ceiling is
+// indexed before that age; on a 2027 clock it is one fewer and the baseline converts nothing (2027 plan, P0.7).
+beforeAll(pinDate);
+afterAll(unpinDate);
 
 describe('conversion.optimize gate', () => {
   it('mode=off, no policy → zero conversions everywhere (legacy path)', () => {
@@ -54,7 +60,7 @@ describe('conversion.optimize gate', () => {
     // This test pins the exact scenario the bugs affected: bracketfill withdrawal + taxable div yield.
     const plan = defaultPlan();
     plan.withdrawalStrategy = 'bracketfill';
-    plan.withdrawalBracketCeiling = FED_BRACKETS_MFJ[2][0]; // 22% top
+    plan.withdrawalBracketCeiling = law().fedBracketsMFJ[2][0]; // 22% top
     plan.expenseStreams[0].annualAmount = 150000; // high spend forces bracket fill every year
     const proj = runProjection(plan);
     const ssStartAge = plan.personA.ssClaimAge;
@@ -63,7 +69,7 @@ describe('conversion.optimize gate', () => {
       if (r.phase !== 'Retire' && r.phase !== 'SemiRetire') continue;
       if (r.ageA >= ssStartAge) continue; // skip years with SS (feedback complicates the check)
       const baseStdD = r.stdDeduction - r.seniorBonus;
-      const ceilingNominal = effectiveBracketCeiling(plan.withdrawalBracketCeiling, r.filingStatus) * r.inflationFactor;
+      const ceilingNominal = effectiveBracketCeiling(plan.withdrawalBracketCeiling, r.filingStatus, plan.personB ? 'MFJ' : 'Single') * r.inflationFactor;
       expect(
         r.ordIncome - baseStdD,
         `year ${r.year} ageA=${r.ageA}: taxableOrd ${(r.ordIncome - baseStdD).toFixed(0)} exceeds ceiling ${ceilingNominal.toFixed(0)} + 500`

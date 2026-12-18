@@ -1,5 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { afterAll, describe, it, expect } from 'vitest';
 import { acaNetPremium, federalPovertyLevel } from './aca';
+import { pinDate, unpinDate } from './__regression__/snapshotUtil';
+
+// Pinned to 2026: the figures below are 2026 law (2027 law-year plan; later years come from law/).
+pinDate();
+afterAll(unpinDate);
 
 describe('federalPovertyLevel', () => {
   // 2026 coverage uses the 2025 HHS guidelines (26 CFR 1.36B-1(h)): $15,650 + $5,500 per person.

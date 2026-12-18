@@ -1,7 +1,7 @@
 import type { Plan } from '../../schemas/plan';
 import { defaultPlan } from '../../schemas/plan';
 import { mulberry32 } from '../returnModels';
-import { FED_BRACKETS_MFJ } from '../taxConstants';
+import { y2026 } from '../law';
 
 /** Generated scenario matrix for the optimizer scorecard (redesign-plan §4.2).
  *
@@ -75,7 +75,8 @@ export function pairwiseRows(seed = MATRIX_SEED): MatrixRow[] {
 export const matrixId = (r: MatrixRow): string =>
   `M-${r.household}-${r.assets}-r${r.retireAge}-ss${r.ss}-${r.returns}-${r.state}-${r.feature}-L${r.legacy}-${r.conversions}`;
 
-const BRACKET_12_TOP_MFJ = FED_BRACKETS_MFJ[1][0];
+// A stored ceiling, so the canonical 2026 top (2027 law-year plan, D4).
+const BRACKET_12_TOP_MFJ = y2026.values.fedBracketsMFJ![1][0];
 
 /** One matrix row as a Plan. Still-working people are 5 years from retirement and contribute;
  *  'retired' retires this year (current age = retirement age, no contributions). */

@@ -30,4 +30,16 @@ export default defineConfig([
       }],
     },
   },
+  // 2027 law-year plan D1: one as-of year per session. App code reads the year only through
+  // asOfYear() (src/engine/asOf.ts); a Date year read would drift from the workers and ?asOf.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/engine/asOf.ts', 'src/**/*.test.{ts,tsx}', 'src/**/__*/**', 'src/test/**'],
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: "CallExpression[callee.property.name=/^get(UTC)?FullYear$/]",
+        message: 'Read the year through asOfYear() from src/engine/asOf.ts (one as-of year per session).',
+      }],
+    },
+  },
 ])

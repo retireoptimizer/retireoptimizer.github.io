@@ -310,6 +310,17 @@ export function GuideContent() {
         to a state with no income tax (like Florida or Texas), select that state now. It can
         meaningfully change the long-term picture.
       </P>
+      <P>
+        State amounts come from each state&apos;s law for the current tax year, shown with that
+        year under the picker. Amounts the state indexes to inflation (the Illinois basic
+        exemption) grow with your inflation assumption in later years; a figure the state has not
+        published yet is estimated and marked <em>est.</em> Amounts fixed by statute (New York
+        brackets, standard deduction and the $20,000 retirement exclusion; the Illinois $1,000
+        exemption at 65) stay at their dollar amounts, and New York&apos;s enacted rate cuts apply
+        in the year they take effect. New York&apos;s exclusion starts at age 59&frac12;, and
+        Illinois allows no exemption once income is above $250,000 ($500,000 joint). California
+        uses an approximate average rate.
+      </P>
 
       <H3>ACA Healthcare (pre-Medicare years)</H3>
       <P>
@@ -1119,6 +1130,13 @@ export function GuideContent() {
         growing while you stay in a manageable bracket. A sudden spike in your mid-70s usually
         means Required Minimum Distributions are pushing income into a higher bracket. That is a
         signal that Roth conversions before age 73 could help.
+      </P>
+      <P>
+        Federal amounts (brackets, standard deduction, capital-gains thresholds, IRA, HSA and QCD
+        limits, ACA poverty levels and IRMAA tiers) come from the IRS, CMS and HHS figures for the
+        current tax year, then grow with your inflation assumption in later years. If the app is
+        used in a year whose figures it does not have yet, it estimates them from the last
+        published year and marks them <em>est.</em> (bracket choices, IRMAA tiers).
       </P>
 
       <H3>State tab</H3>

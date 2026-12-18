@@ -14,7 +14,7 @@
 import type { Plan } from '../../../schemas/plan';
 import type { BlendWindow } from '../../blendPolicy';
 import { runProjection, type ProjectionResult } from '../../projection';
-import { FED_BRACKETS_MFJ } from '../../taxConstants';
+import { y2026 } from '../../law';
 import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
 import { decisionYears } from '../core/years';
 
@@ -26,7 +26,9 @@ export const SEED_SPLITS = {
   roth: { pctTaxable: 0, pctTraditional: 0, pctRoth: 1 },
 } as const;
 
-const TOP = (i: number) => FED_BRACKETS_MFJ[i][0];
+/** Ceilings are written into seed plans, so they are the canonical 2026 tops (bracket IDs the
+ *  projection maps to the session's law, 2027 law-year plan D4). */
+const TOP = (i: number) => y2026.values.fedBracketsMFJ![i][0];
 /** optimizer.ts BF_WITHDRAWAL_CEILINGS (copied: not exported). */
 const WD_CEILINGS = [TOP(1), TOP(2)];
 const CONV_CEILINGS = [TOP(1), TOP(2), TOP(3)];

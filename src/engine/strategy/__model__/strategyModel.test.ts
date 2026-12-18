@@ -17,7 +17,7 @@ import {
   type OptimizeFn, type ConversionChoice,
 } from '../../../store/strategyActions';
 import { exportPlanToJSON, importPlanFromJSON } from '../../../storage/exportImport';
-import { FED_BRACKETS_MFJ } from '../../taxConstants';
+import { law } from '../../law';
 
 /**
  * §6.4 model-based test. Random command sequences drive the real stores and the real runner;
@@ -67,7 +67,7 @@ type Cmd =
   | { t: 'Reload' }
   | { t: 'Reset' };
 
-const CEILINGS = FED_BRACKETS_MFJ.slice(0, 5).map(([top]) => top);
+const CEILINGS = law().fedBracketsMFJ.slice(0, 5).map(([top]) => top);
 const cmd: fc.Arbitrary<Cmd> = fc.oneof(
   fc.record({ t: fc.constant('EditFact' as const), what: fc.constantFrom('expense' as const, 'ss' as const, 'balance' as const), v: fc.integer({ min: 1, max: 20 }) }),
   fc.record({ t: fc.constant('EditConversion' as const), choice: fc.constantFrom<ConversionChoice>('optimizer', 'off', 'bracket-fill', 'auto-window', 'manual'), ceiling: fc.constantFrom(...CEILINGS) }),

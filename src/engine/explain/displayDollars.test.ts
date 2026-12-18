@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { notesInDisplayDollars } from './displayDollars';
 import { irmaaHeadroomNote } from './headroom';
-import { IRMAA_TIERS_MFJ } from '../taxConstants';
+import { law } from '../law';
 import type { ProjectionRow } from '../projection';
 import type { YearDecision } from './yearDecisions';
 
@@ -16,7 +16,7 @@ describe('notesInDisplayDollars', () => {
   });
   it('rebuilds IRMAA notes so income and premiums each use their own year', () => {
     const irmaaRows = [71, 72, 73].map((ageA, i) => ({
-      year: 2030 + i, ageA, filingStatus: 'MFJ', magi: IRMAA_TIERS_MFJ[2].magiTop * 1.21, exemptInterest: 0,
+      year: 2030 + i, ageA, filingStatus: 'MFJ', magi: law().irmaaTiersMFJ[2].magiTop * 1.21, exemptInterest: 0,
       inflationFactor: [1.1, 1.15, 1.21][i],
     })) as ProjectionRow[];
     const nominal = irmaaHeadroomNote(irmaaRows, 0)!;

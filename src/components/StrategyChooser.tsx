@@ -5,13 +5,14 @@ import { useOptimizerStore } from '../store/useOptimizerStore';
 import { STRATEGIES } from '../engine/strategyPresets';
 import { USER_GOALS, type UserGoal } from '../engine/recommender';
 import { runOptimizer, discardPending } from '../store/strategyActions';
-import { resultStatus, canReOptimize, enginePlan } from '../engine/strategy/savedPlan';
+import { resultStatus, canReOptimize, enginePlan, resultYear, staleReason } from '../engine/strategy/savedPlan';
+import { asOfYear } from '../engine/asOf';
 import { earlyRuleApplies } from '../engine/earlyWithdrawalWarnings';
 import StrategyCustomizeSheet from './strategy/StrategyCustomizeSheet';
 import ConversionPills from './strategy/ConversionPills';
 import { pillStyle, selectPillStyle, editLinkStyle } from './strategy/pillStyles';
 import Chk from './strategy/Chk';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../engine/taxConstants';
+import { canonicalCeiling, ceilingOptions } from '../engine/law/ceiling';
 import { GOAL_LABELS as GOAL_SHORT_LABELS } from '../engine/goalLabels';
 import { engineOverride } from '../engine/engineOverride';
 import { nothingToScale } from '../engine/fixedExpenses';
@@ -52,9 +53,10 @@ export default function StrategyChooser() {
   const selectedGoal = effectivePlan.strategy.optimizer.goal;
   const reOptimizeEnabled = !optimizing && canReOptimize(effectivePlan);
 
-  const brackets = plan.personB ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
-  const bracketOptions = brackets.slice(0, 5).map(([top, rate]) => ({
-    value: top, label: `${Math.round(rate * 100)}% ($${top.toLocaleString()})`,
+  // Valued by canonical top (what is stored), labelled with the session law's top (D4).
+  const ceilBasis = plan.personB ? 'MFJ' : 'Single';
+  const bracketOptions = ceilingOptions(ceilBasis).map(({ value, rate, top, est }) => ({
+    value, label: `${Math.round(rate * 100)}% ($${top.toLocaleString()}${est})`,
   }));
   // "Set it myself" bracket-fill ceiling is capped at the withdrawal bracket-fill ceiling when
   // that withdrawal preset is active: you can't convert above the bracket you're already filling.
@@ -207,7 +209,11 @@ export default function StrategyChooser() {
                 </button>
                 {optimizing && <OptimizerStep message={step} />}
                 {stale && (
-                  <div style={{ fontSize: 11, color: 'var(--warning)', fontWeight: 600 }}>Your plan changed. Re-optimize to update the strategy.</div>
+                  <div style={{ fontSize: 11, color: 'var(--warning)', fontWeight: 600 }}>
+                    {staleReason(effectivePlan) === 'year'
+                      ? `Optimized for ${resultYear(result!)}. Re-optimize for ${asOfYear()} tax law and ages.`
+                      : 'Your plan changed. Re-optimize to update the strategy.'}
+                  </div>
                 )}
                 {switchEngine && (
                   <div data-testid="engine-switch" style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'monospace' }}>
@@ -236,7 +242,7 @@ export default function StrategyChooser() {
                   if (s.key === 'bracketfill') {
                     return (
                       <select key={s.key} title={s.description}
-                        value={isActive ? manual.withdrawalBracketCeiling : ''}
+                        value={isActive ? canonicalCeiling(manual.withdrawalBracketCeiling, ceilBasis) : ''}
                         onChange={(e) => {
                           const val = parseInt(e.target.value, 10);
                           if (isNaN(val)) return;

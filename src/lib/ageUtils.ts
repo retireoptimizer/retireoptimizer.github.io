@@ -1,16 +1,21 @@
+import { asOfYear } from '../engine/asOf';
+
 /**
  * Exact age as of today using full DOB, not just birth year.
  * Returns the last birthday age, not the "age you turn this year."
+ * The year is the session's as-of year (so `?asOf` and the rollover agree); month and day are today's.
  */
 export function exactAgeFromDob(iso: string): number {
   if (!iso || iso.length < 10) return 0;
-  const dob = new Date(iso);
-  if (isNaN(dob.getTime())) return 0;
+  if (isNaN(new Date(iso).getTime())) return 0;
+  // Year, month and day from the string: `new Date(iso)` is UTC midnight, the previous local day
+  // west of Greenwich.
+  const month = parseInt(iso.slice(5, 7), 10) - 1, day = parseInt(iso.slice(8, 10), 10);
   const today = new Date();
-  let age = today.getFullYear() - dob.getFullYear();
+  let age = asOfYear() - parseInt(iso.slice(0, 4), 10);
   const hadBirthday =
-    today.getMonth() > dob.getMonth() ||
-    (today.getMonth() === dob.getMonth() && today.getDate() >= dob.getDate());
+    today.getMonth() > month ||
+    (today.getMonth() === month && today.getDate() >= day);
   if (!hadBirthday) age -= 1;
   return age;
 }
@@ -21,7 +26,7 @@ export function exactAgeFromDob(iso: string): number {
  */
 export function calendarYearAge(iso: string): number {
   if (!iso || iso.length < 4) return 0;
-  return new Date().getFullYear() - parseInt(iso.slice(0, 4), 10);
+  return asOfYear() - parseInt(iso.slice(0, 4), 10);
 }
 
 /**

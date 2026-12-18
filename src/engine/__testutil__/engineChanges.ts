@@ -28,6 +28,10 @@ const CHANGES: { why: string; names: string[] }[] = [
     why: '2026-11-30 P7.0: with one spouse past 59½ and the other not, pre-tax draws come out of the older spouse\'s IRA first',
     names: ['samplePlan'],
   },
+  {
+    why: '2026-12-15 law-year D8 (PS.2-PS.4): state statutory amounts unscaled by row year, NY 2026+ tables, NY 59½ gate, IL §204(g) AGI cap',
+    names: ['planB_largeTradSingle', 'planC_bracketFillConv', 'planN_shortLivedA', 'planP_tightPlan'],
+  },
 ];
 export const ENGINE_CHANGED: ReadonlySet<string> = new Set(CHANGES.flatMap((c) => c.names));
 

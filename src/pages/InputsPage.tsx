@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { runOptimizer } from '../store/strategyActions';
 import ConversionPills from '../components/strategy/ConversionPills';
 import { useNavigate } from 'react-router-dom';
+import BalancesNotice from '../components/BalancesNotice';
 import { usePlanStore, useEnginePlan } from '../store/usePlanStore';
 import { householdTotals, resolveGrowthRate } from '../schemas/plan';
 import type { IncomeStream, ExpenseStream, LumpSumEvent, PersonPortfolio, GrowthRate, EndRule } from '../schemas/plan';
@@ -15,13 +16,15 @@ import { runProjection } from '../engine/projection';
 import { ssStartAge } from '../engine/socialSecurity';
 import { NumberInput } from '../components/inputs/NumberInput';
 import { LegacyTargetInput } from '../components/inputs/LegacyTargetInput';
-import { listStates } from '../engine/stateTax';
+import { listStates, stateProfile } from '../engine/stateTax';
 import { fmtM, fmtK, fmtPct, fmtFull } from '../lib/format';
 import { ageChipLabel, exactAgeFromDob, calendarYearAge } from '../lib/ageUtils';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { INCOME_TEMPLATES, EXPENSE_TEMPLATES } from '../engine/streamTemplates';
 import { USER_GOALS, type UserGoal } from '../engine/recommender';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, IRA_CONTRIB_LIMIT, IRA_CATCHUP, IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS } from '../engine/taxConstants';
+import { law } from '../engine/law';
+import { ceilingOptions } from '../engine/law/ceiling';
+import { IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS } from '../engine/law/statutory';
 import StrategyCustomizeSheet from '../components/strategy/StrategyCustomizeSheet';
 import { HsaBlock, HsaPolicyRow } from '../components/inputs/HsaBlock';
 import { TipsLadderCard } from '../components/inputs/TipsLadderCard';
@@ -30,6 +33,7 @@ import { engineSwitchEnabled } from '../engine/engineOverride';
 import { hasLockedExpense, nothingToScale } from '../engine/fixedExpenses';
 import { AmountLock, MaxSpendLockNote } from '../components/AmountLock';
 import OptimizingLabel, { OptimizerStep } from '../components/OptimizingLabel';
+import { asOfYear } from '../engine/asOf';
 
 const headerStyle: React.CSSProperties = { fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', whiteSpace: 'nowrap' };
 
@@ -267,9 +271,9 @@ export default function InputsPage() {
   const A = plan.personA;
   const B = plan.personB;
   const asm = plan.assumptions;
-  const brackets = B ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
-  const convBracketOptions = brackets.slice(0, 5).map(([top, rate]: readonly [number, number]) => ({
-    value: top, label: `${Math.round(rate * 100)}% ($${top.toLocaleString()})`,
+  // Valued by canonical top (what is stored), labelled with the session law's top (D4).
+  const convBracketOptions = ceilingOptions(B ? 'MFJ' : 'Single').map(({ value, rate, top, est }) => ({
+    value, label: `${Math.round(rate * 100)}% ($${top.toLocaleString()}${est})`,
   }));
   const pf = plan.portfolio;
   const hasHsa = (pf.personA.hsa ?? 0) > 0 || (pf.personA.hsaContribution ?? 0) > 0 || (pf.personB?.hsa ?? 0) > 0 || (pf.personB?.hsaContribution ?? 0) > 0;
@@ -480,9 +484,12 @@ export default function InputsPage() {
                       onCommit={(v) => setCustomStateTaxRate(v / 100)}
                     />
                   )}
-                  <div className="helper-text">TX/FL/WA exact; CA/NY/IL approx</div>
+                  <div className="helper-text">IL/NY by statute; CA approx</div>
                   {plan.state === 'CUSTOM' && <div className="helper-text">Incl. SS &amp; retirement</div>}
                 </div>
+                {plan.state !== 'NONE' && plan.state !== 'CUSTOM' && (
+                  <div className="helper-text" style={{ marginTop: 6, maxWidth: 360, lineHeight: 1.4 }}>{stateProfile(plan.state)?.note}</div>
+                )}
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
@@ -702,7 +709,7 @@ export default function InputsPage() {
                     const yearsLeft = INHERITED_DEADLINE_YEARS + 1 - yearsAgo;
                     return (
                       <div style={{ gridColumn: '1 / -1', fontSize: 11.5, color: 'var(--text-secondary)', padding: '2px 0 4px' }}>
-                        <strong style={{ color: 'var(--text-primary)' }}>Enter the account balance on January 1, {new Date().getFullYear()}, the same date as your Portfolio balances.</strong>{' '}
+                        <strong style={{ color: 'var(--text-primary)' }}>Enter the account balance on January 1, {asOfYear()}, the same date as your Portfolio balances.</strong>{' '}
                         Inherited {yearsAgo} {yearsAgo === 1 ? 'year' : 'years'} ago. It must be emptied within {yearsLeft} {yearsLeft === 1 ? 'year' : 'years'}, counting this year. Don't include this account in your Portfolio balances.
                       </div>
                     );
@@ -798,10 +805,11 @@ export default function InputsPage() {
         {/* ── Section 3: Portfolio ─────────────────── */}
         <div className="panel" style={{ marginBottom: 20 }}>
           <div className="panel-header">
-            <div className="panel-title"><div className="panel-title-dot"></div>Portfolio<span style={{ fontWeight: 400, fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>· balances as of Jan 1, {new Date().getFullYear()}</span></div>
+            <div className="panel-title"><div className="panel-title-dot"></div>Portfolio<span style={{ fontWeight: 400, fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>· balances as of Jan 1, {asOfYear()}</span></div>
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Total: {fmtM(total)}</span>
           </div>
           <div className="panel-body">
+            <BalancesNotice />
             {/* Returns + Inflation on one row */}
             <div style={{ display: 'flex', gap: 0, marginBottom: 20, flexDirection: isMobile ? 'column' : 'row' }}>
               <div style={{ flex: 3 }}>
@@ -970,8 +978,8 @@ export default function InputsPage() {
             </div>
             {hasHsa && <HsaPolicyRow value={pf.hsaPolicy?.payMedicalFromAge} onChange={(age) => setHsaPolicy(age === undefined ? undefined : { payMedicalFromAge: age })} />}
             <TipsLadderCard
-              portfolio={pf} nameA={nameA} nameB={pf.personB ? nameB : undefined} startYear={new Date().getFullYear()}
-              ageA={isValidDob(A.dob) ? new Date().getFullYear() - parseInt(A.dob.slice(0, 4), 10) : undefined}
+              portfolio={pf} nameA={nameA} nameB={pf.personB ? nameB : undefined} startYear={asOfYear()}
+              ageA={isValidDob(A.dob) ? asOfYear() - parseInt(A.dob.slice(0, 4), 10) : undefined}
               retireAgeA={A.retirementAge} ssClaimAgeA={ssStartAge(plan, 'A')} onChange={setTipsLadder}
             />
           </div>
@@ -1141,7 +1149,7 @@ function PortfolioPersonSection({ name, data, onChange, isRetired = false, infla
   const splitPct = Math.round((split.taxable + split.traditional + split.roth) * 100);
   // Cap shown in today's dollars, keyed off age at the start of the window. The engine indexes
   // both the base limit and the catch-up to CPI year by year.
-  const spousalCap = IRA_CONTRIB_LIMIT + ((spousal?.fromAge ?? 0) >= IRA_CATCHUP_AGE ? IRA_CATCHUP : 0);
+  const spousalCap = law().iraContribLimit + ((spousal?.fromAge ?? 0) >= IRA_CATCHUP_AGE ? law().iraCatchup : 0);
 
   type BucketKey = 'taxable' | 'traditional' | 'roth';
   const [pctDraft, setPctDraft] = useState<Record<BucketKey, string>>({

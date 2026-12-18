@@ -13,6 +13,7 @@ import { taxAdjustedRates, taxAdjustedValue } from '../../taxAdjusted';
 import { resolveTipsLadder } from '../../tipsLadder';
 import { ladderInBalances } from '../../tipsValidation';
 import { hasLockedExpense, scaleToTotal } from '../../fixedExpenses';
+import { asOfYear } from '../../asOf';
 
 /** optimizer.ts SWL_TOL_ABS / SWL_TOL_REL (copied: not exported). */
 export const SPEND_TOL_ABS = 500;
@@ -80,7 +81,7 @@ export function amortizationEstimate(plan: Plan, legacyTaxAdjReal = 0): number {
     ? (p.personB.taxable * a.taxableReturn + p.personB.traditional * a.tradReturn + p.personB.roth * a.rothReturn) / totB
     : a.tradReturn;
   // TIPS rungs on top of the entered balances earn CPI; rungs inside them are already counted.
-  const ladder = resolveTipsLadder(p, new Date().getFullYear());
+  const ladder = resolveTipsLadder(p, asOfYear());
   let ladderOnTop = 0, ladderPreTax = 0, ladderClean = 0;
   if (ladder && !ladderInBalances(p)) {
     for (const r of ladder.rungs) {

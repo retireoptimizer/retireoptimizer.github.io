@@ -1,5 +1,6 @@
 import type { Insight, InsightContext } from '../index';
-import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE, SS_TAXABLE_PCT, SS_PROVISIONAL_BASE_MFJ, SS_PROVISIONAL_BASE_SINGLE, SS_PROVISIONAL_UPPER_MFJ, SS_PROVISIONAL_UPPER_SINGLE } from '../../taxConstants';
+import { law } from '../../law';
+import { SS_TAXABLE_PCT, SS_PROVISIONAL_BASE_MFJ, SS_PROVISIONAL_BASE_SINGLE, SS_PROVISIONAL_UPPER_MFJ, SS_PROVISIONAL_UPPER_SINGLE } from '../../law/statutory';
 import type { ProjectionRow } from '../../projection';
 import { fmtUSD } from '../../../lib/format';
 import { rmdCashOf } from '../../qcd';
@@ -35,7 +36,7 @@ export function bracketCliffRule(ctx: InsightContext): Insight | null {
   for (const r of proj.rows) {
     if (r.phase === 'Accum.') continue;
     // Survivor phase counts as retirement-side here (single-filer years).
-    const brackets = r.filingStatus === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+    const brackets = r.filingStatus === 'MFJ' ? law().fedBracketsMFJ : law().fedBracketsSingle;
     const taxable = Math.max(0, r.ordIncome - r.stdDeduction);
     let bIdx = 0;
     for (let i = 0; i < brackets.length; i++) {

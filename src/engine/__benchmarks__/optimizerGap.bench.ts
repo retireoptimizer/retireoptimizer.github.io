@@ -16,7 +16,7 @@
 import { describe, test, expect } from 'vitest';
 import { measureOptimalityGap, optimizeStrategy, type OptimalityGapResult } from '../optimizer';
 import { runProjection } from '../projection';
-import { FPL_BASE, IRMAA_TIERS_SINGLE } from '../taxConstants';
+import { law } from '../law';
 import {
   planA_simple,
   planB_largeTradSingle,
@@ -230,7 +230,7 @@ describe('2 — ACA cliff detection', () => {
       .reduce((s, r) => s + rowSubsidy(r), 0);
 
     // FPL cliff reference (nominal, unindexed)
-    const fpl400 = 4 * (FPL_BASE);
+    const fpl400 = 4 * (law().fplBase);
     const preMediacareRows = result.projection.rows.filter((r) => r.ageA >= 60 && r.ageA < 65);
     const magiAboveCliff = preMediacareRows.filter((r) => r.magi > fpl400 * r.inflationFactor);
 
@@ -366,7 +366,7 @@ describe('3 — IRMAA awareness', () => {
 
   test('IRMAA exposure across no-conversion, optimized, and max-conversion strategies', () => {
     const plan = buildIRMAAPlan();
-    const irmaaT1Single = IRMAA_TIERS_SINGLE[0].magiTop;   // $109K (single tier 1 starts here)
+    const irmaaT1Single = law().irmaaTiersSingle[0].magiTop;   // $109K (single tier 1 starts here)
 
     // (a) No conversions
     const noConvPolicy: BlendPolicy = {

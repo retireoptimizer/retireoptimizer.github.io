@@ -12,6 +12,7 @@
 import type { IncomeStream, ExpenseStream } from '../schemas/plan';
 import type { Plan } from '../schemas/plan';
 import { resolveGrowthRate } from '../schemas/plan';
+import { asOfYear } from './asOf';
 
 // ---------------------------------------------------------------------------
 // AgeFrame
@@ -47,7 +48,7 @@ export interface AgeFrame {
 
 export function householdAgeFrame(plan: Plan): AgeFrame {
   const birthYearA = parseInt(plan.personA.dob.slice(0, 4), 10);
-  const startYear = new Date().getFullYear();
+  const startYear = asOfYear();
   const startAgeA = startYear - birthYearA;
   const planThroughA = plan.personA.planThroughAge;
 

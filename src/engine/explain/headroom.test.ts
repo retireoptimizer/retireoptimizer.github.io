@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { irmaaHeadroomNote, acaCliffNote } from './headroom';
 import { federalPovertyLevel, acaNetPremium } from '../aca';
-import { IRMAA_TIERS_MFJ } from '../taxConstants';
+import { law } from '../law';
 import type { ProjectionRow } from '../projection';
 
 // ---------------------------------------------------------------------------
@@ -31,7 +31,7 @@ function makeRow(overrides: Partial<ProjectionRow>): ProjectionRow {
 }
 
 // MFJ tier 0 top = $218,000 at inflationFactor 1.
-const MFJ_T0_TOP = IRMAA_TIERS_MFJ[0].magiTop; // 218_000
+const MFJ_T0_TOP = law().irmaaTiersMFJ[0].magiTop; // 218_000
 
 // ---------------------------------------------------------------------------
 // irmaaHeadroomNote
@@ -44,19 +44,19 @@ describe('irmaaHeadroomNote', () => {
   });
 
   it('names the tier it is in and the next one', () => {
-    const magi = IRMAA_TIERS_MFJ[2].magiTop - 28; // top of MFJ tier 2
+    const magi = law().irmaaTiersMFJ[2].magiTop - 28; // top of MFJ tier 2
     const rows = [makeRow({ ageA: 73, magi }), makeRow({ ageA: 74 }), makeRow({ ageA: 75 })];
     expect(irmaaHeadroomNote(rows, 0)!.text).toMatch(/in IRMAA tier 2 of 5 .* \$28 below the tier 3 threshold at age 75/);
   });
 
   it('inflates surcharges to the premium year; real mode deflates income by this year and premiums by the premium year', () => {
-    const magi = IRMAA_TIERS_MFJ[2].magiTop * 1.21 - 28;
+    const magi = law().irmaaTiersMFJ[2].magiTop * 1.21 - 28;
     const rows = [
       makeRow({ ageA: 73, magi, inflationFactor: 1.1 }),
       makeRow({ ageA: 74, inflationFactor: 1.15 }),
       makeRow({ ageA: 75, inflationFactor: 1.21 }),
     ];
-    const perPerson = (IRMAA_TIERS_MFJ[2].partB + IRMAA_TIERS_MFJ[2].partD) * 12;
+    const perPerson = (law().irmaaTiersMFJ[2].partB + law().irmaaTiersMFJ[2].partD) * 12;
     const fmt = (n: number) => '$' + Math.round(n).toLocaleString();
     expect(irmaaHeadroomNote(rows, 0)!.text).toContain(`tier 2 of 5 (${fmt(perPerson * 1.21)}/person/year)`);
     const real = irmaaHeadroomNote(rows, 0, { real: true })!.text;

@@ -17,7 +17,9 @@ import { resolveTipsLadder, tipsLadderYear, type TipsYear } from './tipsLadder';
 import { EARLY_WD_PENALTY_RATE, ROTH_CONVERSION_SEASONING_YEARS, past59Half } from './earlyWithdrawal';
 import { householdSS, ssStartAge } from './socialSecurity';
 import { yearFederalTax, standardDeduction, taxableSocialSecurity, seniorBonusDeduction } from './tax';
-import { IRA_CONTRIB_LIMIT, IRA_CATCHUP, IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS, OBBBA_NONITEMIZER_CHARITY, OBBBA_NONITEMIZER_CHARITY_FIRST_YEAR, FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from './taxConstants';
+import { law } from './law';
+import { ceilingBracketIndex } from './law/ceiling';
+import { IRA_CATCHUP_AGE, INHERITED_DEADLINE_YEARS, OBBBA_NONITEMIZER_CHARITY, OBBBA_NONITEMIZER_CHARITY_FIRST_YEAR } from './law/statutory';
 import { rothConversion, bracketFillYear, fillConversion } from './conversion';
 import { applyWithdrawalOrder, applyBlendPolicy, type SpillKind, type WithdrawalOutputs } from './withdrawal';
 import { resolveStrategy } from './strategy/resultSettings';
@@ -25,10 +27,11 @@ import type { BlendPolicy } from './blendPolicy';
 import { findWindow } from './blendPolicy';
 import { annualIRMAACost } from './irmaa';
 import { annualNIIT } from './niit';
-import { stateTax, STATE_PROFILES, HSA_NONCONFORMING_STATES } from './stateTax';
+import { stateTaxDetail, HSA_NONCONFORMING_STATES } from './stateTax';
 import { acaNetPremium } from './aca';
 import { buildYearDecisions, convCapExceededNote, convTrimmedNote, type YearDecision } from './explain/yearDecisions';
 import { irmaaHeadroomNote, acaCliffNote } from './explain/headroom';
+import { asOfYear } from './asOf';
 
 export interface ProjectionRow {
   year: number;            // 1-indexed plan year
@@ -79,7 +82,7 @@ export interface ProjectionRow {
   niit: number;
   effRate: number;
   marginalRate: number;         // top federal bracket rate on last dollar of taxable ordinary income
-  stateMarginalRate: number;    // flat state rate when taxable state income > 0, else 0
+  stateMarginalRate: number;    // state rate on the last taxable dollar (flat rate, or NY's bracket rate); 0 when none
   stdDeduction: number;  // base standard deduction + senior bonus combined
   seniorBonus: number;   // senior bonus deduction portion only ($6k/person 65+, OBBBA)
   magi: number;          // MAGI = ordIncome + ltcg (pre-deduction; NIIT and OBBBA senior bonus base)
@@ -320,12 +323,16 @@ export interface ProjectionOptions {
 /** A stored bracket ceiling (conversion or withdrawal bracket-fill) in the year's filing status
  *  (docs/conversion-cap/design.md §6.3). The UI's pickers offer the tops for the status the plan
  *  files under (`basis`: MFJ when it has person B), so a couple's "12% top" is the MFJ top; in a
- *  survivor's Single years it maps by bracket index to the Single 12% top. A value that is not a
- *  bracket top maps through the bracket that contains it. */
+ *  survivor's Single years it maps by bracket index to the Single 12% top. A stored top is a bracket
+ *  ID resolved in the session's law (2027 law-year plan, D4: `law/ceiling.ts`). A custom value maps
+ *  through the bracket that contains it. */
 export function effectiveBracketCeiling(storedCeiling: number, fs: FilingStatus, basis: FilingStatus): number {
+  const L = law();
+  const to = fs === 'MFJ' ? L.fedBracketsMFJ : L.fedBracketsSingle;
+  const i = ceilingBracketIndex(storedCeiling, basis);
+  if (i !== undefined) return to[i][0];
   if (fs === basis) return storedCeiling;
-  const from = basis === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
-  const to = fs === 'MFJ' ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  const from = basis === 'MFJ' ? L.fedBracketsMFJ : L.fedBracketsSingle;
   const idx = from.findIndex(([top]) => top >= storedCeiling);
   return to[idx < 0 ? to.length - 1 : idx][0];
 }
@@ -347,7 +354,7 @@ export function isPastInheritedEvent(ev: LumpSumEvent, ageNow: number): boolean 
 export function runProjection(livePlan: Plan, opts?: ProjectionOptions): ProjectionResult {
   const plan = resolveStrategy(livePlan);
   const activePolicy: BlendPolicy | undefined = opts?.policy ?? (plan.customPolicy as BlendPolicy | undefined);
-  const startYear = new Date().getFullYear();
+  const startYear = asOfYear();
   const startAgeA = ageAt(plan.personA.dob, startYear);
   const startAgeB = plan.personB ? ageAt(plan.personB.dob, startYear) : undefined;
   const passingA = plan.personA.planThroughAge;
@@ -501,7 +508,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     const workingA = !retiredA && aliveA;
     const workingB = !!plan.personB && !!pfB && !retiredB && aliveB;
     const iraCap = (age: number) =>
-      (IRA_CONTRIB_LIMIT + (age >= IRA_CATCHUP_AGE ? IRA_CATCHUP : 0)) * inflationFactor;
+      (law().iraContribLimit + (age >= IRA_CATCHUP_AGE ? law().iraCatchup : 0)) * inflationFactor;
     const spousalA = (aliveA && !workingA && workingB)
       ? Math.min((pfA.spousalContribution ?? 0) * inflationFactor, iraCap(ageA)) : 0;
     const spousalB = (!!plan.personB && !!pfB && aliveB && !workingB && workingA && ageB !== undefined)
@@ -945,7 +952,18 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // For CA/NY: retirement withdrawals + conversions are also taxable.
     // We compute it once per iter pass (after withdrawal sizing) to capture CA/NY retirement-tax dependence.
     const numPersons = (aliveA ? 1 : 0) + (aliveB ? 1 : 0);
-    let stateAmt = stateTax(plan.state, other.nonExempt + exemptInt * exemptStatePct + ordinaryDiv + lumpSumHSAIncomeEst, other.pensionAmt + lumpSumForcedTradDistEst, numPersons, inflationFactor, numAt65Plus, plan.customStateTaxRate, other.nonExemptSS, hsaStateDed()); // initial pass; ltcg unknown until loop iter 1
+    // State eligibility (PS.4): NY's exclusion counts persons 59½+ (same year rule as §72(t)).
+    const numPast59Half = (aliveA && past59Half(plan.personA.dob, ageA) ? 1 : 0)
+      + (aliveB && plan.personB && ageB !== undefined && past59Half(plan.personB.dob, ageB) ? 1 : 0);
+    // Initial pass; ltcg and AGI unknown until loop iter 1, so the IL AGI cap is tested from there on.
+    // Every state-tax evaluation goes through here, so the row's marginal rate is the last call's.
+    let stateMarginalRate = 0;
+    const stateTaxRow = (...args: Parameters<typeof stateTaxDetail>): number => {
+      const d = stateTaxDetail(...args);
+      stateMarginalRate = d.marginalRate;
+      return d.tax;
+    };
+    let stateAmt = stateTaxRow(plan.state, other.nonExempt + exemptInt * exemptStatePct + ordinaryDiv + lumpSumHSAIncomeEst, other.pensionAmt + lumpSumForcedTradDistEst, numPersons, inflationFactor, numAt65Plus, plan.customStateTaxRate, other.nonExemptSS, hsaStateDed(), calYear, { numPast59Half });
 
     // ACA marketplace premium (pre-Medicare years when the user has opted in).
     const acaPremiumFor = (surchargeMAGI: number, taxableSS: number): number => {
@@ -1030,7 +1048,7 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       // (caught by Layer-1's SPENDING COVERAGE invariant on planG_californiaCouple).
       // ltcg goes into nonExemptOrdinaryIncome so IL (retirementExempt:true) still taxes it —
       // IL exempts retirement distributions but NOT capital gains.
-      stateAmt = stateTax(plan.state, other.nonExempt + exemptInt * exemptStatePct + ordinaryDiv + gains + lumpSumHSAIncomeEst, wdTrd + rmdIncome + conv + other.pensionAmt + lumpSumForcedTradDistEst, numPersons, inflationFactor, numAt65Plus, plan.customStateTaxRate, other.nonExemptSS, hsaStateDed());
+      stateAmt = stateTaxRow(plan.state, other.nonExempt + exemptInt * exemptStatePct + ordinaryDiv + gains + lumpSumHSAIncomeEst, wdTrd + rmdIncome + conv + other.pensionAmt + lumpSumForcedTradDistEst, numPersons, inflationFactor, numAt65Plus, plan.customStateTaxRate, other.nonExemptSS, hsaStateDed(), calYear, { numPast59Half, federalAgi: magi });
 
       acaPremiumYear = acaPremiumFor(surchargeMAGI, taxableSS);
 
@@ -1186,6 +1204,9 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // inherited balance afterwards (inherited first, see below).
     let lumpSumForcedTradDist = 0, lumpSumForcedTradDistA = 0, lumpSumForcedTradDistB = 0;
     let lumpSumForcedRothDist = 0;
+    // What this year's injections still hold after their forced distribution. They arrive after the
+    // draws, so the cash top-up below can't draw them either (the injection year's dust-draw bug).
+    let newInhTrdA = 0, newInhTrdB = 0, newInhRoth = 0;
     for (const s of inheritedState) {
       if (!s.injected || s.remainingBal <= 0) continue;
       const personAge = s.ev.whose === 'A' ? ageA : s.ev.whose === 'B' ? (ageB ?? -1) : ageA;
@@ -1215,6 +1236,11 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
         if (s.ev.whose === 'B' || !aliveA) lumpSumForcedTradDistB += floor;
         else lumpSumForcedTradDistA += floor;
       } else lumpSumForcedRothDist += floor;
+      if (yearsElapsed === 0) {
+        if (s.ev.bucket !== 'inheritedPreTaxIRA') newInhRoth += s.remainingBal;
+        else if (s.ev.whose === 'B') newInhTrdB += s.remainingBal;
+        else newInhTrdA += s.remainingBal;
+      }
     }
 
     const lumpSumOrdIncome = lumpSumHSAIncome + lumpSumForcedTradDist;
@@ -1235,11 +1261,12 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       const irmaaFS = i >= 2 ? filingStatusHistory[i - 2] : filingStatus;
       irmaa = numAt65Plus > 0 ? annualIRMAACost(irmaaMAGIFinal, inflationFactor, numAt65Plus, irmaaFS) : 0;
       niit = annualNIIT(magi, gains + ordinaryDiv + tipsTaxed, filingStatus);
-      stateAmt = stateTax(
+      stateAmt = stateTaxRow(
         plan.state,
         other.nonExempt + exemptInt * exemptStatePct + ordinaryDiv + gains + lumpSumHSAIncome + hsaNonQual,
         wdTrd + rmdIncome + conv + other.pensionAmt + lumpSumForcedTradDist,
-        numPersons, inflationFactor, numAt65Plus, plan.customStateTaxRate, other.nonExemptSS, hsaStateDed(),
+        numPersons, inflationFactor, numAt65Plus, plan.customStateTaxRate, other.nonExemptSS, hsaStateDed(), calYear,
+        { numPast59Half, federalAgi: magi },
       );
       acaPremiumYear = acaPremiumFor(surchargeMAGI, taxableSS);
     };
@@ -1251,8 +1278,13 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     }
 
     // Debit forced dist cash from host account (the cash is counted in the reconciliation below).
+    // Draws split pro rata can leave the holder's IRA short of its forced distribution; the spouse's IRA
+    // pays the rest, so the household pool is debited the full cash amount (no phantom cash).
+    const forcedShortA = Math.max(0, lumpSumForcedTradDistA - tradA), forcedShortB = Math.max(0, lumpSumForcedTradDistB - tradB);
     if (lumpSumForcedTradDistA > 0) tradA = Math.max(0, tradA - lumpSumForcedTradDistA);
     if (lumpSumForcedTradDistB > 0) tradB = Math.max(0, tradB - lumpSumForcedTradDistB);
+    if (forcedShortA > 0) tradB = Math.max(0, tradB - forcedShortA);
+    if (forcedShortB > 0) tradA = Math.max(0, tradA - forcedShortB);
     if (lumpSumTaxFreeCash > 0) roth = Math.max(0, roth - lumpSumTaxFreeCash);
 
     // Year-end cash reconciliation (replaces the old surplus sweep), using actual amounts.
@@ -1274,7 +1306,11 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     let residual = residualOf();
     for (let k = 0; k < 40 && residual < -0.01; k++) {
       const need = -residual;
-      const tradTotal = tradA + tradB;
+      // Drawable balances: same-year injections excluded (identical to the balances when there are none).
+      const drawA = Math.max(0, tradA - newInhTrdA), drawB = Math.max(0, tradB - newInhTrdB);
+      const tradTotal = drawA + drawB;
+      const rothDrawable = Math.max(0, roth - newInhRoth);
+      const taxDrawable = Math.max(0, taxable - lumpSumInjectTaxable);
       let top: WithdrawalOutputs;
       if (activePolicy) {
         // The window's pre-tax cap covers the whole year, so only the unused part is left.
@@ -1282,18 +1318,18 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
         const policy = bw?.tradCap != null
           ? { ...activePolicy, windows: activePolicy.windows.map((x) => x === bw ? { ...x, tradCap: Math.max(0, bw.tradCap! - wdTrd) } : x) }
           : activePolicy;
-        top = applyBlendPolicy({ policy, ageA, gap: need, taxable, traditional: tradTotal, roth });
+        top = applyBlendPolicy({ policy, ageA, gap: need, taxable: taxDrawable, traditional: tradTotal, roth: rothDrawable });
       } else {
         top = applyWithdrawalOrder({
           strategy: plan.withdrawalStrategy,
-          gap: need, taxable, traditional: tradTotal, roth,
+          gap: need, taxable: taxDrawable, traditional: tradTotal, roth: rothDrawable,
           rmd: rmdAmt, baseOrdinaryIncome: baseOrdIncForWd + wdTrd,
           bracketCeiling: effectiveBracketCeiling(plan.withdrawalBracketCeiling, filingStatus, ceilBasis),
           stdD: stdDEff + seniorBonus, inflationFactor,
         });
       }
-      const fromTax = Math.min(taxable, top.wdTax);
-      const fromRoth = Math.min(roth, top.wdRth);
+      const fromTax = Math.min(taxDrawable, top.wdTax);
+      const fromRoth = Math.min(rothDrawable, top.wdRth);
       const fromTrad = Math.min(tradTotal, top.wdTrd);
       if (fromTax + fromRoth + fromTrad <= 0) {
         // Every other account is spent: the HSA is the last resort. Unpaid qualified spending first
@@ -1341,8 +1377,8 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
       }
       if (fromTrad > 0) {
         // Under the pre-59½ reroute the unlocked owner's IRA pays first here too.
-        const shareA = !rerouteYear ? tradA / tradTotal
-          : (!lockA ? Math.min(tradA, fromTrad) : fromTrad - Math.min(tradB, fromTrad)) / fromTrad;
+        const shareA = !rerouteYear ? drawA / tradTotal
+          : (!lockA ? Math.min(drawA, fromTrad) : fromTrad - Math.min(drawB, fromTrad)) / fromTrad;
         tradA = Math.max(0, tradA - fromTrad * shareA);
         tradB = Math.max(0, tradB - fromTrad * (1 - shareA));
         wdTrd += fromTrad;
@@ -1474,9 +1510,6 @@ export function runProjection(livePlan: Plan, opts?: ProjectionOptions): Project
     // Advance the running inflation factor for the next year.
     runningInflationFactor *= (1 + (opts?.inflationOverrides?.[i] ?? plan.assumptions.inflation));
 
-    const stateProfile = STATE_PROFILES[plan.state];
-    const flatStateRate = plan.state === 'CUSTOM' ? (plan.customStateTaxRate ?? 0) : (stateProfile?.effectiveRate ?? 0);
-    const stateMarginalRate = stateAmt > 0 ? flatStateRate : 0;
 
     rows.push({
       year: i + 1,

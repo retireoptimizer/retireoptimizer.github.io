@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allocateQcd, qcdAvailable, qcdEligible, qcdLimit } from './qcd';
-import { QCD_LIMIT_2026 } from './taxConstants';
+import { law } from './law';
 
 const person = (over: Partial<{ eligible: boolean; rmd: number; available: number }> = {}) =>
   ({ eligible: true, rmd: 0, available: 500_000, ...over });
@@ -25,8 +25,8 @@ describe('qcdEligible (70½ in the calendar year)', () => {
 
 describe('qcdLimit', () => {
   it('is the 2026 limit at inflation factor 1 and scales with it', () => {
-    expect(qcdLimit(1)).toBe(QCD_LIMIT_2026);
-    expect(qcdLimit(1.5)).toBe(QCD_LIMIT_2026 * 1.5);
+    expect(qcdLimit(1)).toBe(law().qcdLimit);
+    expect(qcdLimit(1.5)).toBe(law().qcdLimit * 1.5);
   });
 });
 

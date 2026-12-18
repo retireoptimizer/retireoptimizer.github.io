@@ -5,12 +5,14 @@ import { optimizerKey } from './optimizerInput';
 import { savedOptimizerKey, planStatus, fromFlat } from './savedPlan';
 import { exportPlanToJSON, importPlanFromJSON } from '../../storage/exportImport';
 import { richPlan, shuffleKeys } from '../__testutil__/strategyPlans';
+import { legacySession } from '../__testutil__/legacySession';
 
 const parsed = (): Plan => PlanSchema.parse(richPlan());
 const withSchedule = (p: Plan, manualSchedule: Record<string, number>, optimize = false): Plan =>
   ({ ...p, conversion: { ...p.conversion, mode: 'manual', optimize, manualSchedule } });
 
 describe('§6.2 optimizerKey stability', () => {
+  legacySession();
   it('ignores key order at every depth', () => {
     const p = parsed();
     const k = optimizerKey(p);

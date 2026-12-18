@@ -9,8 +9,10 @@ import type { BlendPolicy } from '../../../blendPolicy';
 import type { ProjectionRow } from '../../../projection';
 import { resolveTipsLadder } from '../../../tipsLadder';
 import type { FrozenKind, PlanConstants, YearResiduals } from './constants';
+import { asOfYear } from '../../../asOf';
+import { stateRowAmounts } from '../../../law/state';
 
-export type FrozenFeature = 'hsa' | 'tips' | 'qcd' | 'lumpSum' | 'inherited' | 'tradCap';
+export type FrozenFeature = 'hsa' | 'tips' | 'qcd' | 'lumpSum' | 'inherited' | 'tradCap' | 'stateAgiCap';
 /** Frozen features plus ACA, modeled exactly since P3.5 (kept for grouping runs by feature). */
 export type PlanFeature = FrozenFeature | 'aca';
 
@@ -35,14 +37,28 @@ export function planFeatures(plan: Plan, opts: { rows?: ProjectionRow[]; policy?
   const out: PlanFeature[] = [];
   const pfs = [plan.portfolio.personA, plan.portfolio.personB].filter((p) => p !== undefined);
   if (pfs.some((p) => (p.hsa ?? 0) > 0 || (p.hsaContribution ?? 0) > 0)) out.push('hsa');
-  if (resolveTipsLadder(plan.portfolio, new Date().getFullYear())) out.push('tips');
+  if (resolveTipsLadder(plan.portfolio, asOfYear())) out.push('tips');
   if (plan.expenseStreams.some((e) => e.category === 'charitable')) out.push('qcd');
   const events = plan.lumpSumEvents ?? [];
   if (events.some((e) => e.bucket === 'taxable')) out.push('lumpSum');
   if (events.some((e) => e.bucket !== 'taxable')) out.push('inherited');
   if (opts.rows ? opts.rows.some((r) => r.acaPremium > 0) : plan.assumptions.modelACA === true) out.push('aca');
   if (opts.policy?.windows.some((w) => w.tradCap != null)) out.push('tradCap');
+  if (opts.rows && overStateAgiCap(plan, opts.rows)) out.push('stateAgiCap');
   return out;
+}
+
+/** True when some reference row's AGI is over the state's exemption cap (IL §204(g)). The model keeps
+ *  the exemption (a cliff; relaxation, PS.4), so the denied amount is in `resid.st`. Same test as
+ *  `stateTax()`: MFJ cap when both persons are alive, AGI = row `magi`. */
+function overStateAgiCap(plan: Plan, rows: ProjectionRow[]): boolean {
+  const y0 = asOfYear();
+  return rows.some((r, i) => {
+    const a = stateRowAmounts(plan.state, y0 + i, r.inflationFactor);
+    const both = r.ageA <= plan.personA.planThroughAge
+      && plan.personB !== undefined && r.ageB !== undefined && r.ageB <= plan.personB.planThroughAge;
+    return r.magi > (both ? a.exemptionAgiCapMFJ : a.exemptionAgiCapSingle);
+  });
 }
 
 export function coverage(plan: Plan, c: PlanConstants, frozenKinds: FrozenKind[], opts: { rows?: ProjectionRow[]; policy?: BlendPolicy } = {}): Coverage {

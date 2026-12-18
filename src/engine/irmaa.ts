@@ -1,9 +1,9 @@
-import { IRMAA_TIERS_MFJ, IRMAA_TIERS_SINGLE } from './taxConstants';
+import { law } from './law';
 import type { FilingStatus } from './filingStatus';
 
 /** Lookup combined IRMAA monthly surcharge per person (Part B + Part D). Thresholds inflation-indexed. */
 export function irmaaMonthlySurcharge(magi: number, inflationFactor: number, filingStatus: FilingStatus): number {
-  const tiers = filingStatus === 'MFJ' ? IRMAA_TIERS_MFJ : IRMAA_TIERS_SINGLE;
+  const tiers = filingStatus === 'MFJ' ? law().irmaaTiersMFJ : law().irmaaTiersSingle;
   for (const tier of tiers) {
     if (magi < tier.magiTop * inflationFactor) return (tier.partB + tier.partD) * inflationFactor;
   }

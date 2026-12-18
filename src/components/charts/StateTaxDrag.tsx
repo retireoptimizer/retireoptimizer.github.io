@@ -16,6 +16,9 @@ export default function StateTaxDrag({ proj, real = true, height = 220 }: Props)
   const rows = proj.rows;
   const labels = rows.map((r) => r.ageA);
   const scale = (n: number, inf: number) => (real ? n / inf : n);
+  // The engine reports a bracket rate only for flat-rate states; for a bracketed state (NY) the field
+  // is 0 in every taxed year, so the line would read as a 0% bracket. Omit it then (PS.6).
+  const hasBracketRate = rows.some((r) => r.stateMarginalRate > 0);
 
   const data: ChartData<'bar' | 'line'> = {
     labels,
@@ -44,7 +47,7 @@ export default function StateTaxDrag({ proj, real = true, height = 220 }: Props)
         yAxisID: 'y1',
         fill: false,
       },
-      {
+      ...(!hasBracketRate ? [] : [{
         type: 'line' as const,
         label: 'State Bracket Rate',
         data: rows.map((r) => +(r.stateMarginalRate * 100).toFixed(2)),
@@ -55,7 +58,7 @@ export default function StateTaxDrag({ proj, real = true, height = 220 }: Props)
         tension: 0,
         yAxisID: 'y1',
         fill: false,
-      },
+      }]),
     ],
   };
 

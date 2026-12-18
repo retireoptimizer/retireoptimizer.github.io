@@ -71,7 +71,9 @@ describe('auditPolicy', () => {
   const planToAge = householdPlanThroughAgeA(plan);
   // A plausible but bracket-blind policy: 75% pre-tax every year, no conversions.
   const blind = constantPolicy(58, planToAge, { pctTaxable: 0, pctTraditional: 0.75, pctRoth: 0.25, convAmt: 0 });
-  const audit = auditPolicy(plan, blind);
+  // In beforeAll, not at collection: the audit projects, so it must see the pinned year.
+  let audit: ReturnType<typeof auditPolicy>;
+  beforeAll(() => { audit = auditPolicy(plan, blind); });
 
   it('scores the input exactly as the optimizer objective does', () => {
     expect(audit.baseScore).toBe(score(runProjection(plan, { policy: blind })));

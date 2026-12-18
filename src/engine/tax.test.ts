@@ -1,17 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { federalOrdinaryTax, standardDeduction, yearFederalTax, taxableSocialSecurity } from './tax';
-import {
-  FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE,
-  STANDARD_DEDUCTION_MFJ, STANDARD_DEDUCTION_SINGLE,
-  SENIOR_ADDON_MFJ, SENIOR_ADDON_SINGLE,
-  LTCG_BRACKETS_MFJ,
-} from './taxConstants';
+import { law } from './law';
 
-const MFJ_10 = FED_BRACKETS_MFJ[0][0];   // top of 10% bracket, MFJ
-const MFJ_12 = FED_BRACKETS_MFJ[1][0];   // top of 12% bracket, MFJ
-const MFJ_22 = FED_BRACKETS_MFJ[2][0];   // top of 22% bracket, MFJ
-const SGL_10 = FED_BRACKETS_SINGLE[0][0]; // top of 10% bracket, Single
-const LTCG_0_MFJ = LTCG_BRACKETS_MFJ[0][0]; // top of 0% LTCG bracket, MFJ
+const MFJ_10 = law().fedBracketsMFJ[0][0];   // top of 10% bracket, MFJ
+const MFJ_12 = law().fedBracketsMFJ[1][0];   // top of 12% bracket, MFJ
+const MFJ_22 = law().fedBracketsMFJ[2][0];   // top of 22% bracket, MFJ
+const SGL_10 = law().fedBracketsSingle[0][0]; // top of 10% bracket, Single
+const LTCG_0_MFJ = law().ltcgBracketsMFJ[0][0]; // top of 0% LTCG bracket, MFJ
 
 describe('federalOrdinaryTax MFJ 2026', () => {
   it('zero on zero income', () => {
@@ -57,23 +52,23 @@ describe('federalOrdinaryTax Single 2026', () => {
 
 describe('standardDeduction', () => {
   it('MFJ base', () => {
-    expect(standardDeduction('MFJ', 50, 50, 1)).toBeCloseTo(STANDARD_DEDUCTION_MFJ, 0);
+    expect(standardDeduction('MFJ', 50, 50, 1)).toBeCloseTo(law().stdDeductionMFJ, 0);
   });
 
   it('MFJ both 65+ adds 2 × senior add-on', () => {
-    expect(standardDeduction('MFJ', 70, 68, 1)).toBeCloseTo(STANDARD_DEDUCTION_MFJ + 2 * SENIOR_ADDON_MFJ, 0);
+    expect(standardDeduction('MFJ', 70, 68, 1)).toBeCloseTo(law().stdDeductionMFJ + 2 * law().seniorAddonMFJ, 0);
   });
 
   it('MFJ only one 65+ adds 1 × senior add-on', () => {
-    expect(standardDeduction('MFJ', 70, 60, 1)).toBeCloseTo(STANDARD_DEDUCTION_MFJ + SENIOR_ADDON_MFJ, 0);
+    expect(standardDeduction('MFJ', 70, 60, 1)).toBeCloseTo(law().stdDeductionMFJ + law().seniorAddonMFJ, 0);
   });
 
   it('Single 65+ = base + senior add-on', () => {
-    expect(standardDeduction('Single', 70, undefined, 1)).toBeCloseTo(STANDARD_DEDUCTION_SINGLE + SENIOR_ADDON_SINGLE, 0);
+    expect(standardDeduction('Single', 70, undefined, 1)).toBeCloseTo(law().stdDeductionSingle + law().seniorAddonSingle, 0);
   });
 
   it('scales by inflation factor', () => {
-    expect(standardDeduction('MFJ', 50, 50, 1.5)).toBeCloseTo(STANDARD_DEDUCTION_MFJ * 1.5, 0);
+    expect(standardDeduction('MFJ', 50, 50, 1.5)).toBeCloseTo(law().stdDeductionMFJ * 1.5, 0);
   });
 });
 

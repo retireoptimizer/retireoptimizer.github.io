@@ -1,4 +1,4 @@
-import { RMD_DIVISORS, SINGLE_LIFE_TABLE } from './taxConstants';
+import { RMD_DIVISORS, SINGLE_LIFE_TABLE } from './law/statutory';
 
 const SORTED_AGES = Object.keys(RMD_DIVISORS).map(Number).sort((a, b) => a - b);
 

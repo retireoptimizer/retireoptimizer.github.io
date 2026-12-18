@@ -9,6 +9,7 @@ import { SavedPlanSchema, type SavedPlan } from '../schemas/savedPlan';
 import { samplePlan, type Plan } from '../schemas/plan';
 import { optimizedSaved, staleSaved, sampleSaved } from '../engine/__testutil__/savedPlans';
 import { MANUAL_WINDOW } from '../engine/__testutil__/strategyPlans';
+import { legacySession } from '../engine/__testutil__/legacySession';
 
 const WINDOW = { fromAge: 60, toAge: 95, pctTaxable: 0.5, pctTraditional: 0.3, pctRoth: 0.2 };
 
@@ -24,6 +25,7 @@ const flatFile = (plan: Plan, planVersion?: number) =>
   JSON.stringify({ app: 'retirement-optimizer', version: 1, exportedAt: '2026-10-01T00:00:00Z', planVersion, plan });
 
 describe('importPlanFromJSON: pre-v35 (flat) files', () => {
+  legacySession();
   it('keeps a current optimizer policy current when parsing reorders or drops fields', () => {
     const raw = legacyShapedPlan();
     raw.customPolicy = { windows: [WINDOW], source: 'optimizer', inputKey: optimizerKey(raw) };

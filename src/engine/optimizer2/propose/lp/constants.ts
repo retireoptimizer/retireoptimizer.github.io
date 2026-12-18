@@ -17,18 +17,22 @@ import type { ProjectionResult, ProjectionRow } from '../../../projection';
 import type { FilingStatus } from '../../../filingStatus';
 import { householdAgeFrame, resolveIncomeStreams, streamFactor } from '../../../streamWindow';
 import { federalOrdinaryTax, seniorBonusDeduction, taxableSocialSecurity } from '../../../tax';
-import { SENIOR_BONUS_PER_PERSON, SENIOR_BONUS_PHASEOUT_RATE } from '../../../taxConstants';
+import { SENIOR_BONUS_PER_PERSON, SENIOR_BONUS_PHASEOUT_RATE } from '../../../law/statutory';
 import { taxAdjustedRates } from '../../../taxAdjusted';
 import { resolveStrategy } from '../../../strategy/resultSettings';
 import { stateTax } from '../../../stateTax';
 import { rmdDivisor, rmdStartAgeForDob } from '../../../rmd';
 import { federalPovertyLevel } from '../../../aca';
+import { asOfYear } from '../../../asOf';
+import { past59Half } from '../../../earlyWithdrawal';
 
 /** Quantities that enter as reference-row constants until the model covers them. */
 export type FrozenKind = 'taxableSS' | 'ltcgTax' | 'irmaa' | 'niit' | 'seniorBonus' | 'aca' | 'stateTax';
 
 export interface YearConstants {
   i: number;
+  /** Calendar year of the row (start year + i): statutory state amounts are looked up by it (D8). */
+  calYear: number;
   ageA: number;
   ageB?: number;
   IF: number;
@@ -67,6 +71,8 @@ export interface YearConstants {
   earlyK: number;
   numPersons: number;
   n65: number;
+  /** Living persons 59½ or older: the count NY's retirement exclusion applies to (PS.4). */
+  n59h: number;
   /** Frozen-constant residuals (D8): engine row minus the model's formula at the reference. Balances
    *  are end-of-year; `av*` relax same-year availability (year-end injections, top-up draws). */
   resid: YearResiduals;
@@ -143,7 +149,7 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
   const retireAgeB = plan.personB?.retirementAge ?? retireAgeA;
 
   const rows = proj.rows;
-  const startYear = new Date().getFullYear();
+  const startYear = asOfYear();
   let basisBeg = B0;
   const checks = { cash: 0, ss: 0 };
   const years: YearConstants[] = rows.map((r: ProjectionRow, i) => {
@@ -187,6 +193,8 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
     const gf = taxAvail > 0 ? Math.max(0, Math.min(1, 1 - preBasis / taxAvail)) : 0;
     basisBeg = r.endTaxableBasis;
 
+    const n59h = (aliveA && past59Half(plan.personA.dob, r.ageA) ? 1 : 0)
+      + (aliveB && plan.personB && r.ageB !== undefined && past59Half(plan.personB.dob, r.ageB) ? 1 : 0);
     const filerAge = r.filingStatus === 'Single' && !aliveA && aliveB && r.ageB !== undefined ? r.ageB : r.ageA;
     const sbBase = seniorBonusDeduction(r.filingStatus, filerAge, r.ageB, 0, startYear + i);
     const sbRate = (sbBase / SENIOR_BONUS_PER_PERSON) * SENIOR_BONUS_PHASEOUT_RATE;
@@ -206,6 +214,8 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
       basisBeg: basisStart, cTax, cTrad: cA.trad + cB.trad, cRoth: cA.roth + cB.roth,
       pension, nonExemptSS, numPersons: (aliveA ? 1 : 0) + (aliveB ? 1 : 0),
       n65: (aliveA && r.ageA >= 65 ? 1 : 0) + (aliveB && r.ageB !== undefined && r.ageB >= 65 ? 1 : 0),
+      n59h,
+      calYear: startYear + i,
     }, checks);
 
     // Frozen quantities, recomputed from the row exactly as the engine does.
@@ -216,6 +226,7 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
 
     return {
       i,
+      calYear: startYear + i,
       ageA: r.ageA,
       ageB: r.ageB,
       IF: r.inflationFactor,
@@ -246,6 +257,7 @@ export function extractConstants(livePlan: Plan, proj: ProjectionResult): PlanCo
       earlyK: r.earlyWdRate,
       numPersons: (aliveA ? 1 : 0) + (aliveB ? 1 : 0),
       n65: (aliveA && r.ageA >= 65 ? 1 : 0) + (aliveB && r.ageB !== undefined && r.ageB >= 65 ? 1 : 0),
+      n59h,
       resid,
       sbBase,
       sbRate,
@@ -293,7 +305,7 @@ interface ResidInputs {
   gf: number; gT: number; gTr: number; gR: number; eitherRetired: boolean;
   divYield: number; qualPct: number; exemptYield: number; exemptStatePct: number; distributePct: number;
   basisBeg: number; cTax: number; cTrad: number; cRoth: number;
-  pension: number; nonExemptSS: number; numPersons: number; n65: number;
+  pension: number; nonExemptSS: number; numPersons: number; n65: number; n59h: number; calYear: number;
 }
 
 /** One year's frozen residuals: the engine row minus the model's own formula at the row's
@@ -340,9 +352,12 @@ function residuals(plan: Plan, r: ProjectionRow, x: ResidInputs, checks: { cash:
   // NII uses gains before any HSA deduction spill (P:999): wdTax·gf + qualified dividends + TIPS gain.
   const nii = gainsModel + r.tipsGain + r.tipsOrdInc - r.ltcg;
 
-  // State: the engine's own function on the model's inputs at the reference (stateTax.ts:139).
+  // State: the engine's own function on the model's inputs at the reference (stateTax.ts:139). No
+  // federalAgi: the model has no IL §204(g) cap (a cliff; documented relaxation, PS.4), so the
+  // exemption the engine denies above the cap stays in resid.st, frozen at the reference.
   const stModel = stateTax(plan.state, r.otherIncomeNonExempt + exemptInt * x.exemptStatePct + ordDiv + r.ltcg,
-    x.pension + r.wdTrd + r.rmd + r.rothConv, x.numPersons, r.inflationFactor, x.n65, plan.customStateTaxRate, x.nonExemptSS);
+    x.pension + r.wdTrd + r.rmd + r.rothConv, x.numPersons, r.inflationFactor, x.n65, plan.customStateTaxRate, x.nonExemptSS, 0, x.calYear,
+    { numPast59Half: x.n59h });
 
   return {
     T: resT, B: resB, Tr: resTr, R: resR,

@@ -1,5 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { stateTax } from './stateTax';
+import { setAsOfYear } from './asOf';
+
+// Hand-computed with the 2026 IL exemption ($2,925): a 2026 session, whatever the clock (D8).
+beforeAll(() => setAsOfYear(2026));
+afterAll(() => setAsOfYear(undefined));
 
 describe('stateTax (IL)', () => {
   it('IL single filer, $50k wages: applies $2,925 personal exemption', () => {
@@ -32,21 +37,40 @@ describe('stateTax (IL)', () => {
 });
 
 describe('stateTax (NY)', () => {
-  it('NY single, $62K wages only: std ded $8K, taxable $54K → progressive brackets', () => {
-    // 17150×4% + 6450×4.5% + 4300×5.25% + 26100×5.85%
-    // = 686 + 290.25 + 225.75 + 1526.85 = 2728.85
-    expect(stateTax('NY', 62000, 0, 1, 1, 0)).toBeCloseTo(2729, 0);
+  // Tax Law §601, 2026 tables (a)(1)(vii) MFJ / (c)(1)(vii) single unless a calendar year is given.
+  it('NY single, $62K wages only: std ded $8K, taxable $54K, single brackets', () => {
+    // 8500×3.9% + 3200×4.4% + 2200×5.15% + 40100×5.4% = 331.5 + 140.8 + 113.3 + 2165.4 = 2751.0
+    expect(stateTax('NY', 62000, 0, 1, 1, 0)).toBeCloseTo(2751.0, 6);
   });
 
   it('NY MFJ, $80K IRA WD only: $40K exclusion leaves $40K, std ded $16,050 → $23,950 taxable', () => {
-    // 17150×4% + 6450×4.5% + 350×5.25% = 686 + 290.25 + 18.375 = 994.63
-    expect(stateTax('NY', 0, 80000, 2, 1, 0)).toBeCloseTo(995, 0);
+    // 17150×3.9% + 6450×4.4% + 350×5.15% = 668.85 + 283.8 + 18.025 = 970.675
+    expect(stateTax('NY', 0, 80000, 2, 1, 0)).toBeCloseTo(970.675, 6);
   });
 
   it('NY single, $50K wages + $40K IRA: ret exclusion $20K, gross $70K, std ded $8K → $62K taxable', () => {
-    // 17150×4% + 6450×4.5% + 4300×5.25% + 34100×5.85%
-    // = 686 + 290.25 + 225.75 + 1994.85 = 3196.85
-    expect(stateTax('NY', 50000, 40000, 1, 1, 0)).toBeCloseTo(3197, 0);
+    // 331.5 + 140.8 + 113.3 + 48100×5.4% (2597.4) = 3183.0
+    expect(stateTax('NY', 50000, 40000, 1, 1, 0)).toBeCloseTo(3183.0, 6);
+  });
+
+  it('NY MFJ in 2027 (§601(a)(1)(viii)): $200K taxable', () => {
+    // 17150×3.8% + 6450×4.3% + 4300×5.05% + 133650×5.3% + 38450×5.8%
+    // = 651.7 + 277.35 + 217.15 + 7083.45 + 2230.1 = 10459.75 (statute: $8,229 + 2,230.10)
+    expect(stateTax('NY', 216050, 0, 2, 1, 0, undefined, 0, 0, 2027)).toBeCloseTo(10459.75, 6);
+  });
+
+  it('NY single in 2033 (§601(c)(1)(ix)): $2M taxable, 8.82% above $1,077,550', () => {
+    // 323 + 137.6 + 111.1 + 3537.75 + 7815.5 + 862150×6.85% (59057.275) + 922450×8.82% (81360.09)
+    // = 152342.315 (statute: $70,983 + 81,360.09)
+    expect(stateTax('NY', 2008000, 0, 1, 1, 0, undefined, 0, 0, 2033)).toBeCloseTo(152342.315, 6);
+  });
+
+  it('NY MFJ before 2033: 10.3% from $5M to $25M; gone from 2033', () => {
+    const at = (y: number) => stateTax('NY', 6016050, 0, 2, 1, 0, undefined, 0, 0, y);
+    // 2027: 417,616.35 (exact cumulative at $5M) + 1,000,000×10.3% = 520,616.35
+    // 2033: 143,107.625 (exact at $2,155,350) + 3,844,650×8.82% (339,098.13) = 482,205.755
+    expect(at(2027)).toBeCloseTo(520616.35, 6);
+    expect(at(2033)).toBeCloseTo(482205.755, 6);
   });
 
   it('NY MFJ: IRA WD below $40K exclusion → $0 retirement tax; below std ded → $0 total', () => {
@@ -66,10 +90,7 @@ describe('stateTax (NY)', () => {
     expect(mfj).toBeLessThan(single);
   });
 
-  it('NY: inflationFactor scales both brackets and deductions', () => {
-    const base = stateTax('NY', 50000, 0, 1, 1, 0);
-    // With 2× inflation, all dollar amounts double so tax should ~double
-    const inflated = stateTax('NY', 100000, 0, 1, 2, 0);
-    expect(inflated).toBeCloseTo(base * 2, -2);
+  it('NY: inflationFactor scales nothing (thresholds and deductions are statutory, D8)', () => {
+    expect(stateTax('NY', 50000, 0, 1, 2, 0, undefined, 0, 0, 2040)).toBe(stateTax('NY', 50000, 0, 1, 1, 0, undefined, 0, 0, 2040));
   });
 });

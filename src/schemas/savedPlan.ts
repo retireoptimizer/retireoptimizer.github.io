@@ -1,11 +1,13 @@
 import { z } from 'zod';
-import { FED_BRACKETS_MFJ } from '../engine/taxConstants';
 import {
   PlanSchema, AssumptionsSchema, ConversionParamsSchema, BlendWindowSchema, ResultSettingsSchema,
   WithdrawalStrategySchema,
 } from './plan';
 
-const BRACKET_12_TOP_MFJ = FED_BRACKETS_MFJ[1][0];
+/** Default bracket ceiling: the 2026 MFJ top of 12%. A bracket ID, not a dollar promise: the engine maps
+ *  it to the same bracket in the session's law year (2027 law-year plan, D4). A literal, so schema
+ *  parsing never depends on the date. */
+const BRACKET_12_TOP_MFJ = 100_800;
 
 /**
  * The plan as the app stores it: the household facts plus one `strategy` block. The engine works
@@ -71,6 +73,9 @@ export const OptimizerResultSchema = z.object({
   /** Made by an engine that sizes bracket-fill conversions inside the gross-up loop (v40,
    *  docs/conversion-cap/design.md C1). Absent on older results; `resultStatus` reads it (D2). */
   capSized: z.literal(true).optional(),
+  /** Law year and start year of the session that made the result (2027 law-year plan, D5). Absent on
+   *  results saved before v41, which were all made in 2026 (LEGACY_RESULT_YEAR). `resultStatus` reads it. */
+  asOfYear: z.number().int().optional(),
 });
 export type OptimizerResult = z.infer<typeof OptimizerResultSchema>;
 
@@ -90,5 +95,8 @@ export const SavedPlanSchema = PlanSchema.pick({
 }).extend({
   assumptions: FactsAssumptionsSchema,
   strategy: StrategySchema,
+  /** Year whose Jan 1 the portfolio balances describe (2027 law-year plan, D6). Absent = 2026. Display
+   *  only: no engine code reads it and it never enters the optimizer key. */
+  balancesAsOfYear: z.number().int().optional(),
 });
 export type SavedPlan = z.infer<typeof SavedPlanSchema>;

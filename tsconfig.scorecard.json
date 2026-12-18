@@ -1,6 +1,7 @@
 {
   // Optimizer scorecard (Node-only harness, redesign-plan §4). Kept out of the app build because it
   // reads and writes files; type-checked here with Node types so tsc -b still covers it.
+  // src/test (Vitest setup files) is Node-only for the same reason.
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.scorecard.tsbuildinfo",
     "target": "es2023",
@@ -19,6 +20,6 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/engine/__scorecard__/**/*.ts"],
+  "include": ["src/engine/__scorecard__/**/*.ts", "src/test/**/*.ts"],
   "exclude": ["src/**/*.test.ts"]
 }

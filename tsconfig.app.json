@@ -22,5 +22,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/engine/__golden/**", "src/engine/__regression__/**", "src/engine/__scorecard__/**"]
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/engine/__golden/**", "src/engine/__regression__/**", "src/engine/__scorecard__/**", "src/test/**"]
 }

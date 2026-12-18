@@ -1,5 +1,5 @@
 import type { Insight, InsightContext } from '../index';
-import { IRMAA_TIERS_MFJ, IRMAA_TIERS_SINGLE } from '../../taxConstants';
+import { law } from '../../law';
 import { fmtUSD } from '../../../lib/format';
 
 /** Reports the highest IRMAA tier the household's premiums reach during the projection and
@@ -15,7 +15,7 @@ export function irmaaRule(ctx: InsightContext): Insight | null {
   proj.rows.forEach((r, k) => {
     if (r.irmaa <= 0) return;
     const src = proj.rows[k - 2] ?? r;  // engine: year i-2, or the current year for the first two
-    const tiers = src.filingStatus === 'MFJ' ? IRMAA_TIERS_MFJ : IRMAA_TIERS_SINGLE;
+    const tiers = src.filingStatus === 'MFJ' ? law().irmaaTiersMFJ : law().irmaaTiersSingle;
     // Same scan as irmaaMonthlySurcharge; index 0 is the no-surcharge band, so index = tier number.
     let tier = tiers.length - 1;
     for (let i = 0; i < tiers.length; i++) {
@@ -28,7 +28,7 @@ export function irmaaRule(ctx: InsightContext): Insight | null {
   if (maxTier === 0) return null;
 
   const first = firstAtTier[maxTier];
-  const topTier = IRMAA_TIERS_MFJ.length - 1;
+  const topTier = law().irmaaTiersMFJ.length - 1;
 
   const peakIRMAAReal = Math.max(0, ...proj.rows.map((r) => r.irmaa / r.inflationFactor));
   if (peakIRMAAReal < 1000) return null;

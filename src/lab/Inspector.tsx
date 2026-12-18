@@ -4,7 +4,8 @@ import type { SavedPlan } from '../schemas/savedPlan';
 import { usePlanStore } from '../store/usePlanStore';
 import { calendarYearAge, exactAgeFromDob } from '../lib/ageUtils';
 import { fmtFull, fmtK, fmtPct } from '../lib/format';
-import { INHERITED_DEADLINE_YEARS, IRA_CONTRIB_LIMIT, IRA_CATCHUP, IRA_CATCHUP_AGE } from '../engine/taxConstants';
+import { law } from '../engine/law';
+import { INHERITED_DEADLINE_YEARS, IRA_CATCHUP_AGE } from '../engine/law/statutory';
 import { hsaLimit, HSA_MEDICARE_AGE } from '../engine/hsa';
 import { past59Half } from '../engine/earlyWithdrawal';
 import { rmdStartAgeForDob } from '../engine/rmd';
@@ -14,6 +15,7 @@ import { HSA_HELP } from '../components/learnMoreTopics';
 import { Field, Money, Pct, Int, Text, Select, Seg, Check, Group, GrowthControl, EndControl } from './ui';
 import { INCOME_TYPE_LABEL, BUCKET_LABEL, type Selection, type Who, type PlanChecks } from './model';
 import { COVERAGE } from './coverage';
+import { asOfYear } from '../engine/asOf';
 
 const positive = (v: number): number | undefined => (v > 0 ? v : undefined);
 
@@ -189,7 +191,7 @@ function EventEditor({ plan, e, onDone }: { plan: SavedPlan; e: LumpSumEvent; on
         <Field label="Whose"><Select ariaLabel="Whose" value={e.whose} options={ownerOptions(plan)} onChange={(whose) => u({ whose, age: Math.max(e.age, minAge(whose, e.bucket)) })} /></Field>
         <Field label={inherited(e.bucket) ? 'Your age when the owner died' : 'At age'}><Int ariaLabel="Age" value={e.age} min={minAge(e.whose, e.bucket)} max={115} onCommit={(v) => u({ age: Math.max(v, minAge(e.whose, e.bucket)) })} /></Field>
       </div>
-      <Field label={past ? `Balance on Jan 1, ${new Date().getFullYear()}` : 'Amount'} hint={past ? undefined : "Nominal dollars, the amount you expect to receive"}>
+      <Field label={past ? `Balance on Jan 1, ${asOfYear()}` : 'Amount'} hint={past ? undefined : "Nominal dollars, the amount you expect to receive"}>
         <Money ariaLabel="Amount" value={e.amount} onCommit={(amount) => u({ amount })} />
       </Field>
       {e.bucket === 'inheritedPreTaxIRA' && (
@@ -291,7 +293,7 @@ function AccountEditor({ plan, who, account }: { plan: SavedPlan; who: Who; acco
   const sum = Math.round((split.taxable + split.traditional + split.roth) * 100);
   const spouse = who === 'A' ? plan.personB : plan.personA;
   const spousal = spousalWindow(person, spouse);
-  const cap = IRA_CONTRIB_LIMIT + ((spousal?.fromAge ?? 0) >= IRA_CATCHUP_AGE ? IRA_CATCHUP : 0);
+  const cap = law().iraContribLimit + ((spousal?.fromAge ?? 0) >= IRA_CATCHUP_AGE ? law().iraCatchup : 0);
   return (
     <>
       <Field label="Saved per year" hint={retired ? 'Already retired' : `Until retirement at ${person.retirementAge}`}>
@@ -337,7 +339,7 @@ function TipsEditor({ plan }: { plan: SavedPlan }) {
       <div className="lx-note">This reuses today's ladder editor (paste, rung table, builder) unchanged. It gets restyled with the rest of the system.</div>
       <div className="lx-legacy">
         <TipsLadderCard portfolio={plan.portfolio} nameA={A.name || 'Person A'} nameB={plan.portfolio.personB ? plan.personB?.name || 'Person B' : undefined}
-          startYear={new Date().getFullYear()} ageA={calendarYearAge(A.dob)} retireAgeA={A.retirementAge} ssClaimAgeA={A.ssClaimAge} onChange={setTipsLadder} />
+          startYear={asOfYear()} ageA={calendarYearAge(A.dob)} retireAgeA={A.retirementAge} ssClaimAgeA={A.ssClaimAge} onChange={setTipsLadder} />
       </div>
     </>
   );
