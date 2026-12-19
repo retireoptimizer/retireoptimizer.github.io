@@ -185,7 +185,8 @@ function* spendSearch(plan: Plan, opts: MaxSpendOptions, lockAge: number | undef
   if (nothingToScale(plan.expenseStreams)) throw new Error('Max Spending: every expense row is locked, nothing to scale');
   const { base, scaleTo } = spendScale(plan);
   const s0 = amortizationEstimate(plan, legacy);
-  const moves = o.solve?.moves ?? {};
+  // End value only: see `candidateScore`.
+  const moves = { ...o.solve?.moves, endValueOnly: true };
   let evaluations = 0;
   const probes: SpendProbe[] = [];
   // Monotone: the boundary push re-runs the bracket after the final probe.
@@ -250,7 +251,7 @@ function* spendSearch(plan: Plan, opts: MaxSpendOptions, lockAge: number | undef
   // 1–2. Seed stage at s₀.
   progress(0, `Testing ${fmtUSD(s0)}/yr (amortization seed)…`);
   const seedPlan = scaleTo(s0);
-  const seedResult = yield { plan: seedPlan, opts: { ...o.solve, ...lock, onProgress: (f) => progress(0.3 * f, `Testing ${fmtUSD(s0)}/yr (amortization seed)…`) } };
+  const seedResult = yield { plan: seedPlan, opts: { ...o.solve, moves, ...lock, onProgress: (f) => progress(0.3 * f, `Testing ${fmtUSD(s0)}/yr (amortization seed)…`) } };
   evaluations += seedResult.evaluations;
   const seed = probeOf(s0, seedResult.best.windows, seedResult.best.proj, 'seed');
   record(seed);

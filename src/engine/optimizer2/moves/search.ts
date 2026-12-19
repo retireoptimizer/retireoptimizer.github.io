@@ -7,6 +7,7 @@ import type { BlendWindow } from '../../blendPolicy';
 import { runProjection, type ProjectionResult, type ProjectionRow } from '../../projection';
 import { drawsEarly } from '../../earlyWithdrawal';
 import { measureRates, type MarginalRates, type Project } from '../rates';
+import { candidateScore } from '../core/score';
 
 export type MoveKind = 'anchor' | 'shift' | 'polish' | 'jump';
 
@@ -36,6 +37,8 @@ export interface SearchOptions {
    *  `lockHolds`): a policy that avoids early draws keeps avoiding them, one that cannot never draws
    *  more. The policy-share lock alone allows them. */
   holdLock?: boolean;
+  /** Score unfunded candidates on end value alone, not the shortfall (`candidateScore`). */
+  endValueOnly?: boolean;
   /** Called after every projection with the running count. */
   onEvaluation?: (evaluations: number) => void;
 }
@@ -87,7 +90,7 @@ export class Search {
     this.input = windows;
     this.windows = windows;
     this.proj = this.project(windows);
-    this.score = this.proj.endTaxAdjustedReal;
+    this.score = candidateScore(this.proj, o.endValueOnly);
     if (o.noRoundTrip) this.rtVolume = roundTripVolume(this.proj);
     if (o.holdLock) this.earlyVol = earlyVolume(this.proj);
   }
@@ -145,7 +148,7 @@ export class Search {
     const key = this.diffKey(cand);
     if (this.rejected.has(key)) { this.count(1); return false; }
     const p = this.project(cand);
-    const s = p.endTaxAdjustedReal;
+    const s = candidateScore(p, this.o.endValueOnly);
     const better = this.proj.ranOut && !p.ranOut ? true : (!p.ranOut || this.proj.ranOut) && s > this.score + this.o.minGain;
     const rtVolume = this.o.noRoundTrip ? roundTripVolume(p) : 0;
     const earlyVol = this.o.holdLock ? earlyVolume(p) : 0;

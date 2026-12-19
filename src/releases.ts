@@ -33,6 +33,14 @@ export const RELEASES: Release[] = [
       },
       {
         kind: 'fix',
+        title: 'Better plans when savings run short',
+        text: 'When no strategy could fund the whole plan, the optimizer kept its first guess, which could waste the standard deduction and pay more tax than needed. It now finds the strategy that leaves the least spending unfunded.',
+        bullets: [
+          'Saved results stay as they are. Press Optimize to get the better plan.',
+        ],
+      },
+      {
+        kind: 'fix',
         title: 'Smaller fixes',
         text: 'The Taxes page no longer calls New York a no-income-tax state. A January 1 birthday no longer counts as December 31 in time zones west of UTC.',
       },

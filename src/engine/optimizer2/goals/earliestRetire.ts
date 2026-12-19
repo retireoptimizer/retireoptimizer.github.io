@@ -60,6 +60,7 @@ import { canonicalize, hasRoundTrip, type CanonicalizeOptions } from '../canonic
 import { certify, type Certificate, type CertifyOptions } from '../certify';
 import { better, lockHolds, solve, solveParallel, type ImproveRunner, type SolveCandidate, type SolveOptions, type SolveResult } from '../core/solve';
 import { progressRounds } from '../core/progress';
+import { candidateScore } from '../core/score';
 
 export interface EarliestRetireOptions {
   /** LP proposer for the final solve; absent: seeds and moves only. */
@@ -138,8 +139,7 @@ export async function earliestRetireParallel(plan: Plan, runner: ImproveRunner, 
 }
 
 /** Closer to funding the plan: not running out first, then less shortfall or more end value. */
-const reach = (p: ProjectionResult) => (p.ranOut ? -p.lifetimeShortfallReal : p.endTaxAdjustedReal);
-const closer = (a: ProjectionResult, b: ProjectionResult) => (a.ranOut !== b.ranOut ? !a.ranOut : reach(a) > reach(b));
+const closer = (a: ProjectionResult, b: ProjectionResult) => (a.ranOut !== b.ranOut ? !a.ranOut : candidateScore(a) > candidateScore(b));
 
 /** Conversions off: the owned search first, shipped when it converts nothing (`conversionsOff.ts`). */
 function* earliestRetireSteps(plan: Plan, opts: EarliestRetireOptions): Steps {

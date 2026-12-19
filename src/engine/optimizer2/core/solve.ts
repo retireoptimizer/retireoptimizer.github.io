@@ -32,6 +32,7 @@ import { applyLock, seeds } from '../propose/seeds';
 import { optimizerOwnsConversions } from '../../strategy/optimizerInput';
 import { linearizationPasses, type PassesOptions, type PassesStop, type PassRecord } from '../propose/lp/passes';
 import { expandPerYear } from './years';
+import { candidateScore } from './score';
 import { drawsEarly } from '../../earlyWithdrawal';
 
 export interface SolveOptions {
@@ -250,7 +251,7 @@ function* solveSteps(plan: Plan, o: SolveOptions & typeof SOLVE_DEFAULTS, progre
   const raw = starts.map((s): SolveCandidate => {
     const proj = runProjection(plan, { policy: { windows: s.windows, source: 'optimizer' } });
     evaluations++;
-    return { source: `seed:${s.id}`, windows: s.windows, proj, score: proj.endTaxAdjustedReal, ranOut: proj.ranOut, valid: lockHolds(proj, o.lockAge) };
+    return { source: `seed:${s.id}`, windows: s.windows, proj, score: candidateScore(proj, o.moves?.endValueOnly), ranOut: proj.ranOut, valid: lockHolds(proj, o.lockAge) };
   });
   raw.forEach((c) => add(c));
   const isGrid = (c: SolveCandidate) => c.source.startsWith('seed:split:');

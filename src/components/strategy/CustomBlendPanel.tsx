@@ -1,8 +1,10 @@
+import { useMemo } from 'react';
 import { usePlanStore } from '../../store/usePlanStore';
 import { NumberInput } from '../inputs/NumberInput';
 import { calendarYearAge } from '../../lib/ageUtils';
 import { householdPlanThroughAgeA } from '../../engine/planInputKey';
 import { enginePlan } from '../../engine/strategy/savedPlan';
+import { startingBlend } from '../../engine/strategy/seedBlendConversions';
 
 /** Per-window withdrawal-blend editor (advanced). Extracted from the pre-refactor
  *  Strategy page; now lives inside the Dashboard "Customize" side sheet. */
@@ -12,8 +14,6 @@ export default function CustomBlendPanel() {
   const displayMode = usePlanStore((s) => s.displayMode);
   const editManual = usePlanStore((s) => s.editManual);
   const setActiveStrategy = usePlanStore((s) => s.setActiveStrategy);
-  // Start from the blend the charts show: the saved custom blend, else the optimizer's.
-  const policy = saved.strategy.manual.customWindows ? { windows: saved.strategy.manual.customWindows } : plan.customPolicy;
   const retireAge = plan.personA.retirementAge;
   const planThroughAge = householdPlanThroughAgeA(plan);
   const isNominal = displayMode === 'nominal';
@@ -24,9 +24,8 @@ export default function CustomBlendPanel() {
   const fromDisplay = (display: number, age: number) => isNominal ? display / inflFactor(age) : display;
   const dollarLabel = isNominal ? 'nominal $' : "today's $";
 
-  const windows = policy?.windows ?? [{
-    fromAge: retireAge, toAge: planThroughAge, pctTaxable: 1, pctTraditional: 0, pctRoth: 0,
-  }];
+  // The saved custom blend, else the optimizer result's (with its conversions), else one window.
+  const windows = useMemo(() => startingBlend(saved), [saved]);
 
   const commit = (next: typeof windows) => {
     // A hand-built blend is a "Set it myself" setting; the optimizer result stays saved.
@@ -68,7 +67,7 @@ export default function CustomBlendPanel() {
       <div className="panel-header">
         <div className="panel-title"><div className="panel-title-dot"></div>Custom Blend Editor</div>
         <div className="panel-actions">
-          {policy && <button className="btn btn-outline" onClick={() => { editManual({ customWindows: undefined }); setActiveStrategy('manual'); }} style={{ fontSize: 12, padding: '6px 12px' }}>Clear &amp; Use Preset</button>}
+          {saved.strategy.manual.customWindows && <button className="btn btn-outline" onClick={() => { editManual({ customWindows: undefined }); setActiveStrategy('manual'); }} style={{ fontSize: 12, padding: '6px 12px' }}>Clear &amp; Use Preset</button>}
           <button className="btn btn-gold" onClick={addWindow} disabled={windows[windows.length - 1].toAge >= planThroughAge} style={{ fontSize: 12, padding: '6px 12px' }}>+ Add Window</button>
         </div>
       </div>
