@@ -1,6 +1,7 @@
 /** Improve a policy in the real engine with the audit's moves (redesign P3.2): rounds of
  *  anchor → shift → polish until a full round finds nothing, the round cap, or the evaluation
- *  budget. Every candidate is an engine projection scored on `endTaxAdjustedReal`; only strict
+ *  budget. Every candidate is an engine projection scored by `candidateScore` (end tax-adjusted
+ *  value, or minus the shortfall when the plan runs out); only strict
  *  gains above `minGain` are adopted (not running out beats running out), in a fixed order, so the
  *  result is a function of (plan, policy, options).
  *
@@ -35,6 +36,8 @@ export interface ImproveOptions {
   noRoundTrip?: boolean;
   /** No move breaks the realized pre-tax lock (search.ts `holdLock`). Default false. */
   holdLock?: boolean;
+  /** Score unfunded candidates on end value alone (search.ts `endValueOnly`). Default false. */
+  endValueOnly?: boolean;
   /** Called after every projection with this improve's running count. */
   onEvaluation?: (evaluations: number) => void;
   /** Called at the start of every round with the current windows, projection count and score. */
@@ -68,6 +71,7 @@ export function improve(plan: Plan, policy: BlendPolicy, opts: ImproveOptions = 
     maxEvaluations: o.maxEvaluations, minGain: o.minGain, lockAge: o.lockPreTaxBeforeAge ?? -Infinity,
     ...(o.noRoundTrip ? { noRoundTrip: true } : {}),
     ...(o.holdLock ? { holdLock: true } : {}),
+    ...(o.endValueOnly ? { endValueOnly: true } : {}),
     ...(o.onEvaluation ? { onEvaluation: o.onEvaluation } : {}),
   });
   const baseScore = s.score, baseRanOut = s.proj.ranOut;

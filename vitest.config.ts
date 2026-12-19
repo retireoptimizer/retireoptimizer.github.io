@@ -32,6 +32,7 @@ const OPT_FILES = [
   'src/engine/optimizer2/optimizer2.goals.test.ts',
   'src/engine/optimizer2/earlyWithdrawals.goals.test.ts',
   'src/engine/optimizer2/lockedExpenses.goals.test.ts',
+  'src/engine/optimizer2/unfunded.goals.test.ts',
   'src/engine/__scorecard__/improvePool.test.ts',
   'src/engine/optimizeEngine.test.ts',
   'src/engine/rollover.optimizer.test.ts',
